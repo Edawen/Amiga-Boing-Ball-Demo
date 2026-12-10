@@ -1,6 +1,6 @@
-﻿# v1.1.0 development roadmap
+# v1.1.0 development roadmap
 
-Only alpha.1 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.1 is independently accepted. Only alpha.2 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -26,3 +26,12 @@ Android development is deferred until v2.0.0. Video recording is outside v1.1.0.
 4. Exercise real C++ production methods in Unreal automation, compile and run applicable qualification. Stage, independently verify and freeze the milestone source ZIP.
 
 See the [master design](V110_MASTER_DESIGN.md) and the [alpha.1 checklist](V110_ALPHA1_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.2 execution
+
+1. Activate Ball and Ball Material presets and migrate alpha.1 library documents.
+2. Apply validated structure through the original solver and mesh, with the existing camera framing the resulting envelope.
+3. Keep the authored original material and its projected floor reflection. Cook the generated customizable PBR material alongside it.
+4. Qualify the seven appearances in PIE and Win64 Development, exercise library transfers and stage a verified source candidate.
+
+Progress and evidence are tracked in the [alpha.2 checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md).

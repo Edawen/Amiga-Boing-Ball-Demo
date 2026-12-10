@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Native local-player Slate controls and keyboard routing for Boing demonstrations.
 #include "BoingControls.h"
+#include <array>
 #include "BoingPresetDialogs.h"
 #include "BoingWorldSubsystem.h"
 
@@ -127,6 +128,7 @@ public:
         ];
         Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply physics and reset"), [this] { ApplyPhysics(); })];
 
+        BuildBallAppearance();
         Section(TEXT("View and rendering"));
         auto Cameras = SNew(SHorizontalBox);
         Cameras->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
@@ -149,7 +151,7 @@ public:
         Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows,
             TEXT("Toggle shadow casting for the room lights authored to cast shadows."));
         Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection,
-            TEXT("Show the analytical image of the ball in the floor. This does not change its cast shadow."));
+            TEXT("Show the analytical image of the original checkerboard in the floor. Customized surfaces use scene reflections. Cast shadows are separate."));
         Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics,
             TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
 
@@ -257,6 +259,8 @@ public:
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : KeyFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
+        for (const auto& Item : AppearanceFields)
+            if (Item.Widget->HasKeyboardFocus() || Item.Widget->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : {PresetName, PresetPath})
             if (FieldWidget && (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants())) return true;
         return false;
@@ -391,6 +395,7 @@ private:
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
+        if (AppearanceChanged(true) || AppearanceChanged(false)) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
             || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
             return true;
@@ -414,7 +419,8 @@ private:
     bool WorkingChanged() const
     {
         const auto& Value = Owner->GetPresets().Working;
-        return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode();
+        return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode()
+            || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material;
     }
 
     /** Apply every edited field through one validated preference transaction. */
@@ -435,7 +441,11 @@ private:
         Next.Opacity = DraftOpacity;
         Next.Audio.Master = DraftMaster;
         Next.Audio.Bounce = DraftBounce;
-        if (!Owner->ApplyPreferences(Next, bPhysics))
+        auto Working = Owner->GetPresets().Working;
+        Working.Settings = Next;
+        const bool bBall = AppearanceChanged(true);
+        if (!ReadAppearance(Working, true) || !ReadAppearance(Working, false)) return false;
+        if (!Owner->ApplyConfiguration(Working, bPhysics || bBall))
         {
             Feedback = Next.IsValid() ? FText::FromString(Owner->GetPresets().Message)
                 : Label(TEXT("Cannot apply. Check the physics, levels, interface values and unique shortcuts."));
@@ -483,17 +493,18 @@ private:
                 return;
             }
         }
-        const bool bReset = Record.Category == TEXT("demonstration") || Record.Category == TEXT("physics");
-        if (Owner->ApplyPreferences(Value.Settings, bReset, Value.bWide))
+        const bool bReset = Record.Category == TEXT("demonstration") || Record.Category == TEXT("physics")
+            || Record.Category == TEXT("ball");
+        if (Owner->ApplyConfiguration(Value, bReset))
         {
             // A component load can leave edits from other categories in the working configuration.
             if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
             if (Record.Category == TEXT("demonstration") || !bChanged)
-                ActivePresetId = Id == FBoingPresetLibrary::FactoryId(Record.Category) ? FString() : Id;
+                ActivePresetId = FBoingPresetLibrary::FactoryIds(Record.Category).Contains(Id) ? FString() : Id;
             RefreshFields();
             Feedback = FText::FromString(TEXT("Loaded ") + Record.Name);
         }
-        else Feedback = Label(TEXT("Could not apply and save this preset."));
+        else Feedback = FText::FromString(Library.Message);
         Pending.Reset();
     }
 
@@ -501,7 +512,8 @@ private:
     void RefreshPresets()
     {
         PresetIds.Reset();
-        PresetIds.Add(MakeShared<FString>(FBoingPresetLibrary::FactoryId(PresetCategory)));
+        for (const auto& Id : FBoingPresetLibrary::FactoryIds(PresetCategory))
+            PresetIds.Add(MakeShared<FString>(Id));
         for (const auto& Item : Owner->GetPresets().Records)
             if (Item.Category == PresetCategory) PresetIds.Add(MakeShared<FString>(Item.Id));
         const auto* Match = PresetIds.FindByPredicate([this](const auto& Id) { return *Id == PresetId; });
@@ -532,6 +544,7 @@ private:
         Feedback = FText::FromString(Owner->GetPresets().Message);
         Pending.Reset();
         RefreshPresets();
+        RefreshAppearancePresets();
     }
 
     /** Compose category, record and file operations for supported alpha.1 values. */
@@ -607,7 +620,7 @@ private:
             auto& Library = Owner->GetPresets();
             if (HasDraft()) { Feedback = Label(TEXT("Apply the draft fields before updating a preset.")); return; }
             if (Library.References(PresetId) && !Confirm(TEXT("update:") + PresetId,
-                TEXT("Linked demonstrations use this preset. Click Update again to apply the shared change."))) return;
+                TEXT("Other presets use this preset. Click Update again to apply the shared change."))) return;
             if (Library.Update(PresetId, true))
             {
                 FBoingPresetRecord Updated;
@@ -629,7 +642,7 @@ private:
             auto& Library = Owner->GetPresets();
             const FString Name = PresetName->GetText().ToString();
             if (Library.References(PresetId) && !Confirm(TEXT("rename:") + PresetId + TEXT(":") + Name,
-                TEXT("This preset is shared by linked demonstrations. Click Rename again to confirm."))) return;
+                TEXT("This preset is shared by other presets. Click Rename again to confirm."))) return;
             Library.Rename(PresetId, Name, true); PresetFeedback();
         })];
         Body->AddSlot().AutoHeight().Padding(0, 2)[RenameRow];
@@ -807,7 +820,274 @@ private:
         DraftOpacity = S.Opacity;
         DraftMaster = S.Audio.Master;
         DraftBounce = S.Audio.Bounce;
+        RefreshAppearance(true);
+        RefreshAppearance(false);
     }
+
+    /** One editable appearance field with a parser, formatter and validation baseline. */
+    struct FAppearanceField
+    {
+        bool bBall;
+        FString Baseline;
+        TSharedPtr<SEditableTextBox> Widget;
+        TFunction<FString(const FBoingPresetValue&)> Format;
+        TFunction<bool(const FString&, FBoingPresetValue&)> Parse;
+    };
+
+    /** Add an appearance field using the accepted control height and typography. */
+    void AppearanceField(const TCHAR* Name, bool bBall, TFunction<FString(const FBoingPresetValue&)> Format,
+        TFunction<bool(const FString&, FBoingPresetValue&)> Parse, TAttribute<EVisibility> Visibility = EVisibility::Visible)
+    {
+        auto Row = SNew(SHorizontalBox).Visibility(Visibility);
+        Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)];
+        TSharedPtr<SEditableTextBox> Input;
+        Row->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(105).MinDesiredHeight(34)
+            [SAssignNew(Input, SEditableTextBox).Padding(FMargin(6, 6))]];
+        AppearanceFields.Add({bBall, {}, Input, MoveTemp(Format), MoveTemp(Parse)});
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Row];
+    }
+
+    /** Bind one finite numeric control with explicit inclusive limits. */
+    template<class Accessor>
+    void AppearanceNumber(const TCHAR* Name, bool bBall, Accessor Access, double Low, double High,
+        bool bInteger = false, TAttribute<EVisibility> Visibility = EVisibility::Visible)
+    {
+        AppearanceField(Name, bBall, [Access](const auto& Value) { return FString::SanitizeFloat(Access(Value)); },
+            [Access, Low, High, bInteger](const FString& Text, auto& Value) {
+                double Number;
+                if (!FDefaultValueHelper::ParseDouble(Text, Number) || !FMath::IsFinite(Number)
+                    || Number < Low || Number > High || (bInteger && FMath::FloorToDouble(Number) != Number)) return false;
+                using Scalar = std::remove_reference_t<decltype(Access(Value))>;
+                Access(Value) = static_cast<Scalar>(Number);
+                return true;
+            }, Visibility);
+    }
+
+    /** Bind precise sRGB HEX input and retain original linear values for untouched fields. */
+    template<class Accessor>
+    void AppearanceColor(const TCHAR* Name, Accessor Access, TAttribute<EVisibility> Visibility = EVisibility::Visible)
+    {
+        AppearanceField(Name, false, [Access](const auto& Value) {
+            return TEXT("#") + Access(Value).ToFColorSRGB().ToHex().Left(6);
+        }, [Access](FString Text, auto& Value) {
+            Text.RemoveFromStart(TEXT("#"));
+            if (Text.Len() != 6) return false;
+            for (TCHAR C : Text) if (!FChar::IsHexDigit(C)) return false;
+            Access(Value) = FLinearColor::FromSRGBColor(FColor::FromHex(Text));
+            return true;
+        }, Visibility);
+    }
+
+    /** Map one named category to its selector model. */
+    struct FAppearancePicker
+    {
+        FString Category, Selected;
+        TArray<TSharedPtr<FString>> Ids;
+        TSharedPtr<SComboBox<TSharedPtr<FString>>> Widget;
+    };
+
+    /** Keep factory and user names visible while selection stores a stable ID. */
+    void RefreshAppearancePresets()
+    {
+        for (auto& Picker : AppearancePickers)
+        {
+            if (!Picker.Widget) continue;
+            Picker.Ids.Reset();
+            for (const auto& Id : FBoingPresetLibrary::FactoryIds(Picker.Category))
+                Picker.Ids.Add(MakeShared<FString>(Id));
+            for (const auto& Record : Owner->GetPresets().Records)
+                if (Record.Category == Picker.Category) Picker.Ids.Add(MakeShared<FString>(Record.Id));
+            const auto* Match = Picker.Ids.FindByPredicate([&](const auto& Id) { return *Id == Picker.Selected; });
+            const auto Selection = Match ? *Match : Picker.Ids[0];
+            Picker.Widget->RefreshOptions();
+            Picker.Widget->SetSelectedItem(Selection);
+        }
+    }
+
+    /** Build a picker that follows the existing unsaved-change policy when loading. */
+    void AppearancePicker(int32 Index, const TCHAR* Category)
+    {
+        auto* Picker = &AppearancePickers[Index];
+        Picker->Category = Category;
+        Picker->Selected = Owner->GetPresets().DefaultId(Category);
+        Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(Picker->Widget, SComboBox<TSharedPtr<FString>>).OptionsSource(&Picker->Ids)
+                .ContentPadding(FMargin(8, 6))
+                .OnGenerateWidget_Lambda([this](TSharedPtr<FString> Id) -> TSharedRef<SWidget> {
+                    return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)[SNew(STextBlock).Text(PresetCaption(*Id))];
+                })
+                .OnSelectionChanged_Lambda([Picker](TSharedPtr<FString> Id, ESelectInfo::Type) {
+                    if (Id) Picker->Selected = *Id;
+                })[SNew(STextBlock).Text_Lambda([this, Picker] { return PresetCaption(Picker->Selected); })]]];
+        Body->AddSlot().AutoHeight().Padding(0, 3)
+            [Button(TEXT("Load selected preset"), [this, Picker] { LoadPreset(Picker->Selected); })];
+        RefreshAppearancePresets();
+    }
+
+    /** Define structural controls and safe, nonpersistent material preview. */
+    void BuildBallAppearance()
+    {
+        Section(TEXT("Ball"));
+        AppearancePicker(0, TEXT("ball"));
+        AppearanceNumber(TEXT("Diameter (cm)"), true, [](auto& V) -> auto& { return V.Ball.Diameter; }, 10, 600);
+        AppearanceNumber(TEXT("Mass (kg)"), true, [](auto& V) -> auto& { return V.Ball.MassKg; }, 0.001, 1000000);
+        AppearanceNumber(TEXT("Density (kg/m³)"), true, [](auto& V) -> auto& { return V.Ball.Density; }, 1, 50000);
+        Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(SCheckBox)
+            .IsChecked_Lambda([this] { return bUseDensity ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+            .OnCheckStateChanged_Lambda([this](ECheckBoxState State) { bUseDensity = State == ECheckBoxState::Checked; })
+            [SNew(STextBlock).Text(Label(TEXT("Calculate mass from density")))]];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).Text_Lambda([this] {
+            return FText::FromString(FString::Printf(TEXT("Applied mass %.4f kg"),
+                Owner->GetPresets().Working.Ball.EffectiveMassKg()));
+        })];
+        for (int32 Axis = 0; Axis < 3; ++Axis)
+        {
+            const TCHAR* Positions[]{TEXT("Start X (cm)"), TEXT("Start Y (cm)"), TEXT("Start Z (cm)")};
+            const TCHAR* Angles[]{TEXT("Start roll (°)"), TEXT("Start pitch (°)"), TEXT("Start yaw (°)")};
+            const auto Component = std::array{&FVector::X, &FVector::Y, &FVector::Z}[Axis];
+            AppearanceNumber(Positions[Axis], true, [Component](auto& V) -> auto& { return V.Ball.Position.*Component; }, -1219.2, 1219.2);
+            AppearanceNumber(Angles[Axis], true, [Component](auto& V) -> auto& { return V.Ball.Angles.*Component; }, -360, 360);
+        }
+        Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(STextBlock)
+            .Text(Label(TEXT("Edit initial velocity and spin in Physics. Load a named Material before saving a Ball preset.")))
+            .AutoWrapText(true)];
+        Body->AddSlot().AutoHeight().Padding(0, 3)
+            [Button(TEXT("Apply ball and reset"), [this] { ApplyAppearance(true, false); })];
+        Body->AddSlot().AutoHeight().Padding(0, 3)
+            [Button(TEXT("Discard ball changes"), [this] { RefreshAppearance(true); })];
+
+        Section(TEXT("Material"));
+        AppearancePicker(1, TEXT("ball-material"));
+        Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(STextBlock).Text_Lambda([this] {
+            const TCHAR* Names[]{TEXT("Solid"), TEXT("Checkerboard"), TEXT("Beach Ball")};
+            return FText::FromString(FString::Printf(TEXT("Pattern: %s"), Names[static_cast<int32>(PendingPattern)]));
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Button(TEXT("Change pattern"), [this] {
+            PendingPattern = static_cast<EBoingBallPattern>((static_cast<int32>(PendingPattern) + 1) % 3);
+        })];
+        const auto Checker = TAttribute<EVisibility>::CreateLambda([this] {
+            return PendingPattern == EBoingBallPattern::Checkerboard ? EVisibility::Visible : EVisibility::Collapsed;
+        });
+        const auto Beach = TAttribute<EVisibility>::CreateLambda([this] {
+            return PendingPattern == EBoingBallPattern::Beach ? EVisibility::Visible : EVisibility::Collapsed;
+        });
+        const auto BaseColor = TAttribute<EVisibility>::CreateLambda([this] {
+            return PendingPattern == EBoingBallPattern::Beach ? EVisibility::Collapsed : EVisibility::Visible;
+        });
+        AppearanceColor(TEXT("Primary (#RRGGBB)"), [](auto& V) -> auto& { return V.Material.Primary; }, BaseColor);
+        AppearanceColor(TEXT("Secondary (#RRGGBB)"), [](auto& V) -> auto& { return V.Material.Secondary; }, Checker);
+        AppearanceNumber(TEXT("Longitude divisions (even)"), false, [](auto& V) -> auto& { return V.Material.Longitude; }, 2, 64, true, Checker);
+        AppearanceNumber(TEXT("Latitude divisions"), false, [](auto& V) -> auto& { return V.Material.Latitude; }, 2, 64, true, Checker);
+        AppearanceField(TEXT("Beach panels (2–12)"), false, [](const auto& V) { return FString::FromInt(V.Material.Panels.Num()); },
+            [](const FString& Text, auto& V) {
+                int32 Count = 0;
+                if (!FDefaultValueHelper::ParseInt(Text, Count) || Count < 2 || Count > 12) return false;
+                const int32 Existing = V.Material.Panels.Num();
+                V.Material.Panels.SetNum(Count);
+                for (int32 I = Existing; I < Count; ++I) V.Material.Panels[I] = FLinearColor::White;
+                return true;
+            }, Beach);
+        PanelCountField = AppearanceFields.Last().Widget;
+        for (int32 I = 0; I < 12; ++I)
+        {
+            auto Visible = TAttribute<EVisibility>::CreateLambda([this, I] {
+                int32 Count = 0;
+                FDefaultValueHelper::ParseInt(PanelCountField->GetText().ToString(), Count);
+                return PendingPattern == EBoingBallPattern::Beach && I < Count ? EVisibility::Visible : EVisibility::Collapsed;
+            });
+            AppearanceField(*FString::Printf(TEXT("Panel %d (#RRGGBB)"), I + 1), false,
+                [I](const auto& V) {
+                    return TEXT("#") + (V.Material.Panels.IsValidIndex(I) ? V.Material.Panels[I] : FLinearColor::White)
+                        .ToFColorSRGB().ToHex().Left(6);
+                }, [I](FString Text, auto& V) {
+                    if (!V.Material.Panels.IsValidIndex(I)) return true;
+                    Text.RemoveFromStart(TEXT("#"));
+                    if (Text.Len() != 6) return false;
+                    for (TCHAR C : Text) if (!FChar::IsHexDigit(C)) return false;
+                    V.Material.Panels[I] = FLinearColor::FromSRGBColor(FColor::FromHex(Text));
+                    return true;
+                }, Visible);
+        }
+        AppearanceNumber(TEXT("Cap angle (°, 0=off)"), false, [](auto& V) -> auto& { return V.Material.CapDegrees; }, 0, 45, false, Beach);
+        AppearanceColor(TEXT("North cap (#RRGGBB)"), [](auto& V) -> auto& { return V.Material.North; }, Beach);
+        AppearanceColor(TEXT("South cap (#RRGGBB)"), [](auto& V) -> auto& { return V.Material.South; }, Beach);
+        AppearanceNumber(TEXT("Metallic"), false, [](auto& V) -> auto& { return V.Material.Metallic; }, 0, 1);
+        AppearanceNumber(TEXT("Roughness"), false, [](auto& V) -> auto& { return V.Material.Roughness; }, 0, 1);
+        AppearanceNumber(TEXT("Specular"), false, [](auto& V) -> auto& { return V.Material.Specular; }, 0, 1);
+        AppearanceNumber(TEXT("Emissive"), false, [](auto& V) -> auto& { return V.Material.Emissive; }, 0, 4);
+        AppearanceNumber(TEXT("Clear coat"), false, [](auto& V) -> auto& { return V.Material.Coat; }, 0, 1);
+        AppearanceNumber(TEXT("Clear coat roughness"), false, [](auto& V) -> auto& { return V.Material.CoatRoughness; }, 0, 1);
+        Body->AddSlot().AutoHeight().Padding(0, 3)
+            [Button(TEXT("Preview material"), [this] { ApplyAppearance(false, true); })];
+        Body->AddSlot().AutoHeight().Padding(0, 3)
+            [Button(TEXT("Apply material"), [this] { ApplyAppearance(false, false); })];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Button(TEXT("Discard material changes"), [this] {
+            Owner->PreviewAppearance(Owner->GetPresets().Working.Material);
+            RefreshAppearance(false);
+        })];
+    }
+
+    /** Compare typed fields with their last applied display values. */
+    bool AppearanceChanged(bool bBall) const
+    {
+        const auto& Value = Owner->GetPresets().Working;
+        if (bBall ? bUseDensity != Value.Ball.bUseDensity : PendingPattern != Value.Material.Pattern) return true;
+        return AppearanceFields.ContainsByPredicate([bBall](const auto& Field) {
+            return Field.bBall == bBall && Field.Widget->GetText().ToString() != Field.Baseline;
+        });
+    }
+
+    /** Parse only edited fields to preserve exact factory values and unchanged linear colors. */
+    bool ReadAppearance(FBoingPresetValue& Value, bool bBall)
+    {
+        if (bBall) Value.Ball.bUseDensity = bUseDensity;
+        else Value.Material.Pattern = PendingPattern;
+        for (const auto& Field : AppearanceFields)
+            if (Field.bBall == bBall && Field.Widget->GetText().ToString() != Field.Baseline
+                && !Field.Parse(Field.Widget->GetText().ToString(), Value))
+            {
+                Feedback = Label(TEXT("Check the edited numbers and six-digit hexadecimal colors."));
+                return false;
+            }
+        return true;
+    }
+
+    /** Persist a valid edit, or render a preview that leaves the working configuration intact. */
+    void ApplyAppearance(bool bBall, bool bPreview)
+    {
+        auto Value = Owner->GetPresets().Working;
+        if (!ReadAppearance(Value, bBall)) return;
+        if (!Value.Material.IsValid())
+        {
+            Feedback = Label(TEXT("Check the material range and use an even longitude division count."));
+            return;
+        }
+        const bool bApplied = bPreview ? Owner->PreviewAppearance(Value.Material) : Owner->ApplyConfiguration(Value, bBall);
+        if (bApplied && !bPreview) RefreshAppearance(bBall);
+        Feedback = bApplied ? Label(bPreview ? TEXT("Preview only. Apply to keep the material.")
+            : bBall ? TEXT("Ball applied and playback reset.") : TEXT("Material applied."))
+            : FText::FromString(Owner->GetPresets().Message);
+    }
+
+    /** Reset one draft from the applied values after load, apply or discard. */
+    void RefreshAppearance(bool bBall)
+    {
+        const auto& Value = Owner->GetPresets().Working;
+        if (bBall) bUseDensity = Value.Ball.bUseDensity;
+        else PendingPattern = Value.Material.Pattern;
+        for (auto& Field : AppearanceFields)
+            if (Field.bBall == bBall)
+            {
+                Field.Baseline = Field.Format(Value);
+                Field.Widget->SetText(FText::FromString(Field.Baseline));
+            }
+    }
+
+    TArray<FAppearanceField> AppearanceFields;
+    FAppearancePicker AppearancePickers[2];
+    TSharedPtr<SEditableTextBox> PanelCountField;
+    bool bUseDensity = false;
+    EBoingBallPattern PendingPattern = EBoingBallPattern::Checkerboard;
 
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;

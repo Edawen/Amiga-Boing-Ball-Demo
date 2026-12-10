@@ -1,0 +1,563 @@
+{
+  "version": 2,
+  "format": "library-export",
+  "defaults": {},
+  "records": [
+    {
+      "id": "d53ca4e2210451b489933afab1470a9a",
+      "category": "ball-material",
+      "name": "Red Ornament",
+      "links": {},
+      "value": {
+        "settings": {
+          "version": 2,
+          "audio": {
+            "master": 0.8,
+            "bounce": 0.75,
+            "enabled": true,
+            "muted": false,
+            "spatial": true,
+            "front": false
+          },
+          "gravity": 980,
+          "restitution": 1,
+          "initial_velocity": [
+            400,
+            220,
+            1200
+          ],
+          "angular_velocity": [
+            0.9,
+            1.7,
+            0.45
+          ],
+          "rotation": true,
+          "playback_speed": 1,
+          "quality": 3,
+          "shadows": true,
+          "reflection": true,
+          "diagnostics": false,
+          "ui_scale": 1,
+          "ui_opacity": 0.96,
+          "keys": [
+            "F1",
+            "SpaceBar",
+            "R",
+            "F2",
+            "Escape",
+            "F4"
+          ]
+        },
+        "wide": false,
+        "ball": {
+          "diameter_cm": 243.84,
+          "mass_kg": 1,
+          "density_kg_m3": 1000,
+          "use_density": false,
+          "material": "factory:ball-material",
+          "position_cm": [
+            0,
+            0,
+            400
+          ],
+          "velocity_cm_s": [
+            400,
+            220,
+            1200
+          ],
+          "orientation_deg": [
+            0,
+            0,
+            0
+          ],
+          "angular_rad_s": [
+            0.9,
+            1.7,
+            0.45
+          ]
+        },
+        "material": {
+          "pattern": 0,
+          "longitude": 12,
+          "latitude": 6,
+          "metallic": 0.32,
+          "roughness": 0.2,
+          "specular": 0.5,
+          "emissive": 0,
+          "coat": 0.78,
+          "coat_roughness": 0.15,
+          "cap_degrees": 12,
+          "secondary": [
+            0.92,
+            0.92,
+            0.88
+          ],
+          "north": [
+            1,
+            1,
+            1
+          ],
+          "south": [
+            1,
+            1,
+            1
+          ],
+          "panels": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0.55,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0.15,
+              0
+            ]
+          ],
+          "primary": [
+            0.7835377915261935,
+            0.012286488356915872,
+            0.06124605423161761
+          ]
+        }
+      }
+    },
+    {
+      "id": "77bb3818d6ae5cad915953c05ed91c8d",
+      "category": "ball-material",
+      "name": "Green Ornament",
+      "links": {},
+      "value": {
+        "settings": {
+          "version": 2,
+          "audio": {
+            "master": 0.8,
+            "bounce": 0.75,
+            "enabled": true,
+            "muted": false,
+            "spatial": true,
+            "front": false
+          },
+          "gravity": 980,
+          "restitution": 1,
+          "initial_velocity": [
+            400,
+            220,
+            1200
+          ],
+          "angular_velocity": [
+            0.9,
+            1.7,
+            0.45
+          ],
+          "rotation": true,
+          "playback_speed": 1,
+          "quality": 3,
+          "shadows": true,
+          "reflection": true,
+          "diagnostics": false,
+          "ui_scale": 1,
+          "ui_opacity": 0.96,
+          "keys": [
+            "F1",
+            "SpaceBar",
+            "R",
+            "F2",
+            "Escape",
+            "F4"
+          ]
+        },
+        "wide": false,
+        "ball": {
+          "diameter_cm": 243.84,
+          "mass_kg": 1,
+          "density_kg_m3": 1000,
+          "use_density": false,
+          "material": "factory:ball-material",
+          "position_cm": [
+            0,
+            0,
+            400
+          ],
+          "velocity_cm_s": [
+            400,
+            220,
+            1200
+          ],
+          "orientation_deg": [
+            0,
+            0,
+            0
+          ],
+          "angular_rad_s": [
+            0.9,
+            1.7,
+            0.45
+          ]
+        },
+        "material": {
+          "pattern": 0,
+          "longitude": 12,
+          "latitude": 6,
+          "metallic": 0.32,
+          "roughness": 0.2,
+          "specular": 0.5,
+          "emissive": 0,
+          "coat": 0.78,
+          "coat_roughness": 0.15,
+          "cap_degrees": 12,
+          "secondary": [
+            0.92,
+            0.92,
+            0.88
+          ],
+          "north": [
+            1,
+            1,
+            1
+          ],
+          "south": [
+            1,
+            1,
+            1
+          ],
+          "panels": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0.55,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0.15,
+              0
+            ]
+          ],
+          "primary": [
+            0.008023192985384994,
+            0.26635560480286247,
+            0.09084171118340768
+          ]
+        }
+      }
+    },
+    {
+      "id": "beebe3e4daaa5ba4981fa5f58c7fd611",
+      "category": "ball-material",
+      "name": "Gold Ornament",
+      "links": {},
+      "value": {
+        "settings": {
+          "version": 2,
+          "audio": {
+            "master": 0.8,
+            "bounce": 0.75,
+            "enabled": true,
+            "muted": false,
+            "spatial": true,
+            "front": false
+          },
+          "gravity": 980,
+          "restitution": 1,
+          "initial_velocity": [
+            400,
+            220,
+            1200
+          ],
+          "angular_velocity": [
+            0.9,
+            1.7,
+            0.45
+          ],
+          "rotation": true,
+          "playback_speed": 1,
+          "quality": 3,
+          "shadows": true,
+          "reflection": true,
+          "diagnostics": false,
+          "ui_scale": 1,
+          "ui_opacity": 0.96,
+          "keys": [
+            "F1",
+            "SpaceBar",
+            "R",
+            "F2",
+            "Escape",
+            "F4"
+          ]
+        },
+        "wide": false,
+        "ball": {
+          "diameter_cm": 243.84,
+          "mass_kg": 1,
+          "density_kg_m3": 1000,
+          "use_density": false,
+          "material": "factory:ball-material",
+          "position_cm": [
+            0,
+            0,
+            400
+          ],
+          "velocity_cm_s": [
+            400,
+            220,
+            1200
+          ],
+          "orientation_deg": [
+            0,
+            0,
+            0
+          ],
+          "angular_rad_s": [
+            0.9,
+            1.7,
+            0.45
+          ]
+        },
+        "material": {
+          "pattern": 0,
+          "longitude": 12,
+          "latitude": 6,
+          "metallic": 0.85,
+          "roughness": 0.2,
+          "specular": 0.5,
+          "emissive": 0,
+          "coat": 0.78,
+          "coat_roughness": 0.15,
+          "cap_degrees": 12,
+          "secondary": [
+            0.92,
+            0.92,
+            0.88
+          ],
+          "north": [
+            1,
+            1,
+            1
+          ],
+          "south": [
+            1,
+            1,
+            1
+          ],
+          "panels": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0.55,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0.15,
+              0
+            ]
+          ],
+          "primary": [
+            0.9473065367331999,
+            0.5583403896342679,
+            0.10702310297826761
+          ]
+        }
+      }
+    },
+    {
+      "id": "a9adf12485fc58f28680e3cb35d96e24",
+      "category": "ball-material",
+      "name": "Silver Ornament",
+      "links": {},
+      "value": {
+        "settings": {
+          "version": 2,
+          "audio": {
+            "master": 0.8,
+            "bounce": 0.75,
+            "enabled": true,
+            "muted": false,
+            "spatial": true,
+            "front": false
+          },
+          "gravity": 980,
+          "restitution": 1,
+          "initial_velocity": [
+            400,
+            220,
+            1200
+          ],
+          "angular_velocity": [
+            0.9,
+            1.7,
+            0.45
+          ],
+          "rotation": true,
+          "playback_speed": 1,
+          "quality": 3,
+          "shadows": true,
+          "reflection": true,
+          "diagnostics": false,
+          "ui_scale": 1,
+          "ui_opacity": 0.96,
+          "keys": [
+            "F1",
+            "SpaceBar",
+            "R",
+            "F2",
+            "Escape",
+            "F4"
+          ]
+        },
+        "wide": false,
+        "ball": {
+          "diameter_cm": 243.84,
+          "mass_kg": 1,
+          "density_kg_m3": 1000,
+          "use_density": false,
+          "material": "factory:ball-material",
+          "position_cm": [
+            0,
+            0,
+            400
+          ],
+          "velocity_cm_s": [
+            400,
+            220,
+            1200
+          ],
+          "orientation_deg": [
+            0,
+            0,
+            0
+          ],
+          "angular_rad_s": [
+            0.9,
+            1.7,
+            0.45
+          ]
+        },
+        "material": {
+          "pattern": 0,
+          "longitude": 12,
+          "latitude": 6,
+          "metallic": 0.85,
+          "roughness": 0.2,
+          "specular": 0.5,
+          "emissive": 0,
+          "coat": 0.78,
+          "coat_roughness": 0.15,
+          "cap_degrees": 12,
+          "secondary": [
+            0.92,
+            0.92,
+            0.88
+          ],
+          "north": [
+            1,
+            1,
+            1
+          ],
+          "south": [
+            1,
+            1,
+            1
+          ],
+          "panels": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0.55,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0.15,
+              0
+            ]
+          ],
+          "primary": [
+            0.5840784178911641,
+            0.6724431569576875,
+            0.7605245046752924
+          ]
+        }
+      }
+    }
+  ]
+}

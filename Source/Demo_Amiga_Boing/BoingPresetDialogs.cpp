@@ -112,10 +112,7 @@ TSharedRef<SWidget> Selector(TSharedRef<FDialogSelect> State, TFunction<FText(co
 /** List the local dependents a shared component change can affect. */
 FString Affected(const FBoingPresetLibrary& Library, const FString& Id)
 {
-    TArray<FString> Names;
-    for (const auto& Record : Library.Records)
-        if (Record.Links.FindKey(Id)) Names.Add(Record.Name);
-    return FString::Join(Names, TEXT(", "));
+    return FString::Join(Library.Dependents(Id), TEXT(", "));
 }
 }
 
@@ -173,7 +170,8 @@ FString Boing::PresetDialogs::Compose(const TSharedRef<SWidget>& Parent, FBoingP
         {
             if (Category == TEXT("demonstration")) continue;
             const auto Pick = MakeShared<FDialogSelect>();
-            Pick->Options.Add(MakeShared<FString>(FBoingPresetLibrary::FactoryId(Category)));
+            for (const auto& Id : FBoingPresetLibrary::FactoryIds(Category))
+                Pick->Options.Add(MakeShared<FString>(Id));
             for (const auto& Record : Library.Records)
                 if (Record.Category == Category) Pick->Options.Add(MakeShared<FString>(Record.Id));
             const auto* Match = Pick->Options.FindByPredicate([&](const auto& Id) { return *Id == Links.FindRef(Category); });
@@ -233,11 +231,11 @@ FString Boing::PresetDialogs::Compose(const TSharedRef<SWidget>& Parent, FBoingP
         {
             const FString Id = Links.FindRef(CategoryAction);
             const FString Dependents = Affected(Library, Id);
-            if (Id == FBoingPresetLibrary::FactoryId(CategoryAction))
+            if (FBoingPresetLibrary::FactoryIds(CategoryAction).Contains(Id))
                 Library.Message = TEXT("Factory components are immutable. Enter a name and save a new component.");
             else if (Boing::PresetDialogs::Confirm(Parent, TEXT("Update component from working"), Dependents.IsEmpty()
                 ? TEXT("Replace this component's values with the applied working values?")
-                : TEXT("Replace the shared values used by these demonstrations? ") + Dependents))
+                : TEXT("Replace the shared values used by these presets? ") + Dependents))
                 Library.Update(Id, true);
         }
         else if (Result == EAction::Snapshot)
@@ -292,7 +290,7 @@ bool Boing::PresetDialogs::Import(const TSharedRef<SWidget>& Parent, FBoingPrese
         const FString Detail = FString::Printf(TEXT("%s: %s matches %s"), *Conflict.Category, *Conflict.IncomingName, *Conflict.ExistingName);
         Body->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Text(Detail)];
         if (!Conflict.Dependents.IsEmpty())
-            Body->AddSlot().AutoHeight()[Text(TEXT("Replace affects linked demonstrations: ") + FString::Join(Conflict.Dependents, TEXT(", ")))];
+            Body->AddSlot().AutoHeight()[Text(TEXT("Replace affects dependent presets: ") + FString::Join(Conflict.Dependents, TEXT(", ")))];
         if (!Conflict.bCanUseExisting)
             Body->AddSlot().AutoHeight()[Text(TEXT("Identity and name point to different records, or categories differ. Import as New is available."))];
         Body->AddSlot().AutoHeight().Padding(0, 2)[Selector(Pick,

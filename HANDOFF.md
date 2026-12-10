@@ -1,8 +1,14 @@
-# v1.1.0-alpha.1 development handoff
+# v1.1.0-alpha.2 development handoff
+
+Follow the [alpha.2 checklist](docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md) and the [ball and material guide](docs/BALL_MATERIALS.md). Alpha.2 authorizes one customizable ball.
+
+## v1.1.0-alpha.1 historical handoff
 
 Follow the [alpha.1 checklist](docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) and the [master design](docs/V110_MASTER_DESIGN.md). Alpha.1 covers presets, migration, F1 layout and rendering-control explanations. Independent review and explicit authorization are required before alpha.2.
 
 Independent review accepted the first candidate's archive checks and the categorized F1 layout. The reviewed bytes are preserved in `releases/Amiga-Boing-v1.1.0-alpha.1-candidate-dceb8fc8.zip` with SHA-256 `dceb8fc8a721c681cfa1476e6a0e27d0a710d93c1fb48d16ac1808edf71788e0`. The five preset corrections are tracked separately in the alpha.1 checklist.
+
+The corrected `releases/Amiga-Boing-v1.1.0-alpha.1.zip` contains 393 files and is 78,647,102 bytes. Its SHA-256 is `02d41d4f01c4414dee1f46692141b40af2fdd7f470578033cef3f080758b465c`. Fresh extraction verified all 392 manifest entries, the distribution fingerprint and the included media. The fresh Release run passed all 13 checks, including the 30-minute live soak. PRESET-001 through PRESET-005 passed. Independent technical acceptance is recorded in the separate alpha.1 receipt in releases.
 
 # v1.0.0 production handoff
 

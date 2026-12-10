@@ -1,4 +1,4 @@
-﻿# Amiga Boing v1.1.0 master design
+# Amiga Boing v1.1.0 master design
 
 The Windows v1.0.0 internal production baseline is the regression reference. Preserve accepted archives, historical candidates, qualification evidence, acceptance receipts and the MCP fixtures. Clean Windows compatibility and public distribution authorization remain outstanding. Use Edward Teach Computing source documentation standards, persistent milestone checklists and independent review after verified packaging.
 
@@ -39,3 +39,5 @@ Provide named original synthesized Original, Classic Retro, Soft, Metallic, Bell
 Export runtime CPU, GPU, frame, simulation, memory and audio benchmark measurements to JSON and CSV. Capture PNG to a selected directory with optional UI. Display controls cover resolution, window mode, monitor, VSync, FPS and supported aspect ratios, with a confirmation countdown and recovery. Screensaver mode provides manual and idle activation, hidden controls and cursor, audio and frame limits, and demonstration playlists. Evaluate optional Windows .scr integration subject to practical compatibility. Video recording is excluded. Android development is deferred until v2.0.0. Preserve shared cross-platform architecture.
 
 See the [feature matrix](V110_FEATURE_MATRIX.md), [roadmap](V110_DEVELOPMENT_ROADMAP.md) and [alpha.1 checklist](V110_ALPHA1_ACCEPTANCE_CHECKLIST.md).
+
+Alpha.2 activates one Ball and one Ball Material without replacing the accepted solver. See the [checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md), [structural values](BALL_DEFINITIONS.md) and [material guide](BALL_MATERIALS.md).

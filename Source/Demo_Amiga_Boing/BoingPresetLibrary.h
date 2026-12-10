@@ -1,18 +1,21 @@
-﻿// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Native value types and transaction boundary for the Boing preset library.
 #pragma once
 
 #include "BoingDemoSettings.h"
+#include "BoingBallDefinition.h"
 
 class FJsonObject;
 
-/** The editable demonstration values the existing runtime can apply in alpha.1. */
+/** The editable demonstration values the single-ball runtime can apply. */
 struct FBoingPresetValue
 {
     FBoingDemoSettings Settings;
     bool bWide = false;
+    FBoingBallDefinition Ball;
+    FBoingBallMaterial Material;
 };
 
 /** An independently identified component or complete demonstration. */
@@ -66,6 +69,8 @@ public:
 
     /** Reserve stable factory IDs outside the user GUID namespace. */
     static FString FactoryId(const FString& Category);
+    /** List protected records for this category, in display order. */
+    static TArray<FString> FactoryIds(const FString& Category);
     /** Categories in the document schema, including reserved future values. */
     static const TArray<FString>& Categories();
     /** Categories the current demonstration can apply. */
@@ -87,8 +92,10 @@ public:
     bool SetDefault(const FString& Category, const FString& Id);
     /** Compose values into the current working state without committing them. */
     bool Resolve(const FString& Id, FBoingPresetValue& Out) const;
-    /** Count linked demonstrations that will observe a component edit. */
+    /** Count Ball records and linked demonstrations dependent on this preset. */
     int32 References(const FString& Id) const;
+    /** Report named dependents across the complete typed dependency graph. */
+    TArray<FString> Dependents(const FString& Id) const;
     /** Build explicit starting selections using protected factories, independent of user defaults. */
     static TMap<FString, FString> FactoryLinks();
     /** Identify explicitly selected components whose effective values differ from working. */
@@ -140,7 +147,12 @@ private:
     /** Compute the preview and candidate destination identity from the same rules used on commit. */
     FBoingImportConflict ConflictFor(const FBoingPresetRecord& Incoming) const;
     /** Select just one category's fields without replacing unrelated settings. */
-    static void ApplyComponent(const FBoingPresetRecord& Record, FBoingPresetValue& Value);
+    void ApplyComponent(const FBoingPresetRecord& Record, FBoingPresetValue& Value) const;
+    /** Expand a record to its entire portable dependency closure. */
+    TSet<FString> ClosureFor(const FString& Id) const;
+
+    /** Reject named balls that would silently substitute a stored appearance for an edited one. */
+    bool WorkingMaterialIsNamed() const;
 
     TMap<FString, FString> Defaults;
     FString Path;

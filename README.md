@@ -1,4 +1,6 @@
-# Amiga Boing v1.1.0-alpha.1
+# Amiga Boing v1.1.0-alpha.2
+
+The active milestone is v1.1.0-alpha.2. See the [alpha.2 checklist](docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md), [ball definitions](docs/BALL_DEFINITIONS.md) and [ball materials](docs/BALL_MATERIALS.md).
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.

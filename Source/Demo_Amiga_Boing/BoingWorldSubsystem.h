@@ -12,6 +12,7 @@
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UStaticMeshComponent;
 class ACameraActor;
 class FBoingControls;
@@ -43,6 +44,10 @@ public:
     const FBoingDemoSettings& GetPreferences() const { return Preferences; }
     /** Commit valid preferences, optionally resetting the physics run. */
     bool ApplyPreferences(const FBoingDemoSettings& Value, bool bReset, TOptional<bool> Wide = {});
+    /** Validate a complete preset before saving or changing the running world. */
+    bool ApplyConfiguration(const FBoingPresetValue& Value, bool bReset);
+    /** Preview the appearance without saving a draft or touching the simulation. */
+    bool PreviewAppearance(const FBoingBallMaterial& Value);
     /** Access the world-owned preset document from the local controls. */
     FBoingPresetLibrary& GetPresets() { return Presets; }
     /** Toggle playback without pausing Unreal's viewport or Slate. */
@@ -106,7 +111,14 @@ private:
     UPROPERTY(Config)
     FVector AngularVelocity = FVector(0.9, 1.7, 0.45);
 
-    Boing::Parameters GetSceneParameters() const;
+    /** Derive analytical initial conditions from the same diameter used by the mesh. */
+    Boing::Parameters GetSceneParameters(const FBoingBallDefinition& Definition) const;
+    /** Apply structural presentation using the original mesh as a scale reference. */
+    void PresentStructure(const FBoingBallDefinition& Definition);
+    /** Update the optical view after radius changes without accumulating camera retreat. */
+    void FitCamera();
+    /** Lazily create a world-local instance of the cooked custom material. */
+    bool EnsureCustomMaterial();
     Boing::Playback Simulation;
     FBoingDemoSettings Preferences;
     FBoingPresetLibrary Presets;
@@ -124,7 +136,15 @@ private:
     /** Materials in separate PIE worlds must never share a mutable pose. */
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> FloorReflection;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> AuthoredMaterial;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> CustomMaterial;
+    FVector AuthoredScale = FVector::OneVector;
+    FQuat AuthoredOrientation = FQuat::Identity;
     FQuat InitialOrientation = FQuat::Identity;
+    FVector AuthoredCameraLocation = FVector::ZeroVector;
+    bool bCameraBound = false;
     double NextSample = 30;
     uint64 PresentedSamples = 0;
     uint64 OutOfBoundsSamples = 0;

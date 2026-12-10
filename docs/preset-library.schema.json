@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Amiga Boing preset library and portable bundle, version 1",
-  "$comment": "Stable identity, category matching, key validity and dependency closure are also checked at runtime.",
+  "title": "Amiga Boing versioned preset library",
+  "$comment": "The runtime also validates canonical IDs, placement, category matches and dependency closure.",
   "$defs": {
     "settings": {
       "type": "object",
@@ -144,7 +144,87 @@
       ],
       "additionalProperties": false
     },
-    "value": {
+    "customId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/customId"
+        },
+        {
+          "enum": [
+            "factory:physics",
+            "factory:audio",
+            "factory:rendering",
+            "factory:camera",
+            "factory:visualization",
+            "factory:ball",
+            "factory:ball-material",
+            "factory:demonstration",
+            "factory:ball-set",
+            "factory:room",
+            "factory:room-material",
+            "factory:lighting",
+            "factory:display",
+            "factory:chrome",
+            "factory:gold",
+            "factory:silver",
+            "factory:beach-ball",
+            "factory:glossy-ornament",
+            "factory:matte-solid"
+          ]
+        }
+      ]
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "physics": {
+          "$ref": "#/$defs/id"
+        },
+        "audio": {
+          "$ref": "#/$defs/id"
+        },
+        "rendering": {
+          "$ref": "#/$defs/id"
+        },
+        "camera": {
+          "$ref": "#/$defs/id"
+        },
+        "visualization": {
+          "$ref": "#/$defs/id"
+        },
+        "ball": {
+          "$ref": "#/$defs/id"
+        },
+        "ball-material": {
+          "$ref": "#/$defs/id"
+        },
+        "demonstration": {
+          "$ref": "#/$defs/id"
+        },
+        "ball-set": {
+          "$ref": "#/$defs/id"
+        },
+        "room": {
+          "$ref": "#/$defs/id"
+        },
+        "room-material": {
+          "$ref": "#/$defs/id"
+        },
+        "lighting": {
+          "$ref": "#/$defs/id"
+        },
+        "display": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "valueV1": {
       "type": "object",
       "properties": {
         "settings": {
@@ -160,12 +240,40 @@
       ],
       "additionalProperties": false
     },
-    "record": {
+    "valueV2": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ball"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material"
+      ],
+      "additionalProperties": false
+    },
+    "recordV1": {
       "type": "object",
       "properties": {
         "id": {
+          "$ref": "#/$defs/customId"
+        },
+        "name": {
           "type": "string",
-          "pattern": "^[0-9a-f]{32}$"
+          "minLength": 1,
+          "maxLength": 80
         },
         "category": {
           "enum": [
@@ -177,16 +285,11 @@
             "demonstration"
           ]
         },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
         "value": {
-          "$ref": "#/$defs/value"
+          "$ref": "#/$defs/valueV1"
         },
         "links": {
-          "anyOf": [
+          "oneOf": [
             {
               "type": "object",
               "properties": {},
@@ -197,129 +300,19 @@
               "type": "object",
               "properties": {
                 "physics": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{32}$"
-                    },
-                    {
-                      "enum": [
-                        "factory:physics",
-                        "factory:audio",
-                        "factory:rendering",
-                        "factory:camera",
-                        "factory:visualization",
-                        "factory:demonstration",
-                        "factory:ball",
-                        "factory:ball-material",
-                        "factory:ball-set",
-                        "factory:room",
-                        "factory:room-material",
-                        "factory:lighting",
-                        "factory:display"
-                      ]
-                    }
-                  ]
+                  "$ref": "#/$defs/id"
                 },
                 "audio": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{32}$"
-                    },
-                    {
-                      "enum": [
-                        "factory:physics",
-                        "factory:audio",
-                        "factory:rendering",
-                        "factory:camera",
-                        "factory:visualization",
-                        "factory:demonstration",
-                        "factory:ball",
-                        "factory:ball-material",
-                        "factory:ball-set",
-                        "factory:room",
-                        "factory:room-material",
-                        "factory:lighting",
-                        "factory:display"
-                      ]
-                    }
-                  ]
+                  "$ref": "#/$defs/id"
                 },
                 "rendering": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{32}$"
-                    },
-                    {
-                      "enum": [
-                        "factory:physics",
-                        "factory:audio",
-                        "factory:rendering",
-                        "factory:camera",
-                        "factory:visualization",
-                        "factory:demonstration",
-                        "factory:ball",
-                        "factory:ball-material",
-                        "factory:ball-set",
-                        "factory:room",
-                        "factory:room-material",
-                        "factory:lighting",
-                        "factory:display"
-                      ]
-                    }
-                  ]
+                  "$ref": "#/$defs/id"
                 },
                 "camera": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{32}$"
-                    },
-                    {
-                      "enum": [
-                        "factory:physics",
-                        "factory:audio",
-                        "factory:rendering",
-                        "factory:camera",
-                        "factory:visualization",
-                        "factory:demonstration",
-                        "factory:ball",
-                        "factory:ball-material",
-                        "factory:ball-set",
-                        "factory:room",
-                        "factory:room-material",
-                        "factory:lighting",
-                        "factory:display"
-                      ]
-                    }
-                  ]
+                  "$ref": "#/$defs/id"
                 },
                 "visualization": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{32}$"
-                    },
-                    {
-                      "enum": [
-                        "factory:physics",
-                        "factory:audio",
-                        "factory:rendering",
-                        "factory:camera",
-                        "factory:visualization",
-                        "factory:demonstration",
-                        "factory:ball",
-                        "factory:ball-material",
-                        "factory:ball-set",
-                        "factory:room",
-                        "factory:room-material",
-                        "factory:lighting",
-                        "factory:display"
-                      ]
-                    }
-                  ]
+                  "$ref": "#/$defs/id"
                 }
               },
               "required": [
@@ -336,8 +329,8 @@
       },
       "required": [
         "id",
-        "category",
         "name",
+        "category",
         "value",
         "links"
       ],
@@ -347,13 +340,11 @@
           "if": {
             "properties": {
               "category": {
-                "not": {
-                  "const": "demonstration"
-                }
+                "const": "demonstration"
               }
             }
           },
-          "then": {
+          "else": {
             "properties": {
               "links": {
                 "type": "object",
@@ -366,346 +357,298 @@
         }
       ]
     },
-    "reservedCategories": {
-      "enum": [
-        "ball",
-        "ball-material",
-        "ball-set",
-        "room",
-        "room-material",
-        "lighting",
-        "display"
-      ]
-    },
-    "defaults": {
+    "recordV2": {
       "type": "object",
       "properties": {
-        "physics": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
+        "id": {
+          "$ref": "#/$defs/customId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "enum": [
+            "physics",
+            "audio",
+            "rendering",
+            "camera",
+            "visualization",
+            "ball",
+            "ball-material",
+            "demonstration"
           ]
         },
-        "audio": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
+        "value": {
+          "$ref": "#/$defs/valueV2"
         },
-        "rendering": {
-          "anyOf": [
+        "links": {
+          "oneOf": [
             {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
             },
             {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "camera": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "visualization": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "demonstration": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "ball": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "ball-material": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "ball-set": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "room": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "room-material": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "lighting": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
-        "display": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
+              "type": "object",
+              "properties": {
+                "physics": {
+                  "$ref": "#/$defs/id"
+                },
+                "audio": {
+                  "$ref": "#/$defs/id"
+                },
+                "rendering": {
+                  "$ref": "#/$defs/id"
+                },
+                "camera": {
+                  "$ref": "#/$defs/id"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-material": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "physics",
+                "audio",
+                "rendering",
+                "camera",
+                "visualization",
+                "ball",
+                "ball-material"
+              ],
+              "additionalProperties": false
             }
           ]
         }
       },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "value",
+        "links"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "demonstration"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "links": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ball": {
+      "type": "object",
+      "properties": {
+        "diameter_cm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 600
+        },
+        "mass_kg": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+        },
+        "use_density": {
+          "type": "boolean"
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "position_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -1219.2,
+            "maximum": 1219.2
+          }
+        },
+        "velocity_cm_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -5000,
+            "maximum": 5000
+          }
+        },
+        "orientation_deg": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "angular_rad_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          }
+        }
+      },
+      "required": [
+        "diameter_cm",
+        "mass_kg",
+        "use_density",
+        "density_kg_m3",
+        "material",
+        "position_cm",
+        "velocity_cm_s",
+        "orientation_deg",
+        "angular_rad_s"
+      ],
+      "additionalProperties": false
+    },
+    "color": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "longitude": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 64,
+          "multipleOf": 2
+        },
+        "latitude": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 64
+        },
+        "metallic": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "specular": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "emissive": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "coat": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coat_roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cap_degrees": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "primary": {
+          "$ref": "#/$defs/color"
+        },
+        "secondary": {
+          "$ref": "#/$defs/color"
+        },
+        "north": {
+          "$ref": "#/$defs/color"
+        },
+        "south": {
+          "$ref": "#/$defs/color"
+        },
+        "panels": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/color"
+          }
+        }
+      },
+      "required": [
+        "pattern",
+        "longitude",
+        "latitude",
+        "metallic",
+        "roughness",
+        "specular",
+        "emissive",
+        "coat",
+        "coat_roughness",
+        "cap_degrees",
+        "primary",
+        "secondary",
+        "north",
+        "south",
+        "panels"
+      ],
       "additionalProperties": false
     }
   },
@@ -719,26 +662,27 @@
         "format": {
           "const": "library"
         },
-        "working": {
-          "$ref": "#/$defs/value"
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV1"
+          }
         },
         "defaults": {
           "$ref": "#/$defs/defaults"
         },
-        "records": {
-          "type": "array",
-          "maxItems": 512,
-          "items": {
-            "$ref": "#/$defs/record"
-          }
+        "working": {
+          "$ref": "#/$defs/valueV1"
         }
       },
       "required": [
         "version",
         "format",
-        "working",
+        "records",
         "defaults",
-        "records"
+        "working"
       ],
       "additionalProperties": false
     },
@@ -751,22 +695,23 @@
         "format": {
           "const": "library-export"
         },
-        "defaults": {
-          "$ref": "#/$defs/defaults"
-        },
         "records": {
           "type": "array",
+          "minItems": 0,
           "maxItems": 512,
           "items": {
-            "$ref": "#/$defs/record"
+            "$ref": "#/$defs/recordV1"
           }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
         }
       },
       "required": [
         "version",
         "format",
-        "defaults",
-        "records"
+        "records",
+        "defaults"
       ],
       "additionalProperties": false
     },
@@ -779,44 +724,114 @@
         "format": {
           "const": "bundle"
         },
-        "selected": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            {
-              "enum": [
-                "factory:physics",
-                "factory:audio",
-                "factory:rendering",
-                "factory:camera",
-                "factory:visualization",
-                "factory:demonstration",
-                "factory:ball",
-                "factory:ball-material",
-                "factory:ball-set",
-                "factory:room",
-                "factory:room-material",
-                "factory:lighting",
-                "factory:display"
-              ]
-            }
-          ]
-        },
         "records": {
           "type": "array",
+          "minItems": 0,
           "maxItems": 512,
           "items": {
-            "$ref": "#/$defs/record"
+            "$ref": "#/$defs/recordV1"
           }
+        },
+        "selected": {
+          "$ref": "#/$defs/id"
         }
       },
       "required": [
         "version",
         "format",
-        "selected",
-        "records"
+        "records",
+        "selected"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "format": {
+          "const": "library"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV2"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        },
+        "working": {
+          "$ref": "#/$defs/valueV2"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults",
+        "working"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "format": {
+          "const": "library-export"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV2"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "format": {
+          "const": "bundle"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV2"
+          }
+        },
+        "selected": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "selected"
       ],
       "additionalProperties": false
     }

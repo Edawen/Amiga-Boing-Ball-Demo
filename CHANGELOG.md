@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0-alpha.2
+
+- Added reusable one-ball definitions, validated diameter and mass settings, and seven protected materials.
+- Activated ball and material preset dependency transfers, snapshot values, and safe material preview.
+- Preserved the original solver and taught the application to suppress the checkerboard projection for custom appearances.
+
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
 ## v1.1.0-alpha.1

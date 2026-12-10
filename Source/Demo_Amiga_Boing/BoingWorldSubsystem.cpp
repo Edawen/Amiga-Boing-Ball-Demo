@@ -82,7 +82,7 @@ FLinearColor AsMaterialVector(const FVector& Vector)
 }
 
 /** Move the fixed camera back only as far as needed to fit the entire sphere envelope. */
-ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius)
+ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius, FVector& AuthoredLocation)
 {
     ACameraActor* Camera = nullptr;
     for (TActorIterator<ACameraActor> It(&World); It; ++It)
@@ -104,6 +104,7 @@ ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, do
         return nullptr;
     }
 
+    AuthoredLocation = Camera->GetActorLocation();
     FMinimalViewInfo View;
     CameraComponent->GetCameraView(0, View);
     const FVector Forward = View.Rotation.Vector();
@@ -147,31 +148,30 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     UStaticMeshComponent* Mesh = FindBall(InWorld);
     Presets.Open(FBoingPresetLibrary::UserPath(), FBoingDemoSettings::UserPath());
     Preferences = Presets.Working.Settings;
-    if (!Mesh || !Simulation.Reset(GetSceneParameters(), Preferences.Physics))
+    if (!Mesh || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball), Preferences.Physics))
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing requires one approved sphere mesh and valid simulation settings"));
         return;
     }
 
-    InitialOrientation = Mesh->GetComponentQuat();
+    AuthoredOrientation = Mesh->GetComponentQuat();
+    AuthoredScale = Mesh->GetComponentScale();
+    AuthoredMaterial = Mesh->GetMaterial(0);
     Mesh->SetSimulatePhysics(false);
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetMobility(EComponentMobility::Movable);
     Ball = Mesh;
-    FloorReflection = CreateFloorReflection(InWorld, BallRadius);
+    FloorReflection = CreateFloorReflection(InWorld, Presets.Working.Ball.Diameter / 2);
+    PresentStructure(Presets.Working.Ball);
     NextSample = 30;
     PresentedSamples = 0;
     OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
-    DemonstrationCamera = FrameMovement(InWorld, Simulation.GetBounds(), BallRadius);
-    if (DemonstrationCamera.IsValid())
-    {
-        FittedLocation = DemonstrationCamera->GetActorLocation();
-        SetWideView(Presets.Working.bWide);
-    }
+    bWideView = Presets.Working.bWide;
+    FitCamera();
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
-    Rendering.Apply(Preferences);
+    PreviewAppearance(Presets.Working.Material);
     Audio = MakeShared<FBoingAudioPlayback>();
     ApplyPose(*Mesh);
     ReportSample(TEXT("begin"));
@@ -272,32 +272,66 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     }
 }
 
-Boing::Parameters UBoingWorldSubsystem::GetSceneParameters() const
+Boing::Parameters UBoingWorldSubsystem::GetSceneParameters(const FBoingBallDefinition& Definition) const
 {
-    return {ToSimulation(RoomSize), BallRadius, Gravity, ToSimulation(InitialPosition),
-        ToSimulation(InitialVelocity), Restitution, ToSimulation(AngularVelocity)};
+    return {ToSimulation(RoomSize), Definition.Diameter / 2, Gravity, ToSimulation(Definition.Position),
+        ToSimulation(Definition.Velocity), Restitution, ToSimulation(Definition.Angular)};
+}
+
+void UBoingWorldSubsystem::PresentStructure(const FBoingBallDefinition& Definition)
+{
+    const FRotator Angles(Definition.Angles.Y, Definition.Angles.Z, Definition.Angles.X);
+    InitialOrientation = Angles.Quaternion() * AuthoredOrientation;
+    Ball->SetWorldScale3D(AuthoredScale * (Definition.Diameter / (2 * BallRadius)));
+    if (FloorReflection) FloorReflection->SetScalarParameterValue(TEXT("Radius"), Definition.Diameter / 2);
+}
+
+void UBoingWorldSubsystem::FitCamera()
+{
+    if (bCameraBound && DemonstrationCamera.IsValid())
+        DemonstrationCamera->SetActorLocation(AuthoredCameraLocation);
+    const double Radius = Presets.Working.Ball.Diameter / 2;
+    DemonstrationCamera = FrameMovement(*GetWorld(), Simulation.GetBounds(), Radius, AuthoredCameraLocation);
+    if (DemonstrationCamera.IsValid())
+    {
+        FittedLocation = DemonstrationCamera->GetActorLocation();
+        bCameraBound = true;
+        SetWideView(bWideView);
+    }
 }
 
 bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, bool bReset, TOptional<bool> Wide)
 {
-    if (!Ball.IsValid() || !Value.IsValid())
+    auto Next = Presets.Working;
+    Next.Settings = Value;
+    if (!bReset) Next.Settings.Physics = Preferences.Physics;
+    Next.bWide = Wide.Get(bWideView);
+    return ApplyConfiguration(Next, bReset);
+}
+
+bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset)
+{
+    auto NextValue = Value;
+    const auto& Next = NextValue.Settings;
+    const auto& Linear = Next.Physics.InitialVelocity;
+    const auto& Angular = Next.Physics.AngularVelocity;
+    NextValue.Ball.Velocity = FVector(Linear.X, Linear.Y, Linear.Z);
+    NextValue.Ball.Angular = FVector(Angular.X, Angular.Y, Angular.Z);
+    bReset |= NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
+        || NextValue.Ball.Position != Presets.Working.Ball.Position || NextValue.Ball.Angles != Presets.Working.Ball.Angles;
+    Boing::Playback Check;
+    if (!Ball.IsValid() || !Next.IsValid() || !NextValue.Material.IsValid() || !NextValue.Ball.Fits(RoomSize)
+        || (bReset && !Check.Reset(GetSceneParameters(NextValue.Ball), Next.Physics)))
     {
+        Presets.Message = TEXT("Invalid parameters. Check diameter, initial placement and supported numerical ranges.");
         return false;
     }
-    FBoingDemoSettings Next = Value;
-    if (!bReset)
-    {
-        Next.Physics = Preferences.Physics;
-    }
-    if (Wide.IsSet() && !DemonstrationCamera.IsValid())
-    {
-        return false;
-    }
-    if (!Presets.SaveWorking({Next, Wide.Get(bWideView)}))
-    {
-        return false;
-    }
-    if (Wide.IsSet()) SetWideView(Wide.GetValue());
+    if (!NextValue.Material.IsOriginal() && !EnsureCustomMaterial()) return false;
+    const bool bResize = NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
+    if (!Presets.SaveWorking(NextValue)) return false;
+    if (bReset) PresentStructure(NextValue.Ball);
+    bWideView = NextValue.bWide;
+    if (!bResize) SetWideView(bWideView);
     if (Preferences.bDiagnostics != Next.bDiagnostics)
     {
         DiagnosticsStart = 0;
@@ -309,10 +343,54 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
     {
         Audio->Stop();
     }
-    Preferences = MoveTemp(Next);
+    Preferences = Next;
     Simulation.SetSpeed(Preferences.Speed);
-    Rendering.Apply(Preferences);
-    return !bReset || ResetPlayback();
+    PreviewAppearance(NextValue.Material);
+    if (bReset && !ResetPlayback()) return false;
+    if (bResize) FitCamera();
+    return true;
+}
+
+bool UBoingWorldSubsystem::EnsureCustomMaterial()
+{
+    if (CustomMaterial) return true;
+    auto* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/Boing/Materials/Ball/M_BoingBallCustom.M_BoingBallCustom"));
+    if (Base) CustomMaterial = UMaterialInstanceDynamic::Create(Base, this);
+    if (!CustomMaterial) Presets.Message = TEXT("The customizable ball material is unavailable.");
+    return CustomMaterial != nullptr;
+}
+
+bool UBoingWorldSubsystem::PreviewAppearance(const FBoingBallMaterial& Value)
+{
+    if (!Ball.IsValid() || !Value.IsValid()) return false;
+    const bool bOriginal = Value.IsOriginal();
+    if (!bOriginal)
+    {
+        if (!EnsureCustomMaterial()) return false;
+        CustomMaterial->SetScalarParameterValue(TEXT("Pattern"), static_cast<float>(Value.Pattern));
+        CustomMaterial->SetScalarParameterValue(TEXT("Longitude"), Value.Longitude);
+        CustomMaterial->SetScalarParameterValue(TEXT("Latitude"), Value.Latitude);
+        CustomMaterial->SetScalarParameterValue(TEXT("Metallic"), Value.Metallic);
+        CustomMaterial->SetScalarParameterValue(TEXT("Roughness"), Value.Roughness);
+        CustomMaterial->SetScalarParameterValue(TEXT("Specular"), Value.Specular);
+        CustomMaterial->SetScalarParameterValue(TEXT("Emissive"), Value.Emissive);
+        CustomMaterial->SetScalarParameterValue(TEXT("Coat"), Value.Coat);
+        CustomMaterial->SetScalarParameterValue(TEXT("CoatRoughness"), Value.CoatRoughness);
+        CustomMaterial->SetScalarParameterValue(TEXT("CapFraction"), Value.CapDegrees / 180);
+        CustomMaterial->SetScalarParameterValue(TEXT("PanelCount"), Value.Panels.Num());
+        CustomMaterial->SetVectorParameterValue(TEXT("Primary"), Value.Primary);
+        CustomMaterial->SetVectorParameterValue(TEXT("Secondary"), Value.Secondary);
+        CustomMaterial->SetVectorParameterValue(TEXT("North"), Value.North);
+        CustomMaterial->SetVectorParameterValue(TEXT("South"), Value.South);
+        for (int32 I = 0; I < Value.Panels.Num(); ++I)
+            CustomMaterial->SetVectorParameterValue(*FString::Printf(TEXT("Panel%d"), I), Value.Panels[I]);
+    }
+    Ball->SetMaterial(0, bOriginal ? AuthoredMaterial.Get() : CustomMaterial.Get());
+    auto Effective = Preferences;
+    Effective.bReflection &= bOriginal;
+    Rendering.Apply(Effective, !bOriginal && Value.Metallic >= 0.75f && Value.Roughness <= 0.22f);
+    return true;
 }
 
 void UBoingWorldSubsystem::TogglePlayback()
@@ -323,7 +401,7 @@ void UBoingWorldSubsystem::TogglePlayback()
 
 bool UBoingWorldSubsystem::ResetPlayback()
 {
-    if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(), Preferences.Physics))
+    if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball), Preferences.Physics))
     {
         return false;
     }

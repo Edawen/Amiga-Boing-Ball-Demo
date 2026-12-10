@@ -2,6 +2,24 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v1.1.0-alpha.2 development verification
+
+The initial Integration profile completed editor compilation, the six strict checks, all seven Unreal automation groups and live PIE. PIE loaded all seven material paths and observed two analytical radius settings. The measured mesh radii were 121.919996 cm and 79.999998 cm. The analytical floor radiance parameter remained 38 for the original checkerboard and was zero for all six custom materials.
+
+Matched factory comparisons were captured at 1920 ? 1080 with the authored pose and at 3840 ? 2160 with a translated, rotated 190 cm sphere. The 1080p median sampled RGB values for Chrome, Gold and Silver were (204, 204, 204), (215, 199, 151) and (210, 209, 207). Chrome's rectangular room-light edges were sharper than Silver's. The Beach Ball comparison showed three distinct colors at 1080p and four at the alternate pose, with the circular white cap visible at 4K. These metrics characterize those two scenes and hardware. The captures also show full descenders at native resolution and manual scales 0.75, 1.0 and 1.5.
+
+The matched Modern Original comparison passed. Mean whole-frame differences were 0.300 and 0.269 RGB codes at 1080p and 4K, respectively. Whole-frame and floor P99 stayed at two codes at both resolutions. The Draft 2020-12 schema and six observed v1/v2 library, bundle or example documents also passed validation.
+
+The native structural test rejected a 180 cm sphere with its center 50 cm above the floor. It accepted that diameter with the center at (?170, 0, 90) cm and reset to floor tangency. The following 5.217 simulated seconds recorded two floor hits, three side-wall hits and zero dropped time or out-of-bounds samples. Applying the seven material choices at a fixed pose did not record extra resets.
+
+A Win64 Development cook from the active development workspace failed on the editor-plugin GameFeatureData Asset Manager rule. The established portable-source transformation disables the editor automation plugins. An isolated copy prepared with those transformations compiled, cooked, staged and archived in 124.51 seconds. The original workspace configuration remained intact. The actual cooked Development executable loaded all seven presets, saved and reloaded an independent matte snapshot, duplicated it and exported a portable bundle. A second cooked session imported the four ornament materials and exited normally. Both sessions used temporary preferences with byte-for-byte restoration afterward. The cooked Beach Ball screenshot at yaw ?90? shows the wrapped longitude boundary across the visible face. A separate cooked session previewed a red surface while the saved value remained blue. Apply saved red and Discard left that applied value intact after a second edit.
+
+The current Release revision passed 37 Python tests, all native regression suites under GCC and MSVC, and the seven Unreal automation groups. GCC and MSVC matched all 72,000 states and 897 collision events against the accepted v0.6.0 reference. The preservation run verified 15 prior ZIP files, the three v1.0.0 records, 43 protected runtime inputs and all 440 MCP fixtures.
+
+At fixed 4K the RTX 4090 measured 10.678 ms median frame time, 11.795 ms P99 and 9.823 ms median GPU time. The performance gate passed with fixed-1080p warnings at 9.706 ms P95 and 10.367 ms P99. Those are default-scene trials. Polished-metal runtime comparisons are visual. Windows loopback matched 16 collision sounds with a 57.61 ms median submission-to-recording offset, including the output and recording path.
+
+The fresh Release profile passed 13 of 13 checks. Its continuous game soak ran for 1,832.965 wall seconds and 1,803.508 simulated seconds. Boundary hits were 370, 370, 203, 204, 776, 777 in negative X, positive X, negative Y, positive Y, floor and ceiling order. No dropped time, out-of-bounds samples or audio buffer warnings were recorded. The monitor collected 31 process samples. The settled working set was 3.413–3.434 GiB, private commit was 5.661–5.690 GiB and dedicated WDDM allocation was 2.317–2.318 GiB.
+
 ## v1.1.0-alpha.1 independent review corrections
 
 The corrected Integration profile passed Unreal compilation, strict qualification, all five automation groups and live PIE. PresetReview exercised full-library and working exports, protected IDs, non-default links, dependent naming, Keep Existing, Replace, Import as New, cancellation, default remapping, stale previews and restore. Independent snapshots retained their previous gravity after an edit to the shared component.

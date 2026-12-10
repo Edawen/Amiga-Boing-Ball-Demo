@@ -27,9 +27,10 @@ RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
 ALPHA1 = "1.1.0-alpha.1"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1)
+ALPHA2 = "1.1.0-alpha.2"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -558,6 +559,11 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/preset-library.schema.json"] = root / "docs/preset-library.schema.json"
         for name, path in alpha1_interface_evidence(args.alpha1_evidence, report).items():
             inputs[f"docs/evidence/alpha1/{name}"] = path
+    if args.version == ALPHA2:
+        for name in ("docs/preset-library.schema.json", "docs/examples/ornament-materials.json"):
+            inputs[name] = root / name
+        for name, path in alpha2_material_evidence(args.alpha2_evidence, report).items():
+            inputs[f"docs/evidence/alpha2/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -629,6 +635,45 @@ def alpha1_interface_evidence(folder, report):
     return {"review.json": supplied, **{name: folder / name for name in (*images, *sorted(corrections))}}
 
 
+def alpha2_material_evidence(folder, report):
+    """Require fingerprint-bound native material captures at both output resolutions."""
+    if folder is None:
+        raise ValueError("Supply current alpha.2 material evidence with --alpha2-evidence")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    if (review.get("project_fingerprint") != report["project_fingerprint"]
+            or review.get("status") != "PASS" or not str(review.get("reviewer", "")).strip()):
+        raise ValueError("Alpha.2 material review does not identify the qualified project")
+    images = {f"{name}-{label}.png": size for label, size in (
+        ("1080p", (1920, 1080)), ("2160p", (3840, 2160))) for name in (
+        "original", "chrome", "gold", "silver", "beach-ball", "glossy-ornament", "matte-solid")}
+    images.update({name: dimensions for name, dimensions in (
+        ("material-controls-factory-1080.png", (1920, 1080)),
+        ("ball-controls-factory-1080.png", (1920, 1080)),
+        ("material-controls-factory-2160.png", (3840, 2160)),
+        ("ball-controls-factory-2160.png", (3840, 2160)),
+        ("material-controls-scale-075.png", (1920, 1080)),
+        ("material-controls-scale-150.png", (3840, 2160)),
+        ("accepted-placement.png", (1920, 1080)),
+        ("rejected-placement.png", (1920, 1080)),
+        ("floor-contact.png", (1920, 1080)),
+        ("resized-moving.png", (1920, 1080)),
+    )})
+    if set(review.get("images", {})) != images.keys():
+        raise ValueError("Alpha.2 material evidence inventory is incomplete")
+    result = {"review.json": review_path}
+    observed = set()
+    for name, size in images.items():
+        path = folder / name
+        verify_png(path, size)
+        checksum = file_record(name, path.read_bytes())["sha256"]
+        if checksum != review["images"][name] or checksum in observed:
+            raise ValueError(f"Alpha.2 screenshot changed or was reused: {name}")
+        observed.add(checksum)
+        result[name] = path
+    return result
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -659,6 +704,11 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             if version == ALPHA1:
                 alpha1_interface_evidence(stage / "docs/evidence/alpha1", qualification)
                 required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md"))
+        if version == ALPHA2:
+            alpha2_material_evidence(stage / "docs/evidence/alpha2", qualification)
+            required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md",
+                             "docs/examples/ornament-materials.json", "tools/boing_ball_material.py",
+                             "Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"))
         external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
         for rel, record in qualification["evidence"].items():
             packaged = stage / "docs/evidence/run" / rel
@@ -740,6 +790,7 @@ def main():
     parser.add_argument("--visual-review", type=Path)
     parser.add_argument("--standalone-evidence", type=Path)
     parser.add_argument("--alpha1-evidence", type=Path)
+    parser.add_argument("--alpha2-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

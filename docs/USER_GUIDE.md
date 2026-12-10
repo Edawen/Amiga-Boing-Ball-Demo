@@ -11,3 +11,11 @@ The ball runs autonomously. Press **F1** to show or hide the control panel, **F2
 - **About**, **Restore defaults** and **Exit Amiga Boing** are in the final group. The Exit control appears in standalone gameplay.
 
 The game stores [preferences](SETTINGS.md) per user. It uses Unreal's high-DPI game mode so Windows can keep the game client at native pixels. To change display scaling or resolution, use Windows Display settings and relaunch. The ordinary window can also be resized while running.
+
+## Customize one ball
+
+Open F1 and expand Ball to set the diameter, mass or density, and starting position and orientation. Set starting linear velocity and spin in Physics. Apply Ball and Reset validates the sphere against the room before changing the rendered scale or analytical collision radius.
+
+In Material, load a factory surface or a named custom material. Use Preview Material to inspect draft values, Apply Material to retain them, or Discard Material Changes to return to the applied values. The Presets section saves separate Ball and Ball Material records. To save a ball with an edited appearance, first save the appearance as a named material and load it. Complete demonstrations can also hold an independent snapshot.
+
+See [ball definitions](BALL_DEFINITIONS.md), [factory materials](BALL_MATERIALS.md) and [material parameters](MATERIAL_PARAMETERS.md).

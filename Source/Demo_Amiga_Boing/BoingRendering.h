@@ -6,6 +6,7 @@
 
 #include "BoingDemoSettings.h"
 
+enum class ELumenRayLightingModeOverride : uint8;
 class APostProcessVolume;
 class ULightComponent;
 class UMaterialInstanceDynamic;
@@ -29,7 +30,7 @@ public:
     /** Capture the map's shadow flags, post-process settings and reflection strength. */
     void Bind(UWorld& World, UMaterialInstanceDynamic* Floor);
     /** Apply validated options to the live playing world. */
-    void Apply(const FBoingDemoSettings& Settings);
+    void Apply(const FBoingDemoSettings& Settings, bool bPolishedMetal = false);
 
 private:
     TArray<TWeakObjectPtr<ULightComponent>> ShadowLights;
@@ -40,4 +41,6 @@ private:
     float OriginalReflections = 0;
     bool bOriginalGatherOverride = false;
     bool bOriginalReflectionOverride = false;
+    bool bOriginalRayLightingOverride = false;
+    ELumenRayLightingModeOverride OriginalRayLighting{};
 };

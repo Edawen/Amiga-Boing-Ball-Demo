@@ -304,8 +304,10 @@ def automation(run):
         "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
         "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing.Controls')")
     expected = set(AUTOMATION_NAMES)
-    if project_version() == "1.1.0-alpha.1":
+    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2"}:
         expected.update(("PresetLibrary", "PresetReview"))
+    if project_version() == "1.1.0-alpha.2":
+        expected.update(("BallDefinition", "BallLibrary"))
 
     def results():
         """Read only new native automation results from this requested run."""
@@ -355,7 +357,7 @@ def runtime(run):
         modified = library["working"]["settings"] if library else json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
         if modified["version"] != 2 or not modified["audio"]["muted"]:
             raise ValueError("Legacy settings did not migrate or persist the mute action")
-        if project_version() == "1.1.0-alpha.1" and not library:
+        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2"} and not library:
             raise ValueError("Preset library migration was not observed")
     with owned_pie(run, "runtime-restart", legacy if library else modified, preset_library=library):
         result = remote_python(run, "runtime-restart-policy",
@@ -364,8 +366,34 @@ def runtime(run):
             "assert not o.test_audio(); assert o.get_simulation_seconds()>0")
     report.update(legacy_migrated=True, mute_persisted=bool(result["success"]), defaults_restored=True)
     report["playback_rates"] = playback_rates(run, output, defaults)
+    if project_version() == "1.1.0-alpha.2":
+        report["ball_materials"] = alpha2_material_trials(run, defaults)
     json_write(output / "result.json", report)
     return report
+
+
+def alpha2_material_trials(run, defaults):
+    """Check all seven runtime material paths with known positions and structural data."""
+    from tools.boing_alpha2_material_trials import PIE_FACTORIES, library_for
+
+    observations = []
+    source = ROOT / "tools/boing_alpha2_material_trials.py"
+    for i, name in enumerate(PIE_FACTORIES):
+        position = [0, 0, 400] if i % 2 == 0 else [145, -120, 290]
+        diameter = 243.84 if i % 2 == 0 else 160
+        angles = [0, 0, 0] if i % 2 == 0 else [24, -15, 39]
+        expected = library_for(name, defaults, position, angles, diameter)
+        label = "runtime-ball-" + name
+        with owned_pie(run, label, defaults, preset_library=expected):
+            result = remote_python(run, label + "-probe",
+                f"import json,runpy; t=runpy.run_path({str(source)!r}); "
+                f"print('BOING_MATERIAL:'+json.dumps(t['observe']({position!r},{angles!r},{diameter!r},{name!r})))")
+        marker = "BOING_MATERIAL:"
+        reports = [entry["output"].split(marker, 1)[1] for entry in result["output"] if marker in entry.get("output", "")]
+        if len(reports) != 1:
+            raise ValueError(f"No verified live material measurement for {name}")
+        observations.append(json.loads(reports[0]))
+    return observations
 
 
 def playback_rates(run, output, defaults):

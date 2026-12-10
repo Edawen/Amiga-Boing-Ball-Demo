@@ -25,6 +25,7 @@ ACCEPTED = {
     "0.8.0": "571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81",
     "0.9.0": "59d3c6038827dce3cd89095c9a54ef703e8dee9f62d1adbdad070a41e6f75dd5",
     "1.0.0": "d721174e8ec5ad865f7434627edd99a48faa1a4e9632f38fe558f1107e5356ed",
+    "1.1.0-alpha.1": "02d41d4f01c4414dee1f46692141b40af2fdd7f470578033cef3f080758b465c",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -177,8 +178,8 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version == "1.1.0-alpha.1":
-        return alpha1_preservation(run, fixtures)
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2"}:
+        return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
 
@@ -256,7 +257,7 @@ def preservation(run):
     return {"archives": len(ACCEPTED), "fixtures": len(fixtures), "runtime_files": len(sources)}
 
 
-def alpha1_preservation(run, fixtures):
+def alpha1_preservation(run, fixtures, version):
     """Bind alpha.1 to the accepted archives while allowing only the approved runtime bridge edits."""
     from tools.boing_distribution import TRANSFORMS, transformed_file
 
@@ -272,9 +273,17 @@ def alpha1_preservation(run, fixtures):
         raise ValueError("Original v1.0.0 qualification report changed")
     # The native close guard adds a viewport delegate reference to BoingControls.h.
     edits = {"BoingControls.cpp", "BoingControls.h", "BoingWorldSubsystem.cpp", "BoingWorldSubsystem.h"}
+    alpha2 = version == "1.1.0-alpha.2"
+    baseline = "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if alpha2:
+        edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingPresetDialogs.cpp",
+                      "BoingRendering.h", "BoingRendering.cpp"))
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.1-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Alpha.1 technical acceptance is missing or inconsistent")
     preserved = {}
-    with zipfile.ZipFile(verified_archive("1.0.0")) as archive:
-        prefix = "Amiga-Boing-v1.0.0/"
+    with zipfile.ZipFile(verified_archive(baseline)) as archive:
+        prefix = f"Amiga-Boing-v{baseline}/"
         manifest = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
         for row in manifest["files"]:
             name = row["path"]
@@ -288,15 +297,19 @@ def alpha1_preservation(run, fixtures):
                 match = transformed_file(path, name) == archive.read(prefix + name)
             elif name == "Config/DefaultGame.ini":
                 accepted = archive.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
-                match = path.read_text(encoding="utf-8-sig") == accepted.replace("ProjectVersion=1.0.0", "ProjectVersion=1.1.0-alpha.1")
+                expected = accepted.replace(f"ProjectVersion={baseline}", f"ProjectVersion={version}")
+                if alpha2:
+                    expected = expected.replace('+MapsToCook=', '+DirectoriesToAlwaysCook=(Path="/Game/Boing/Materials/Ball")\n+MapsToCook=')
+                match = path.read_text(encoding="utf-8-sig") == expected
             else:
                 match = digest(path) == row["sha256"]
             if not match:
-                raise ValueError(f"Accepted v1.0.0 runtime input changed outside alpha.1 scope: {name}")
+                raise ValueError(f"Accepted runtime input changed outside {version} scope: {name}")
             preserved[name] = row["sha256"]
     assets = {path.relative_to(ROOT).as_posix() for path in (ROOT / "Content/Boing").rglob("*") if path.is_file()}
-    if assets != {name for name in preserved if name.startswith("Content/Boing/")}:
-        raise ValueError("Alpha.1 changed the Boing asset inventory")
+    added = {"Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"} if alpha2 else set()
+    if assets != {name for name in preserved if name.startswith("Content/Boing/")} | added:
+        raise ValueError("The Boing asset inventory changed outside the permitted additions")
     details = {"archives": len(ACCEPTED) + len(ACCEPTED_WIN64) + 2, "fixtures": len(fixtures),
                "runtime_files": len(preserved), "prior_receipts": len(V100_RECEIPTS)}
     json_write(run.path / "preservation.json", {**details, "fixture_files": fixtures, "accepted_runtime_files": preserved,

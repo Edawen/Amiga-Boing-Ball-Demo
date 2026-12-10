@@ -9,11 +9,31 @@ from types import SimpleNamespace
 import unittest
 import zipfile
 
-from tools.package_v020 import MANIFEST, add_animation_evidence, add_performance_evidence, file_record, verify_archive, verify_png
+from tools.package_v020 import MANIFEST, add_animation_evidence, add_performance_evidence, alpha2_material_evidence, file_record, verify_archive, verify_png
 
 
 class PackagingTests(unittest.TestCase):
     """Check manifest coverage, hashes, and archive path validation."""
+
+    def test_alpha2_evidence_rejects_wrong_revision(self):
+        """Material evidence from a different project revision cannot qualify an archive."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "review.json").write_text(json.dumps({
+                "status": "PASS", "reviewer": "Test fixture", "project_fingerprint": "previous",
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "qualified project"):
+                alpha2_material_evidence(root, {"project_fingerprint": "current"})
+
+    def test_alpha2_evidence_rejects_missing_materials(self):
+        """A review without the required images fails before archive promotion."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "review.json").write_text(json.dumps({
+                "status": "PASS", "reviewer": "Test fixture", "project_fingerprint": "current", "images": {},
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "inventory is incomplete"):
+                alpha2_material_evidence(root, {"project_fingerprint": "current"})
 
     def test_performance_archive_rejects_short_wall_time(self):
         """Real time and simulated time must both cover the full continuous run."""

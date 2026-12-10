@@ -17,3 +17,7 @@ Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights re
 - The static Path Tracer reference reached 1,024 samples per pixel at 1080p with denoising disabled. Some residual grain remains.
 - The workstation’s MSVC version is newer than the one preferred by Unreal Build Tool. The candidate Development Editor target compiled and linked, and the standalone GCC suites passed.
 - Collision submissions occur on the gameplay update that consumes the analytical event. On the test workstation, v0.7.0 speaker-loopback offsets were 50.15–64.15 ms in the focused comparison. Audio device buffering and clock alignment affect the measurement. See [audio latency](AUDIO_LATENCY.md).
+
+The alpha.2 custom materials use scene reflections. Only the exact authored checkerboard uses the analytical ball projection on the floor. Earlier clean-Windows and public licensing decisions remain separate.
+
+The alpha.2 default-scene performance run retained warnings for fixed 1080p frame-time P95 and P99. Visual and functional gates passed. Polished-metal Lumen reflection quality and cost depend on hardware and capture conditions. The reflection benchmark still describes the original default scene. The Development cook requires the established portable-source transformation to disable development-only editor automation.

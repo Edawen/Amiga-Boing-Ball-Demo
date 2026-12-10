@@ -51,6 +51,8 @@ void FBoingRendering::Bind(UWorld& World, UMaterialInstanceDynamic* Floor)
             OriginalReflections = It->Settings.LumenReflectionQuality;
             bOriginalGatherOverride = It->Settings.bOverride_LumenFinalGatherQuality;
             bOriginalReflectionOverride = It->Settings.bOverride_LumenReflectionQuality;
+            bOriginalRayLightingOverride = It->Settings.bOverride_LumenRayLightingMode;
+            OriginalRayLighting = It->Settings.LumenRayLightingMode;
             break;
         }
     }
@@ -61,7 +63,7 @@ void FBoingRendering::Bind(UWorld& World, UMaterialInstanceDynamic* Floor)
     }
 }
 
-void FBoingRendering::Apply(const FBoingDemoSettings& Preferences)
+void FBoingRendering::Apply(const FBoingDemoSettings& Preferences, bool bPolishedMetal)
 {
     for (const auto& Light : ShadowLights)
     {
@@ -76,6 +78,11 @@ void FBoingRendering::Apply(const FBoingDemoSettings& Preferences)
     }
     if (auto* Post = Volume.Get())
     {
+        // Reflections on a polished sphere benefit from full material evaluation at the room hit.
+        // Leave the authored GI path and all original-material settings intact.
+        Post->Settings.bOverride_LumenRayLightingMode = bPolishedMetal || bOriginalRayLightingOverride;
+        Post->Settings.LumenRayLightingMode = bPolishedMetal
+            ? ELumenRayLightingModeOverride::HitLightingForReflections : OriginalRayLighting;
         const bool bAuthored = Preferences.Quality == EBoingQuality::Ultra;
         const auto Profile = FBoingRenderProfile::For(Preferences.Quality);
         Post->Settings.bOverride_LumenFinalGatherQuality = !bAuthored || bOriginalGatherOverride;

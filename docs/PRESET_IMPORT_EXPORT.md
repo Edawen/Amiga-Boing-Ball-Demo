@@ -14,3 +14,5 @@ Each conflicting record shows its category, incoming name, matched name and any 
 - **Cancel** closes the preview and commits nothing.
 
 When a name and an ID identify different destination records, or a conflicting ID belongs to another category, Import as New is the available resolution. A changed library invalidates the preview. The complete proposed graph is validated before one transaction writes the library. Export and import enforce a 4 MiB input limit and a maximum of 512 custom records. On Windows, cooperating instances use a path-specific mutex, retained backup and same-directory atomic replacement.
+
+Alpha.2 traverses ball-to-material references. A selected Ball export includes its named custom material. A linked demonstration export includes every custom component and each referenced Ball material. Import as New remaps copied Ball material IDs. An independent snapshot exports its resolved appearance without named material dependencies.
