@@ -2,6 +2,26 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.4.0 rendering acceptance corrections
+
+Fresh GCC and MSVC builds each passed all five native simulation suites and independently reproduced a 600-second standalone run with 72,000 samples and a maximum relative energy error of 2.71741e-14. All 14 Python regressions passed. The capture, analysis, scene-authoring and packaging scripts passed Python compilation.
+
+Unreal Build Tool returned exit code 0 for the Win64 Development Editor target and found it up to date. The restarted UE 5.8.4 editor loaded the clean 13-actor Boing map. The runtime probe confirmed zero pawns, BoingCamera as view target, and 390.781201 cm horizontal and 2.000002 cm vertical minimum clearance.
+
+The uninterrupted PIE run lasted 627.837 wall seconds and 625.969235 simulated seconds. It presented 73,898 poses with zero out of bounds and 0 cm maximum position error. The six impact counts were 128, 129, 70, 71, 269 and 270. A new PIE session reproduced the exact initial position, orientation, timer and contact counts. The corrected map stayed byte-identical across gameplay and the 440 MCP fixtures retained their original digests.
+
+Strict qualification passed all six checks with PIE stopped. The final live 1080p, 4K and rotation images were inspected. See the [rendering benchmarks](RENDERING_BENCHMARKS.md) for the matched motion and diffuse diagnostics, native-resolution timing and Path Tracer convergence.
+
+On 2026-12-08, independent review verified ZIP integrity, 157 of 157 manifest entries, 14 of 14 Python tests, five of five GCC suites, 45 of 45 PNGs and six of six archived strict qualification checks. The reviewer accepted the final 4K gameplay screenshot. The release authority explicitly waived L03 and L04. Their original failed test results and evidence were retained.
+
+## v0.4.0 rebuilt release candidate
+
+Approved Unreal Build Tool compilation of the final reflected-floor presentation adapter passed for Win64 Development Editor. The restarted UE 5.8.4 editor opened clean L_Boing. All five native solver suites passed after fresh MSVC and GCC builds, and all 14 Python regressions passed. The pure solver and accepted sphere and checkerboard assets match v0.3.0.
+
+The uninterrupted final run presented 73,901 poses in 617.825846 simulated seconds with zero out of bounds and 0.000000000 cm maximum position error. All six impact counts were positive, including 69 at the invisible front boundary. Reset reproduced the initial state. The authored map remained stable and all 440 MCP fixture hashes matched.
+
+Strict qualification passed all six checks with PIE stopped. Final 1080p and 4K gameplay images, same-pose comparisons, floor reflection readback and measured renderer costs are linked from the [v0.4.0 checklist](V040_ACCEPTANCE_CHECKLIST.md) and [benchmarks](RENDERING_BENCHMARKS.md).
+
 ## v0.3.0 corrected release candidate
 
 Approved Remote CLI compilation of the Win64 Development Editor target succeeded. Unreal Engine 5.8.4 started without a map override and opened the clean Boing map with 12 actors. In PIE, the local PlayerController selected BoingCamera and no pawn spawned. A representative MCP fixture session retained GameModeBase. The full movement envelope cleared the fixed camera planes by at least 453.188 cm horizontally and 2.000 cm vertically. Three distinct inspected gameplay frames show the unobscured rotating sphere and moving shadows.

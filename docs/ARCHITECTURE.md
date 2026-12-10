@@ -17,6 +17,8 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 The Python module has one guarded entry point, `main()`. `require_asset()` fails on missing assets. `actors_by_label()` indexes the current level. `build_grid_material()` and `build_ball_material()` own material graph construction. `configure_meshes()`, `configure_lighting()`, and `configure_camera()` own authored component settings. Their docstrings explain each function and material decision. Unreal discovers the C++ subsystem through reflection without a separate level actor or a change to the accepted map package.
 
+See [rendering architecture](RENDERING_ARCHITECTURE.md) for v0.4.0 scene authoring, floor materials and PIE-only renderer diagnostics.
+
 ## Player startup and camera ownership
 
 Unreal creates an `AGameModeBase` for the playing world. The GameMode sets the player startup policy, including the controller and pawn classes. A `PlayerController` owns the local view and can possess a `Pawn` when a game needs a player-controlled actor. Boing runs autonomously in `UBoingWorldSubsystem`, so it needs a controller for the view and no possessed actor.

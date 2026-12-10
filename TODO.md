@@ -18,10 +18,14 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.3.0 acceptance work
+## v0.4.0 follow-up
 
-- Pause for independent v0.3.0 release review before starting the next release.
-- Use the [v0.3.0 acceptance checklist](docs/V030_ACCEPTANCE_CHECKLIST.md) for the corrected runtime, packaging and preserved historical evidence.
+- Pause for confirmation of final packaging before starting another release.
+- Synchronize reflected checkerboard division parameters with the actual ball material rather than hardcoding longitude and latitude divisions.
+
+## Optional v0.7.0 rendering optimization
+
+- Improve moving-shadow stability and reduce temporal noise using the matched motion and fixed-pose measurements from v0.4.0. See the [rendering benchmarks](docs/RENDERING_BENCHMARKS.md).
 
 ## v0.2.0 completed source improvements
 

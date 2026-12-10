@@ -2,7 +2,17 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-## v0.3.0 — development
+## v0.4.0 - advanced rendering, independently accepted 2026-12-08
+
+- Center the fixed 18 mm camera and add a neutral surround outside the collision room.
+- Add an adjustable rough dielectric floor instance with the original 60.96 cm grid.
+- Tune area lights, VSM contact shadows, fixed exposure and Lumen gathering and reflection quality.
+- Add exact-resolution rendering capture and measurement tools and a v0.4.0 evidence path in the release packager.
+- Improve the floor shadow with a stronger, smaller key, reduced fill and skylight, and a shorter contact-shadow reach.
+- Add paired consecutive-frame shadow comparisons, an isolated Lumen diffuse diagnostic, and a static Path Tracer convergence comparison.
+- Record the explicit L03 moving-shadow stability and L04 temporal-noise waivers. Retain the failed measurements and their evidence.
+
+## v0.3.0 - independently accepted
 
 - Add analytical gravity, radius-aware six-plane collisions, and constant quaternion spin.
 - Present the simulation through a gameplay world subsystem using the accepted mesh, materials, and camera lens.

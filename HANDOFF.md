@@ -1,9 +1,9 @@
-# v0.3.0 handoff
+# v0.4.0 handoff
 
-Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
+Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
-The accepted level and materials remain under `/Game/Boing/`. v0.3.0 uses the existing 128 × 64 sphere and binds its gameplay instance through `UBoingWorldSubsystem`. Keep the accepted ZIPs intact.
+The release authority independently accepted v0.4.0 on 2026-12-08. The accepted build keeps the original analytical solver, sphere, checkerboard and pawn-free runtime. The authored level includes the centered camera, neutral surround, revised lighting, and dedicated floor reflection material.
 
-The pawn-free runtime passed Win64 Development Editor compilation, automatic map startup, two PIE sessions, the continuous ten-minute soak, final visual inspection, and strict qualification. The archive is for independent review. The developer guide records the approved escalation path.
+L03 and L04 were explicitly waived. The measured moving residual increased and the fixed-pose noise metrics were mixed. The original results remain in the [acceptance checklist](docs/V040_ACCEPTANCE_CHECKLIST.md), [benchmark results](docs/RENDERING_BENCHMARKS.md), and [known issues](docs/KNOWN_ISSUES.md). Further work is optional for v0.7.0.
 
-Review the [acceptance checklist](docs/V030_ACCEPTANCE_CHECKLIST.md), the [test results](docs/TEST_RESULTS.md), and the release evidence before independent acceptance. Do not begin v0.4.0.
+The final ZIP metrics are recorded in the workspace checklist and the external final packaging receipt. The earlier accepted archives and both v0.4.0 candidates are preserved. Work pauses for confirmation of final packaging before any later release.

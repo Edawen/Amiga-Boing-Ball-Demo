@@ -1,7 +1,10 @@
-# Known issues — Amiga Boing v0.3.0 development
+# Known issues - Amiga Boing v0.4.0
 
-Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
+Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
-- Unreal Build Tool warned that MSVC 14.51.36260 is newer than its preferred toolchain. The Win64 Development Editor build succeeded. The [developer guide](DEVELOPER_GUIDE.md) records the successful access diagnostics and scoped escalation procedure.
-- Some soft-shadow grain remains. The one-pair-per-setting comparison measures local temporal variation under fixed conditions.
-- Opening the extracted v0.3.0 release project in Unreal remains pending.
+- **L03 — WAIVED.** Repeat-to-repeat moving floor variation increased by 0.02708 luma codes airborne and 0.03228 near contact. Both profiles showed continuous motion in the inspected bounce.
+- **L04 — WAIVED.** At 4K, adjacent fixed-pose floor-shadow variation dropped by 0.00505 codes while pixel-wise temporal standard deviation rose by 0.00158 codes. Those changes were below ordinary visibility in the reviewed samples, and the moving residual increased.
+- The release authority accepted the measured L03 and L04 deficiencies on 2026-12-08. Further moving-shadow and temporal-noise optimization is optional for v0.7.0.
+- The floor uses a local reflected-ray sphere approximation. Its visible area is limited by the room aperture at some heights. Full-scene reflection and secondary occlusion remain outside this pass.
+- The static Path Tracer reference reached 1,024 samples per pixel at 1080p with denoising disabled. Some residual grain remains.
+- The workstation reports a preferred-toolchain warning. Unreal Build Tool validated the up-to-date target, and fresh standalone native compilations passed. Package extraction verifies files and metadata. The independent review recorded archive, test and screenshot verification.

@@ -54,6 +54,10 @@ class PackagingTests(unittest.TestCase):
         """Verify the production manifest reader with a v0.3.0 root and version."""
         self.assertEqual(self.verify_fixture(version="0.3.0"), 2)
 
+    def test_rendering_manifest(self):
+        """Verify the established manifest verifier on a v0.4.0 archive root."""
+        self.assertEqual(self.verify_fixture(version="0.4.0"), 2)
+
     def test_truncated_png_rejected(self):
         """Reject a screenshot fragment before staging a release."""
         with tempfile.TemporaryDirectory() as directory:

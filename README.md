@@ -1,4 +1,4 @@
-# Amiga Boing v0.3.0 development
+# Amiga Boing v0.4.0 advanced rendering
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -13,7 +13,9 @@ The original MCP content is retained as a regression fixture in the development 
 - [PIE screenshot](docs/screenshots/gameplay.png) (runtime, 1920 × 1080)
 - [Test results](docs/TEST_RESULTS.md) and [known issues](docs/KNOWN_ISSUES.md)
 
-v0.2.0 is the accepted static checkerboard and visual-correction release. Track the animation candidate in the [v0.3.0 acceptance checklist](docs/V030_ACCEPTANCE_CHECKLIST.md). See [physics design](docs/PHYSICS_DESIGN.md), [release packaging](docs/RELEASE_PACKAGING.md), and the [developer guide](docs/DEVELOPER_GUIDE.md).
+v0.2.0 is the accepted static checkerboard and visual-correction release. v0.3.0 is independently accepted. Track the rendering release in the [v0.4.0 acceptance checklist](docs/V040_ACCEPTANCE_CHECKLIST.md) and the [rendering architecture](docs/RENDERING_ARCHITECTURE.md). See [physics design](docs/PHYSICS_DESIGN.md), [release packaging](docs/RELEASE_PACKAGING.md), and the [developer guide](docs/DEVELOPER_GUIDE.md).
+
+v0.4.0 was independently accepted on 2026-12-08 with 116 requirements passed and two explicitly waived. The waivers cover moving-shadow stability and temporal-noise reduction. The measured deficiencies and evidence remain in the [acceptance checklist](docs/V040_ACCEPTANCE_CHECKLIST.md) and [rendering benchmarks](docs/RENDERING_BENCHMARKS.md).
 
 
 ## License

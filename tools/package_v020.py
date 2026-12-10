@@ -58,6 +58,54 @@ ANIMATION_EVIDENCE = {
     "python_tests": "python-tests.txt", "pie_log": "pie.txt",
 }
 ANIMATION_TRANSCRIPTS = {"build.log", "simulation.txt", "python-tests.txt", "pie.txt"}
+RENDERING_FILES = (
+    "Content/Boing/Materials/M_BoingFloor.uasset", "Content/Boing/Materials/MI_BoingFloor.uasset",
+    "Content/Boing/Materials/M_BoingSurround.uasset",
+    "tools/boing_advanced_rendering.py", "tools/boing_render_capture.py", "tools/boing_floor_reflection.py",
+    "tools/boing_render_pose.py", "tools/measure_boing_rendering.py", "tools/measure_boing_temporal.ps1",
+    "tools/boing_render_sequence.py", "tools/measure_boing_sequences.py",
+    *(f"docs/{name}.md" for name in ("V040_ACCEPTANCE_CHECKLIST", "RENDERING_ARCHITECTURE",
+                                     "GLOBAL_ILLUMINATION", "SHADOWS_AND_REFLECTIONS",
+                                     "CAMERA_COMPOSITION", "RENDERING_BENCHMARKS")),
+)
+RENDERING_IMAGES = {
+    **{f"{label}-{width}x{height}-{frame:02}.png": (width, height)
+       for label in ("baseline", "comparison-baseline", "comparison-candidate")
+       for width, height in ((1920, 1080), (3840, 2160))
+       for frame in range(1, 5)},
+    **{f"{label}-1920x1080-02.png": (1920, 1080)
+       for label in ("hardware-lumen", "software-lumen", "raytraced-shadows",
+                     "temporal-aa", "screen-space-reflections", "path-tracer")},
+    "reflection-left.png": (1920, 1080),
+    "reflection-right.png": (1920, 1080),
+}
+RENDERING_REPORTS = (
+    "baseline-renderer.json", "final-renderer.json", "camera-result.json", "performance.json", "temporal.json",
+    "hardware.json", "source-preservation.json", "reflection-measurement.json",
+    "release-pose-a.json", "release-pose-b.json", "matched-candidate-pose.json",
+    "soak-result.json", "baseline-1920x1080.csv", "baseline-3840x2160.csv",
+    "comparison-baseline-1920x1080.csv", "comparison-baseline-3840x2160.csv",
+    "comparison-candidate-1920x1080.csv", "comparison-candidate-3840x2160.csv",
+    "final-1920x1080.csv", "final-3840x2160.csv",
+)
+CORRECTION_IMAGES = {
+    "original-fixed.png": (3840, 2160),
+    "corrected-fixed.png": (3840, 2160),
+    "moving-shadow-contact.png": (3840, 2160),
+    "moving-shadow-trace.png": (1600, 480),
+    "original-gi-off.png": (3840, 2160),
+    "corrected-gi-off.png": (3840, 2160),
+    "taa-review.png": (1440, 670),
+    "path-tracer-512.png": (1920, 1080),
+    "path-tracer-1024.png": (1920, 1080),
+}
+CORRECTION_REPORTS = (
+    "capture-settings.json", "trial-metrics.json", "sequence-metrics.json",
+    "motion-trials-1080.json", "taa-4k-screening.json", "preservation-after.json",
+    "renderer-state.json", "startup.json", "envelope.json",
+    "performance.json", "renderer-1920x1080.csv", "renderer-3840x2160.csv", "soak-result.json",
+)
+CORRECTION_VIDEO = "moving-shadow-comparison.mp4"
 SENSITIVE = re.compile(
     r"(?im)^\s*(?:securitytoken|password|secret|apikey|access_token)\s*="
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
@@ -160,11 +208,58 @@ def add_animation_evidence(args, inputs):
         inputs[f"docs/evidence/{name}"] = getattr(args, field)
 
 
+def add_rendering_evidence(folder, inputs):
+    """Stage known renderer evidence and require the controlled comparison dimensions."""
+    for name, size in RENDERING_IMAGES.items():
+        image = folder / name
+        verify_png(image, size)
+        inputs[f"docs/evidence/rendering/{name}"] = image
+    performance = json.loads((folder / "performance.json").read_text(encoding="utf-8-sig"))
+    for resolution in ("1920x1080", "3840x2160"):
+        for label in ("baseline", "comparison-baseline", "comparison-candidate", "final"):
+            result = performance[f"{label}-{resolution}"]
+            if result["frames"] < 250 or result["average_fps"] <= 0 or result["p95_frame_ms"] <= 0:
+                raise ValueError(f"Missing valid {label} timing at {resolution}")
+    for name in RENDERING_REPORTS:
+        inputs[f"docs/evidence/rendering/{name}"] = folder / name
+    corrections = folder / "corrections"
+    prefix = "docs/evidence/rendering/corrections/"
+    reports = json.loads((corrections / "capture-settings.json").read_text(encoding="utf-8"))
+    for label in ("original", "corrected"):
+        for sequence in ("fixed", "motion-a", "motion-b"):
+            name = f"{label}-4k-{sequence}"
+            capture = reports["capture"][name]
+            frames = [shot["engine_frame"] for shot in capture["shots"]]
+            if (capture["viewport"] != [3840, 2160] or len(frames) < 30
+                    or frames != list(range(frames[0], frames[0] + len(frames)))):
+                raise ValueError(f"Missing consecutive native 4K evidence for {name}")
+    if reports["video"]["nb_read_frames"] != "120":
+        raise ValueError("The matched motion reel must carry all 120 frames")
+    for name, size in CORRECTION_IMAGES.items():
+        image = corrections / name
+        verify_png(image, size)
+        inputs[prefix + name] = image
+    timing = json.loads((corrections / "performance.json").read_text(encoding="utf-8-sig"))
+    for resolution in ("1920x1080", "3840x2160"):
+        result = timing[f"renderer-{resolution}"]
+        if result["frames"] < 250 or result["average_fps"] <= 0 or result["median_gpu_frame_ms"] <= 0:
+            raise ValueError(f"Missing corrective gameplay timing at {resolution}")
+    for name in CORRECTION_REPORTS:
+        inputs[prefix + name] = corrections / name
+    video = corrections / CORRECTION_VIDEO
+    with video.open("rb") as stream:
+        if stream.read(8)[4:] != b"ftyp":
+            raise ValueError("Missing MP4 signature in moving-shadow evidence")
+    inputs[prefix + CORRECTION_VIDEO] = video
+
+
 def stage_project(root, stage, args):
     """Copy allowlisted project files and validate explicitly selected evidence."""
-    animation = args.version == "0.3.0"
+    animation = args.version in {"0.3.0", "0.4.0"}
+    rendering = args.version == "0.4.0"
     screenshots = ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
-    inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()))}
+    inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
+                                            *(RENDERING_FILES if rendering else ()))}
     sources = list((root / "Source").rglob("*.cpp"))
     if not sources:
         raise ValueError("Missing project C++ source")
@@ -200,12 +295,14 @@ def stage_project(root, stage, args):
             or any(check["status"] != "pass" for check in checks.values())
             or checks["active_level"]["detail"].get("level") != MAP
             or checks["active_level"]["detail"].get("dirty_packages") != []
-            or checks["active_level"]["detail"].get("actor_count") != 12
+            or checks["active_level"]["detail"].get("actor_count") != (13 if rendering else 12)
             or "BoingBall" not in checks["active_level"]["detail"].get("actors", [])):
         raise ValueError("Supply a passing strict qualification report for the Boing scene")
     inputs["docs/evidence/qualification.json"] = args.qualification
     if animation:
         add_animation_evidence(args, inputs)
+    if rendering:
+        add_rendering_evidence(args.render_evidence, inputs)
     for rel, source in sorted(inputs.items()):
         if not source.is_file():
             raise FileNotFoundError(source)
@@ -231,7 +328,7 @@ def stage_project(root, stage, args):
 
 def verify_extracted_project(stage, version="0.2.0"):
     """Check the extracted candidate's required files, config and local links."""
-    animation = version == "0.3.0"
+    animation = version in {"0.3.0", "0.4.0"}
     screenshots = ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     required = [
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
@@ -240,6 +337,11 @@ def verify_extracted_project(stage, version="0.2.0"):
     if animation:
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
+    if version == "0.4.0":
+        required.extend(RENDERING_FILES)
+        required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
+        required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
+                        (*CORRECTION_IMAGES, *CORRECTION_REPORTS, CORRECTION_VIDEO))
     for rel in required:
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
@@ -264,7 +366,7 @@ def verify_extracted_project(stage, version="0.2.0"):
                 or path.suffix in {".bak", ".pyc", ".zip"}
                 or rel.as_posix().startswith(("docs/docs/", "tools/tools/"))):
             raise ValueError(f"Excluded release path: {rel}")
-        if path.suffix in {".ini", ".md", ".py", ".json", ".cs", ".h", ".cpp", ".txt", ".log"}:
+        if path.suffix in {".ini", ".md", ".py", ".json", ".cs", ".h", ".cpp", ".txt", ".log", ".ps1", ".csv"}:
             content = path.read_text(encoding="utf-8-sig")
             if SENSITIVE.search(content):
                 raise ValueError(f"Potential credential in {rel}")
@@ -281,14 +383,18 @@ def verify_extracted_project(stage, version="0.2.0"):
 def main():
     """Build in an owned temporary directory and promote only a verified ZIP."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("0.2.0", "0.3.0"), default="0.2.0")
+    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0"), default="0.2.0")
     animation_flags = tuple(field.replace("_", "-") for field in ANIMATION_EVIDENCE)
     for name in (*SCREENSHOTS, "qualification", *animation_flags):
         parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--render-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     args = parser.parse_args()
-    animation = args.version == "0.3.0"
+    animation = args.version in {"0.3.0", "0.4.0"}
+    rendering = args.version == "0.4.0"
     evidence = (*ANIMATION_SCREENSHOTS, *animation_flags) if animation else SCREENSHOTS
+    if rendering:
+        evidence = (*evidence, "render-evidence")
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
@@ -296,8 +402,8 @@ def main():
     releases.mkdir(exist_ok=True)
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
-    if not animation and not args.verify_only and output.exists():
-        parser.error("The accepted v0.2.0 archive is protected. Use --verify-only.")
+    if args.version in {"0.2.0", "0.3.0"} and not args.verify_only and output.exists():
+        parser.error(f"The accepted v{args.version} archive is protected. Use --verify-only.")
     # TemporaryDirectory owns precisely this newly created child.
     with tempfile.TemporaryDirectory(prefix=f".boing-v{args.version}-", dir=releases) as directory:
         work = Path(directory)

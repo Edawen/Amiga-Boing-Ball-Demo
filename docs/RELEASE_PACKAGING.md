@@ -2,6 +2,16 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.4.0 final release
+
+Independent acceptance on 2026-12-08 authorized two waivers. Preserve the reviewed candidate ZIP and finalize from its verified payload. Update release documentation, regenerate the manifest, and compare every other member byte-for-byte with the reviewed candidate. Verify the temporary archive before promotion. Record the final archive's exact digest in the external packaging receipt.
+
+## v0.4.0 candidate reproduction
+
+Follow the [v0.4.0 checklist](V040_ACCEPTANCE_CHECKLIST.md) and supply the same animation and regression inputs as v0.3.0. Select `--version 0.4.0 --render-evidence Saved/v040` along with the current strict qualification and distinct final screenshots. The render evidence directory supplies historical baseline comparisons and current evidence in its `corrections` subfolder. The latter contains the matched motion comparison, native stills, capture settings, regional results, Path Tracer convergence images, live CSV timings and soak summary. First verify with `--verify-only`, then rerun without it to promote a verified v0.4.0 archive. Protect all earlier accepted archives.
+
+The archive records the checklist at staging. Record the exact published ZIP size, file count and digest in the workspace checklist and promotion report after verification. The ZIP cannot carry its own final SHA-256 in an archived Markdown file.
+
 ## v0.3.0 candidate
 
 Complete the [v0.3.0 acceptance checklist](V030_ACCEPTANCE_CHECKLIST.md) and use the exact evidence from the compiled build. Supply the successful Remote CLI build report and UBT log, standalone C++ and Python regression transcripts, selected `LogBoingSimulation` lines from the live soak and reset, a new strict qualification report, and distinct editor and gameplay PNGs.

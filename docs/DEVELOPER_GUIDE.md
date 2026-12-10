@@ -12,7 +12,7 @@ python .\Unreal-Remote-CLI-v1.0.0\ue_remote.py --script .\tools\boing_scene.py -
 python .\Unreal-Remote-CLI-v1.0.0\ue_remote.py --save-level --allow-write
 ```
 
-The script is safe to rerun for its two material graphs and component values, but it requires all 11 labeled actors. It checks the active level path and does not create or remove actors. Always inspect dirty packages before a level load or save. Run CLI operations sequentially; the CLI uses a session lock.
+The base scene script requires its authored actor labels. Reapply the v0.4.0 lighting and material layer using `tools/boing_advanced_rendering.py` after rebuilding the base materials. The advanced tool saves only Boing assets and the Boing level. It checks the active level path and does not create or remove actors. Always inspect dirty packages before a level load or save. Run CLI operations sequentially; the CLI uses a session lock.
 
 For a new strict qualification report, choose a unique filename:
 
@@ -60,3 +60,17 @@ try {
     Pop-Location
 }
 ```
+
+## Rendering comparisons
+
+For reproducible comparisons, open floating PIE with L_Boing active. Run the [pose tool](../tools/boing_render_pose.py) through the local Remote CLI and its Python execution acknowledgement. The optional Saved/v040/pose-request.json can select a ball position or the baseline camera. The tool pauses only the playing copy. Stop PIE to discard it.
+
+The [capture helper](../tools/boing_render_capture.py) reads Saved/v040/capture-request.json with label, size, frames, csv and paused fields. It selects the current editor's floating preview window, verifies its actual render dimensions, then captures direct gameplay images and optionally records an Unreal CSV timing profile. Use [the timing analyzer](../tools/measure_boing_rendering.py) on the explicitly chosen raw CSV files. The PowerShell regional analyzer in tools can be evaluated as a local PowerShell command without changing Windows execution policy. See [the benchmarks](RENDERING_BENCHMARKS.md) for conditions and region coordinates.
+
+For consecutive frames, start a fresh floating PIE session and use [the sequence capture tool](../tools/boing_render_sequence.py). Create `Saved/v040/corrections/request.json` with `size` and `profiles`. Copy the desired `profile` objects from the corrective pass's `capture-settings.json` into `profiles`. Each label must name a new output directory. Running the script is asynchronous. Watch for each profile's `capture.json` or `capture-error.txt`. The tool disables dynamic resolution for the captures, verifies viewport size and CVar readback, and records engine frame IDs with each pose. Stop PIE before doing any map authoring. The screenshot readback and PNG encoding add capture overhead, so collect real-time CSV timings in a separate live run.
+
+```powershell
+python .\Unreal-Remote-CLI-v1.0.0\ue_remote.py --script .\tools\boing_render_sequence.py --allow-write
+```
+
+Install NumPy and Pillow in the analysis Python environment and use [the sequence analyzer](../tools/measure_boing_sequences.py). Supply repeated moving runs in identical pose order to `--replay`, and isolated static pairs to `--compare`. Start from the preserved original candidate for original profiles. Running an empty light override uses the loaded map's authored settings.

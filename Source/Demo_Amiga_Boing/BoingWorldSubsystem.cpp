@@ -12,6 +12,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/Package.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBoingSimulation, Log, All);
@@ -43,6 +44,35 @@ UStaticMeshComponent* FindBall(UWorld& World)
         }
     }
     return Found;
+}
+
+/** Resolve the floor by its material package in editor and cooked gameplay. */
+UMaterialInstanceDynamic* CreateFloorReflection(UWorld& World, double Radius)
+{
+    const FName FloorPackage(TEXT("/Game/Boing/Materials/MI_BoingFloor"));
+    for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
+    {
+        UStaticMeshComponent* Mesh = It->GetStaticMeshComponent();
+        UMaterialInterface* Material = Mesh ? Mesh->GetMaterial(0) : nullptr;
+        if (It->GetLevel() == World.PersistentLevel && Material
+            && Material->GetOutermost()->GetFName() == FloorPackage)
+        {
+            UMaterialInstanceDynamic* Instance = Mesh->CreateDynamicMaterialInstance(0);
+            if (Instance)
+            {
+                Instance->SetScalarParameterValue(TEXT("Radius"), static_cast<float>(Radius));
+            }
+            return Instance;
+        }
+    }
+    return nullptr;
+}
+
+/** Encode a world vector with no color-space conversion for material parameters. */
+FLinearColor AsMaterialVector(const FVector& Vector)
+{
+    return FLinearColor(static_cast<float>(Vector.X), static_cast<float>(Vector.Y),
+        static_cast<float>(Vector.Z));
 }
 
 /** Move the fixed camera back only as far as needed to fit the entire sphere envelope. */
@@ -121,6 +151,7 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetMobility(EComponentMobility::Movable);
     Ball = Mesh;
+    FloorReflection = CreateFloorReflection(InWorld, BallRadius);
     NextSample = 30;
     PresentedSamples = 0;
     OutOfBoundsSamples = 0;
@@ -137,6 +168,7 @@ void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
         ReportSample(TEXT("end"));
         Ball.Reset();
     }
+    FloorReflection = nullptr;
     Super::OnWorldEndPlay(InWorld);
 }
 
@@ -179,6 +211,7 @@ void UBoingWorldSubsystem::ApplyPose(UStaticMeshComponent& Mesh)
     const FVector Position(State.Position.X, State.Position.Y, State.Position.Z);
     Mesh.SetWorldLocationAndRotation(Position,
         FQuat(Q.X, Q.Y, Q.Z, Q.W) * InitialOrientation, false, nullptr, ETeleportType::TeleportPhysics);
+    UpdateFloorReflection(Mesh);
     const FVector Actual = Mesh.GetComponentLocation();
     const auto& Bounds = Simulation.GetBounds();
     constexpr double Tolerance = 1e-4;
@@ -190,6 +223,21 @@ void UBoingWorldSubsystem::ApplyPose(UStaticMeshComponent& Mesh)
     {
         ++OutOfBoundsSamples;
     }
+}
+
+void UBoingWorldSubsystem::UpdateFloorReflection(const UStaticMeshComponent& Mesh) const
+{
+    if (!FloorReflection)
+    {
+        return;
+    }
+
+    const FQuat Orientation = Mesh.GetComponentQuat();
+    FloorReflection->SetVectorParameterValue(TEXT("ReflectionBallCenter"),
+        AsMaterialVector(Mesh.GetComponentLocation()));
+    FloorReflection->SetVectorParameterValue(TEXT("ReflectionAxisX"), AsMaterialVector(Orientation.GetAxisX()));
+    FloorReflection->SetVectorParameterValue(TEXT("ReflectionAxisY"), AsMaterialVector(Orientation.GetAxisY()));
+    FloorReflection->SetVectorParameterValue(TEXT("ReflectionAxisZ"), AsMaterialVector(Orientation.GetAxisZ()));
 }
 
 void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const

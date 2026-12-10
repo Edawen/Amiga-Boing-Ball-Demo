@@ -9,6 +9,7 @@
 #include "BoingSimulation.h"
 #include "BoingWorldSubsystem.generated.h"
 
+class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 
 /** Owns one simulation per playing Boing world and presents its pose on the authored mesh. */
@@ -41,6 +42,9 @@ private:
     /** Present position and rotation without a second collision solver. */
     void ApplyPose(UStaticMeshComponent& Mesh);
 
+    /** Send the rendered transform to the floor without advancing the solver. */
+    void UpdateFloorReflection(const UStaticMeshComponent& Mesh) const;
+
     /** Record elapsed time, accumulated contacts and the current pose in the Unreal log. */
     void ReportSample(const TCHAR* Phase) const;
 
@@ -67,6 +71,10 @@ private:
 
     Boing::Simulation Simulation;
     TWeakObjectPtr<UStaticMeshComponent> Ball;
+
+    /** Materials in separate PIE worlds must never share a mutable pose. */
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> FloorReflection;
     FQuat InitialOrientation = FQuat::Identity;
     double NextSample = 30;
     uint64 PresentedSamples = 0;

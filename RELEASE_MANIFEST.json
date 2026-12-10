@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "PolyForm-Noncommercial-1.0.0",
   "files": [
     {
@@ -24,8 +24,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "size": 2051,
-      "sha256": "4a5ca54e6404d48b0a2fafd47e6911233806ad62f81c801bd90a96813cea478c"
+      "size": 2916,
+      "sha256": "8d849848b595977b1e6e704a52c48e8a11c22049431979175a866ce92eaff932"
     },
     {
       "path": "Config/DefaultEditor.ini",
@@ -49,13 +49,28 @@
     },
     {
       "path": "Content/Boing/Maps/L_Boing.umap",
-      "size": 41938,
-      "sha256": "106c54980057d60bb03539ebb1060a3f9191cd124726547381bd83e2866dcbef"
+      "size": 44907,
+      "sha256": "a4bd2d1419420932f87ed11bb0ad75e170de42d3f7dca7fed315836a6d049139"
+    },
+    {
+      "path": "Content/Boing/Materials/MI_BoingFloor.uasset",
+      "size": 11304,
+      "sha256": "6227c5c0530fdab21c99b93be0f905cd560c5daf852ad8dac39e59427d6dc197"
     },
     {
       "path": "Content/Boing/Materials/M_BoingBall_Checkerboard.uasset",
       "size": 19932,
       "sha256": "7e9787433858701b4280779d2c88967a798213af82ab5a0afbae97adb98b16aa"
+    },
+    {
+      "path": "Content/Boing/Materials/M_BoingFloor.uasset",
+      "size": 26181,
+      "sha256": "0820ae1f3ddda9b9152a2abdeef2280518f7001da98c9bd5aa747c8225a66ed3"
+    },
+    {
+      "path": "Content/Boing/Materials/M_BoingSurround.uasset",
+      "size": 9558,
+      "sha256": "7ce2e21dfbec9a9a81003a569d6ac86b13d4582a3e3900848d77e19f80e3aee2"
     },
     {
       "path": "Content/Boing/Materials/M_RoomGrid.uasset",
@@ -89,8 +104,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "size": 796,
-      "sha256": "84f6b7ebb32cd768c12f520faef71be1e4697db50ad9ea92341b33e8dc87db3a"
+      "size": 1006,
+      "sha256": "9a36078d823ed5177ebfe6971ba166567d09699ba969ca628ed5c1eb9a33cce2"
     },
     {
       "path": "LICENSE",
@@ -104,18 +119,18 @@
     },
     {
       "path": "PUBLIC_LICENSE_OVERLAY.json",
-      "size": 4380,
-      "sha256": "0bd73175cf2d39c71f001cd970dfb30989f35ea5610610ccdec4421a12a6d138"
+      "size": 5699,
+      "sha256": "f8652576828ea3757aea80cf59ce29900f20824164f4d88f93f409227307086f"
     },
     {
       "path": "PUBLIC_STAGING.json",
-      "size": 2521,
-      "sha256": "dfedd4484679ba58a889cac21ae653f21cc941730a56d7f78279f375e1cf6ab7"
+      "size": 16708,
+      "sha256": "a95aac903a33529e5f97cb6c93f23bef2a6f7772053201892f34c9af22ae9ae7"
     },
     {
       "path": "README.md",
-      "size": 1783,
-      "sha256": "fe1345ee8e8894baee0ac215762b2c4fb0b2754bbe2b6a4c0d9027e5fe64a3fd"
+      "size": 2235,
+      "sha256": "1a385f94c582163f9e00a2f04f1d7fe7e7cdd38d960ff673bb4cf52375042f27"
     },
     {
       "path": "Source/Demo_Amiga_Boing.Target.cs",
@@ -144,13 +159,13 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
-      "size": 7936,
-      "sha256": "e5e29b5afd83a8e3e0dd64ed15eaf842bd52f23e11b7dc934db537a310b84cab"
+      "size": 10207,
+      "sha256": "00de7969b94ba12c8f85bbece843c960a06a9d12dfcd2b0ac8e8e56278ee7b52"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h",
-      "size": 2445,
-      "sha256": "40004325372e081d1233b7b9ea8eee67a6a37b060415749716f060e01ffa24bc"
+      "size": 2876,
+      "sha256": "aff3e45ed8bff341044b0679ac4ac1b9186ace379d883a5d81bd7ccca9df65f1"
     },
     {
       "path": "Source/Demo_Amiga_Boing/Demo_Amiga_Boing.Build.cs",
@@ -179,8 +194,8 @@
     },
     {
       "path": "TODO.md",
-      "size": 1284,
-      "sha256": "da78a085a1c0ae9af94300fa520a205e73183905d06daa352c3aa3380eea0605"
+      "size": 1508,
+      "sha256": "bd61bcb7a55801bab4f2b119b1d344efaa48ae374805f6e307206517cdc5e06a"
     },
     {
       "path": "TRADEMARKS.md",
@@ -189,8 +204,8 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "size": 3545,
-      "sha256": "5b3b2f79fef0708f35453afac8a7ee5d3937d3bdc54c4248f7f2ef7c1e67b998"
+      "size": 3683,
+      "sha256": "5cd3eed5ad71d1256a48b330f8409aa7bf5a9454819e0a7c4fb9961a1cb147b3"
     },
     {
       "path": "docs/BALL_GEOMETRY.md",
@@ -201,6 +216,11 @@
       "path": "docs/BALL_ROTATION.md",
       "size": 1055,
       "sha256": "8af5582225a6ad3b18fcc221e9ad0115d39c35f8738b88a90734d544c607937d"
+    },
+    {
+      "path": "docs/CAMERA_COMPOSITION.md",
+      "size": 1385,
+      "sha256": "ae5d7915c7a554fbd1f7ce148a47bcdbdb6c91adbdfc16f4570f6618d0d2caeb"
     },
     {
       "path": "docs/CHECKERBOARD_MATERIAL.md",
@@ -219,13 +239,18 @@
     },
     {
       "path": "docs/DEVELOPER_GUIDE.md",
-      "size": 4118,
-      "sha256": "7cd93cf47a240d9ca953b497335fced88e92ce4a9c671d5f20ce826b9ff5889c"
+      "size": 6543,
+      "sha256": "0e57bf1bca1d5cfabdd5e6daa6468267f5d7a7fcc4a3e31cb69c93b974016181"
+    },
+    {
+      "path": "docs/GLOBAL_ILLUMINATION.md",
+      "size": 1761,
+      "sha256": "cd1df3e63ed4fccbedbb53458dd0e6500a44557d3a816886eef0959138de7199"
     },
     {
       "path": "docs/KNOWN_ISSUES.md",
-      "size": 599,
-      "sha256": "8d83dc90545891b0212be2a41c6b14bd1530555c6ae103b9772f3a4f35f64beb"
+      "size": 1372,
+      "sha256": "2791a7172d5defc8971212f61a2a3831d88f145c500497aa7c775cd37a9006f7"
     },
     {
       "path": "docs/LICENSE.md",
@@ -234,8 +259,8 @@
     },
     {
       "path": "docs/LIGHTING.md",
-      "size": 1309,
-      "sha256": "b0b11fe93c6d7e4b935345bc9a38f5fed53b3e5e63164fe2ebf707c07ab6ca80"
+      "size": 1881,
+      "sha256": "c9b7624d4833806054c81f320a0bcda0ade164985eed7c9696d14c14452eeacb"
     },
     {
       "path": "docs/PHYSICS_DESIGN.md",
@@ -249,13 +274,28 @@
     },
     {
       "path": "docs/RELEASE_PACKAGING.md",
-      "size": 4258,
-      "sha256": "749edc1efad2875eaaa6c8800a5c2af6f749f01b231fdec7ec7ea12d698e1894"
+      "size": 5644,
+      "sha256": "b8afe13314fdea06cb661555e9f563e2d8901e60d3dd299f7380a5f81fd88ebb"
+    },
+    {
+      "path": "docs/RENDERING_ARCHITECTURE.md",
+      "size": 1317,
+      "sha256": "f52afa2f3b4516c15aaa5e325366c249863ad2e660cbc16efd721e366c012c41"
+    },
+    {
+      "path": "docs/RENDERING_BENCHMARKS.md",
+      "size": 16822,
+      "sha256": "1f53439e36ef501c8aa70674eb79f9625c5445ac4f3b015f01f930f7a0d89825"
     },
     {
       "path": "docs/SCENE_CONSTRUCTION.md",
       "size": 2397,
       "sha256": "6c654aeda0b25a7894e2c3792916a3762174b0b14d499881bae6c189a7cd0cef"
+    },
+    {
+      "path": "docs/SHADOWS_AND_REFLECTIONS.md",
+      "size": 2469,
+      "sha256": "87d42e70c110055dce91dc961de6b5a3ce31f712af93865bd65a5d42a3848293"
     },
     {
       "path": "docs/SIMULATION_TIMING.md",
@@ -269,8 +309,8 @@
     },
     {
       "path": "docs/TEST_RESULTS.md",
-      "size": 7751,
-      "sha256": "0bbf1db94a77cb6fe0d01da11dcbf3fa4e769fcd3e51b3752cf58fe7a9e85244"
+      "size": 10576,
+      "sha256": "ba5fe81d66183f8240d2982bde6b4da58895b348d46cb8caf2c76c2711262044"
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
@@ -284,33 +324,38 @@
     },
     {
       "path": "docs/V030_ACCEPTANCE_CHECKLIST.md",
-      "size": 19479,
-      "sha256": "d8c1cc28af3986716b0ddf84a9883fbce5f1b2b430e8bbd770f2179ff312e455"
+      "size": 19529,
+      "sha256": "bb3cc030a77d92edfa44e2d5a90ec0f7bdbd01f8584a198c770241f1226b9856"
+    },
+    {
+      "path": "docs/V040_ACCEPTANCE_CHECKLIST.md",
+      "size": 24417,
+      "sha256": "778fb07e0ab0a78d8e3a3736b2aa6bcc7ea87b339dff335685f8996a176acf54"
     },
     {
       "path": "docs/VISUAL_COMPARISON.md",
-      "size": 816,
-      "sha256": "de351c24381e34999112669a965f7dededc43e7c20e1cdb7fa14514761397266"
+      "size": 1491,
+      "sha256": "f1af866cae2e4a21f01264facae5612ee957c58e4087bc6f28948aaabd402177"
     },
     {
       "path": "docs/screenshots/editor.png",
-      "size": 1065965,
-      "sha256": "3cc3d12122adb7e15171980c8cc23408c816823c5d6280cb4d45e4b05380f20a"
+      "size": 2186040,
+      "sha256": "d1b52c3088a8aff1151deed3c56b21e2db3ce67878bbb52c8c8e7202dde8e8ed"
     },
     {
       "path": "docs/screenshots/gameplay-4k.png",
-      "size": 6093554,
-      "sha256": "b80fc904f1e7cfc4060032f895d4730002bdde0baeebf33d712c1b514a55b9a6"
+      "size": 7675533,
+      "sha256": "ef2b65765a98beea0357848652b4cd353fe831dfae94df958b9def373ab1f46d"
     },
     {
       "path": "docs/screenshots/gameplay.png",
-      "size": 1647287,
-      "sha256": "d2b33185ff0d2b8c2bdc17c720d59aa014bc44c7871e7abb09f869a026acf064"
+      "size": 2162248,
+      "sha256": "6175f07ddc43af81aae79700a968cdc836db08691720f3255913fd0f36b1b359"
     },
     {
       "path": "docs/screenshots/rotation.png",
-      "size": 1669024,
-      "sha256": "c3952928f8611b020b7e7731ee51d06bf62233c79c71667655ebfc3b106801b3"
+      "size": 2169753,
+      "sha256": "4d14ceea8d9f837cbb98da1adfecbf45ea6d0fc3cb663d2ff0724015ae0a8227"
     },
     {
       "path": "etc-identity.json",
@@ -321,6 +366,31 @@
       "path": "tools/__init__.py",
       "size": 209,
       "sha256": "7d1a87fd4203fdf775b1de31c8afaa7b3afb989b47e1b099a8607b31856f24ac"
+    },
+    {
+      "path": "tools/boing_advanced_rendering.py",
+      "size": 7938,
+      "sha256": "675f6e3359f4f03016c2f932dd7a0e9dacfc35fd77d5bae4157ff86a3f9950cb"
+    },
+    {
+      "path": "tools/boing_floor_reflection.py",
+      "size": 4939,
+      "sha256": "6351a74aec5715149356f7d06404b9d036c3ca5ffab65c687ce4756db53e0cc3"
+    },
+    {
+      "path": "tools/boing_render_capture.py",
+      "size": 5313,
+      "sha256": "6cf1a158c53ffe438bc25f7331ed88cb1866b9d0f5771d984a5248e0797a0d35"
+    },
+    {
+      "path": "tools/boing_render_pose.py",
+      "size": 6056,
+      "sha256": "385b173ff3f1a8856841f9d8e9c30be5b72a49fe2f38c7d54a19ddf1dc82d8ac"
+    },
+    {
+      "path": "tools/boing_render_sequence.py",
+      "size": 15150,
+      "sha256": "7287c0f0321e09ed8cfca46a5356302ff76564ba25d3cc271722f4a50c2d005e"
     },
     {
       "path": "tools/boing_scene.py",
@@ -338,9 +408,24 @@
       "sha256": "97290926e342c5442c29de894a1fac6cd74026467d37ce23d23f05161a5a00e9"
     },
     {
+      "path": "tools/measure_boing_rendering.py",
+      "size": 2416,
+      "sha256": "f19a4b6f89f5014f96d09806cb6849a7a90c21e63d14d2cf2d09d5c657615cde"
+    },
+    {
+      "path": "tools/measure_boing_sequences.py",
+      "size": 8677,
+      "sha256": "1a633a1e45d88e688f864dc04480a981121ac04c40b09d8adb7435132131d8fb"
+    },
+    {
+      "path": "tools/measure_boing_temporal.ps1",
+      "size": 3541,
+      "sha256": "e326f0e9f29cfce48cd4e8ee2f8277aed3181c8b5397ec1c0faf82510fb2d765"
+    },
+    {
       "path": "tools/package_v020.py",
-      "size": 17758,
-      "sha256": "0436002748824b0149260afbfc0babc17f2c51f82a7461df76c70a339c68ade7"
+      "size": 23910,
+      "sha256": "c8a81f117688eef65494e5c2ac5010598fe124d8c27d86fce81cbc9303500e01"
     },
     {
       "path": "tools/test_boing_scene_source.py",
@@ -354,8 +439,8 @@
     },
     {
       "path": "tools/test_package_v020.py",
-      "size": 5028,
-      "sha256": "895432bc6e333f807ba3528df11646a9572ca8b304718d3dd656f03cfd7e3d6e"
+      "size": 5219,
+      "sha256": "e3e28165537a9cd5c1eb7f66d7151360bcc81b17d12bc777c025ce167ea5755e"
     },
     {
       "path": "tools/verify_boing_pie.py",
