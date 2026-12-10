@@ -1,8 +1,14 @@
-# v0.9.0 handoff
+# v1.0.0 production handoff
+
+The release owner independently accepted the v0.9.0 pair for internal use and authorized v1.0.0 production preparation. Follow the [current checklist](docs/V100_ACCEPTANCE_CHECKLIST.md), [build instructions](docs/BUILD_FROM_SOURCE.md) and [production decisions](docs/PRODUCTION_RELEASE.md). Public distribution requires explicit approval.
+
+# v0.9.0 historical handoff
 
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
 The release authority independently accepted v0.8.0 at SHA-256 `571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81` and authorized v0.9.0 release preparation. Follow the [v0.9.0 checklist](docs/V090_ACCEPTANCE_CHECKLIST.md) and [build instructions](docs/BUILD_FROM_SOURCE.md). Preserve the eight accepted archives and the original v0.8.0 candidate. See the [production plan](docs/V100_RELEASE_PLAN.md) for later work after independent v0.9.0 review.
+
+The v0.9.0 source review ZIP is `releases/Amiga-Boing-v0.9.0.zip` with SHA-256 `59d3c6038827dce3cd89095c9a54ef703e8dee9f62d1adbdad070a41e6f75dd5`. The Win64 review ZIP is `releases/Amiga-Boing-v0.9.0-Win64.zip` with SHA-256 `1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6`. Both exact ZIPs passed the distribution review and manifest verification. The `v090-release-staging-fix` report passed all 13 checks and retains the validated earlier live soak. The workspace checklist records 27 passing requirements and the promoted ZIPs await independent acceptance.
 
 ## v0.8.0 historical handoff
 

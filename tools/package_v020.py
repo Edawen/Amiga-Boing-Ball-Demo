@@ -25,8 +25,9 @@ if __package__ in (None, ""):
 RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0")
-QUALIFIED_VERSIONS = {"0.8.0", "0.9.0"}
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0")
+PORTABLE_VERSIONS = {"0.9.0", "1.0.0"}
+QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
                        "development-build.txt", "shipping-build.txt", "shipping-1080p.png", "shipping-2160p.png",
@@ -541,14 +542,16 @@ def stage_qualified_project(root, stage, args):
             external[rel] = record
             continue
         inputs[f"docs/evidence/run/{rel}"] = path
-    if args.version == "0.9.0":
+    if args.version in PORTABLE_VERSIONS:
         inputs["tools/measure_boing_temporal.ps1"] = root / "tools/measure_boing_temporal.ps1"
         if args.standalone_evidence is None:
             raise ValueError("Supply the current Win64 standalone evidence folder")
-        for name in STANDALONE_EVIDENCE:
+        evidence_names = STANDALONE_EVIDENCE if args.version == "0.9.0" else (
+            name for name in STANDALONE_EVIDENCE if not name.startswith("development"))
+        for name in evidence_names:
             inputs[f"docs/evidence/standalone/{name}"] = args.standalone_evidence / name
     copy_inputs(stage, inputs, False)
-    if args.version == "0.9.0":
+    if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
 
         prepare_source(root, stage, report)
@@ -601,12 +604,13 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
                     *(f"docs/evidence/run/{name}" for name in RELEASE_ARTIFACTS)]
         qualification = json.loads((stage / "docs/evidence/qualification.json").read_text(encoding="utf-8"))
         validate_visual_review(stage / "docs/evidence/visual-review.json", qualification)
-        if version == "0.9.0":
+        if version in PORTABLE_VERSIONS:
             from tools.boing_distribution import INVENTORY, verify_source
 
             path = stage / INVENTORY
             verify_source(stage, qualification, json.loads(path.read_text(encoding="utf-8")), workspace=workspace)
-            required.extend(f"docs/evidence/standalone/{name}" for name in STANDALONE_EVIDENCE)
+            required.extend(f"docs/evidence/standalone/{name}" for name in STANDALONE_EVIDENCE
+                            if version == "0.9.0" or not name.startswith("development"))
         external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
         for rel, record in qualification["evidence"].items():
             packaged = stage / "docs/evidence/run" / rel
@@ -639,7 +643,7 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
     config = (stage / "Config/DefaultEngine.ini").read_text(encoding="utf-8")
-    game_map = f"{MAP}.L_Boing" if version == "0.9.0" else "None"
+    game_map = f"{MAP}.L_Boing" if version in PORTABLE_VERSIONS else "None"
     if (f"EditorStartupMap={MAP}.L_Boing" not in config
             or f"GameDefaultMap={game_map}" not in config):
         raise ValueError("Extracted project has invalid startup map settings")
@@ -711,8 +715,8 @@ def main():
     releases.mkdir(exist_ok=True)
     if args.review_copy and (not args.verify_only or args.review_copy.resolve().is_relative_to(releases.resolve())):
         parser.error("--review-copy requires --verify-only and a path outside releases")
-    if args.version == "0.9.0" and not args.verify_only:
-        parser.error("Stage v0.9.0 with --verify-only --review-copy, then verify both distributions before promotion")
+    if args.version in PORTABLE_VERSIONS and not args.verify_only:
+        parser.error("Stage the portable source with --verify-only --review-copy, then verify both distributions")
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
     if args.version in RELEASE_VERSIONS[:-1] and not args.verify_only and output.exists():

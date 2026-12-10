@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
-"""Define the approved v0.9.0 source staging transformations and their verification."""
+"""Define the portable source staging transformations and their verification."""
 
 import json
 import re

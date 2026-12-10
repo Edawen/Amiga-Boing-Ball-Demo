@@ -2,6 +2,22 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v1.0.0 production review
+
+The Win64 Shipping target compiled with UE 5.8.4 from clean portable source inputs. UAT completed the Win64 cook, stage, Pak and IoStore archive. The extracted Shipping game ran from a separate install directory at native 1920 × 1080 windowed and 3840 × 2160 fullscreen on Windows 11 Pro x64 build 26200, using an RTX 4090 and driver 610.88. The native game reported 192 Windows DPI. The reviewed viewport remained usable with the panel visible and hidden, and the walkthrough resized it to 1600 × 900. About showed version 1.0.0 and the Edward Teach Computing copyright.
+
+The Shipping walkthrough exercised single-step, four playback rates, changed gravity, switched camera, applied all four rendering presets and toggled dynamic shadows and reflections. It remapped reset to F5, changed UI scale and opacity, verified first startup, legacy migration, malformed preference recovery, restart persistence and Restore Defaults, and exited through the interface with code 0. During the five-minute standalone desktop run, a diagnostic sample showed all six boundaries exercised and zero out-of-bounds samples. The default speaker capture recorded nonzero signed 16-bit stereo PCM at 48 kHz.
+
+The exact Shipping process had no listening TCP sockets or UDP endpoints at the sampled inspection. UnrealPak inspection confirmed the Boing startup map, game DPI flag, disabled remote Python settings, absence of the Android File Server credential, version 1.0.0 and the 512-frame audio callback. See the [security scope](SECURITY.md).
+
+The current Release profile passed 35 Python regressions, five native simulation suites, fixed-step playback and collision-audio tests with GCC and MSVC. Both compilers matched all 72,000 states and 897 ordered collisions against the accepted v0.6.0 numerical reference. The profile passed all six strict checks, Unreal automation and live control checks. The default and Wide camera views cleared the movement envelope by 2.00 cm and 167.32 cm, respectively. Live checks observed mute persistence, a guarded test preview and a voice for the front boundary when explicitly enabled.
+
+At native 1080p and 4K, the fixed-pose captures differed from the accepted reference by 0.337 and 0.274 mean RGB codes, respectively. All reported region P99 differences were two codes. Manual review of the matched captures and amplified differences confirmed the room framing, grid, checkerboard and floor shadow. The real-time loopback matched 16 analytical impacts with submission-to-recording offsets of 48.33–63.99 ms and a 54.99 ms median. It confirmed default front-impact suppression. The measured offset includes the Windows output and recording path.
+
+Fixed 4K frame time measured 10.647 ms median and 11.539 ms P99. Median GPU time was 9.754 ms. Fixed 1080p measured 8.334 ms median and 9.877 ms P99. The latter was 18.2% above the reference and 0.372 ms above the later v0.9.0 observation. The qualification warning persisted and the performance gate passed. The historical moving 1080p limitation remains documented.
+
+The fresh `v100-release` run passed all 13 checks. Its continuous Unreal game soak measured 1,838.210 wall seconds and 1,804.892 simulated seconds. Boundary totals were 370, 370, 203, 204, 777 and 777 in −X, +X, −Y, +Y, floor and ceiling order. It recorded zero out-of-bounds samples, zero dropped simulation time and no audio-buffer warnings. The 31 resource samples included settled working set of 3.41–3.43 GiB and process-specific WDDM dedicated allocations of 2.32 GiB. The Release run did not adopt a historical soak.
+
 ## v0.9.0 release preparation
 
 The accepted v0.8.0 archive matched its published SHA-256 and compiled as a fresh Development Editor project using UE 5.8.4, MSVC 14.51.36260 and Windows SDK 10.0.28000.0. Build Tool generated its intermediate data locally without using the original workspace's `Binaries` or `Intermediate`. The first live attempt exposed an MCP server auto-start preference normally supplied by the development workspace. The second reached strict and UE automation checks and identified the external v0.7.0 settings fixture dependency. After supplying both, the extracted project passed strict, runtime, Unreal automation, WAV, audible output and Python checks. Follow the [source build instructions](BUILD_FROM_SOURCE.md) to reconstruct these inputs.
@@ -27,6 +43,8 @@ The documented root executable launched the extracted Shipping game. The measure
 The first source packaging verification rejected generated files under `soak/user/` in the live report's evidence inventory. The packager now keeps hashes for those files in the external inventory and embeds the actual soak log, resource readings, launch record and summary. A regression checks both behaviors. No candidate was promoted from the rejected stage. The application was unchanged by this packaging correction.
 
 The `v090-release-staging-fix` rerun passed all 13 checks and validated the recorded 1,801.833 simulated-second soak through `--soak-evidence`. All 35 Python regressions passed on Windows and Ubuntu under WSL. The rerun used fresh matching visual captures and speaker loopback. Fixed 4K measured 10.808 ms median and 11.644 ms P99. Fixed 1080p P99 measured 9.505 ms, 13.7% above the 8.359 ms reference and within the warning band. The earlier live report remains available with its original fingerprint and unmodified evidence.
+
+After the source ZIP passed staging verification, a separate clean extraction compiled the Development Editor target in 54.15 seconds. The extracted editor loaded L_Boing on startup, ran PIE and stopped cleanly. Ubuntu independently recomputed the portable source fingerprint. Both verified review ZIPs were promoted byte-for-byte. Post-promotion verification confirmed 366 source and 40 binary manifest records. The source verification also checked 15 PNGs, five WAVs, one decoded video and the binding between the source report's Shipping executable digest and the binary manifest.
 
 ## v0.8.0 independent regression correction
 

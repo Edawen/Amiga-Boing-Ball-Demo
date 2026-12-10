@@ -22,4 +22,4 @@ If a run fails, inspect its `summary.txt`, `report.json` and the named command l
 
 Give ordinary subprocess test fixtures enough time for interpreter startup and scheduling on slower hosts. TEST-080-001 used a 0.3-second deadline for a Python child expected to exit with code 7, while the independent Linux environment measured about 0.67 seconds for interpreter startup alone. The fixture uses a 10-second default and applies 0.3 seconds explicitly to the command designed to time out. Run the complete Python suite with `python -m unittest discover -s tools -p "test_*.py" -v`.
 
-For v0.9.0, follow the [release acceptance gate](RELEASE_ACCEPTANCE_GATE.md) after the Release profile to verify the separately extracted Shipping executable and bind both review ZIPs to the distribution checks.
+For v1.0.0, follow the [release acceptance gate](RELEASE_ACCEPTANCE_GATE.md) after the Release profile to verify the separately extracted Shipping executable and bind both review ZIPs to the distribution checks.

@@ -1,4 +1,4 @@
-# Amiga Boing v0.9.0 release preparation
+# Amiga Boing v1.0.0 production candidate
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -13,7 +13,7 @@ Bounce audio follows the analytically solved contacts. Press **F4** to mute, or 
 
 v0.7.0 uses a shorter Windows audio callback and keeps the accepted Ultra renderer. The [performance baseline](docs/PERFORMANCE_BASELINE.md), [optimization results](docs/OPTIMIZATION_RESULTS.md) and [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) describe the measurements and candidate status.
 
-Run `python tools/qualify_boing.py --profile quick` for local development checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md), [v0.9.0 checklist](docs/V090_ACCEPTANCE_CHECKLIST.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing. See [distribution](docs/DISTRIBUTION.md) and [license information](docs/LICENSE.md) before sharing an archive.
+Run `python tools/qualify_boing.py --profile quick` for local development checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md), [v1.0.0 checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing. See [distribution](docs/DISTRIBUTION.md) and [license information](docs/LICENSE.md) before sharing an archive.
 
 ## Review
 

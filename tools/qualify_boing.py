@@ -213,7 +213,7 @@ def stop_command(process):
 
 
 def satisfied(name, result):
-    """Apply current release authority. v0.8.0 has no authorized current waivers."""
+    """Apply current release authority. Current qualification checks require a pass."""
     return result.get("status") == "PASS" and not result.get("waiver")
 
 

@@ -3,6 +3,7 @@
 - The Visual and Performance profiles need a Windows desktop for native floating PIE. The audible evidence also requires WASAPI loopback and FFmpeg. A missing prerequisite appears in the qualification report and prevents a fully qualified Release run.
 - The published performance margins apply to the matching hardware and Unreal build. The v0.7.0 1080p moving P99 limitation remains part of the accepted baseline. See [performance regression testing](PERFORMANCE_REGRESSION_TESTING.md).
 - Both v0.9.0 Release runs passed the performance gate and logged a warning for fixed 1080p P99. The observed 9.288 ms and 9.505 ms were 11.1% and 13.7% above the 8.359 ms reference. See [test results](TEST_RESULTS.md).
+- The v1.0.0 production run passed the performance gate with the same fixed 1080p P99 warning. The measured 9.877 ms was 18.2% over the reference. Fixed 4K measured 10.647 ms median and 11.539 ms P99. See [production results](TEST_RESULTS.md#v100-production-review).
 
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 

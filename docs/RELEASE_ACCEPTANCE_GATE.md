@@ -1,17 +1,19 @@
 # Release acceptance gate
 
-For v0.9.0, qualify the development workspace and use the same report and exact-hash appearance review with `--version 0.9.0`. The source packager validates the original fingerprint before applying two planned transformations. It removes development-only engine settings and disables development plugins in the portable descriptor. The staging inventory in `docs/evidence/staging-transformations.json` carries both fingerprints and the before and after digests for the two changed files. It carries only paths and digests for excluded local `DefaultEngine.ini` backup files. Extraction recomputes the distribution fingerprint and reconstructs the development fingerprint. The source ZIP manifest covers the inventory itself and all release evidence.
+For v1.0.0, qualify the development workspace and use the same report and exact-hash appearance review with `--version 1.0.0`. The source packager validates the original fingerprint before applying two planned transformations. It removes development-only engine settings and disables development plugins in the portable descriptor. The staging inventory in `docs/evidence/staging-transformations.json` carries both fingerprints and the before and after digests for the two changed files. It carries only paths and digests for excluded local `DefaultEngine.ini` backup files. Extraction recomputes the distribution fingerprint and reconstructs the development fingerprint. The source ZIP manifest covers the inventory itself and all release evidence.
 
 Both source fingerprints use canonical POSIX member names ordered by Windows path ordering, including when an independent reviewer extracts the source on Linux. UAT cooks the sanitized project for Win64. The separate binary manifest binds the Windows executable, cooked containers and other runtime files. Run qualification against a fresh extraction of that ZIP and retain the evidence outside the end-user payload. Record public distribution approval separately from technical qualification. See [distribution](DISTRIBUTION.md) and [security](SECURITY.md).
 
 ```powershell
-python tools/package_v020.py --version 0.9.0 --qualification $report --visual-review $appearance --standalone-evidence $standaloneEvidence --verify-only --review-copy $sourceZip
+python tools/package_v020.py --version 1.0.0 --qualification $report --visual-review $appearance --standalone-evidence $standaloneEvidence --verify-only --review-copy $sourceZip
 python tools/package_boing_win64.py $shippingArchiveDirectory $binaryZip --engine "$engine/Engine"
 python tools/qualify_boing_win64.py $extractedBinary $desktopEvidence --controls --audio
-python tools/promote_boing_v090.py $sourceZip $binaryZip $distributionReview --verify-only
+python tools/promote_boing_v090.py $sourceZip $binaryZip $distributionReview --version 1.0.0 --verify-only
 ```
 
 The desktop probe needs an unlocked Windows desktop with Pillow, NumPy and, for audio, WASAPI loopback support and FFmpeg. Use separate report directories for 1080p, `--resolution 2160p`, and extended gameplay with `--seconds`. Complete the filesystem portability, provenance, controls and display observations that require manual review. Each promotion review names the version, qualification `project_fingerprint`, source and binary ZIP hashes, and a `results` object keyed by the checks in `tools/promote_boing_v090.py`. Each result records its status, observations and evidence paths with SHA-256. Use the same exact ZIPs for promotion by rerunning the final command without `--verify-only` after every distribution gate has passed.
+
+For v1.0.0 the review scope is `internal-production-review`. The freeze verifies each tested Shipping runtime file against the binary manifest and the exact executable hash in all three standalone reports. The resulting ZIPs are candidates for independent review. After verification, record the actual filenames, lengths, manifest checks, ZIP SHA-256 values and any checklist updates made after staging in a separate publication receipt. Keep the receipt outside the ZIPs to avoid changing the hashes it identifies. Record clean-machine compatibility and public release authorization separately from the development profile and this archive freeze.
 
 ## v0.8.0 qualification procedure
 

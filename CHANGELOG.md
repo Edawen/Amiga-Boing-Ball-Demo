@@ -2,6 +2,11 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v1.0.0 - production candidate
+
+- Advance the product identity to v1.0.0 while preserving the accepted runtime and assets.
+- Verify production archive identity, standalone behavior and review authorization separately.
+
 ## v0.9.0 - release preparation
 
 - Configure packaged startup and add an Exit control for the standalone game.

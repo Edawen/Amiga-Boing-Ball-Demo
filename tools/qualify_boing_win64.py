@@ -45,6 +45,18 @@ def focus(hwnd):
         user.keybd_event(0x12, 0, 2, 0)
         user.SetForegroundWindow(hwnd)
     if user.GetForegroundWindow() != hwnd:
+        foreground = user.GetForegroundWindow()
+        foreground_thread = user.GetWindowThreadProcessId(foreground, None)
+        window_thread = user.GetWindowThreadProcessId(hwnd, None)
+        attached = (foreground_thread and window_thread and foreground_thread != window_thread
+                    and user.AttachThreadInput(foreground_thread, window_thread, True))
+        try:
+            user.BringWindowToTop(hwnd)
+            user.SetForegroundWindow(hwnd)
+        finally:
+            if attached:
+                user.AttachThreadInput(foreground_thread, window_thread, False)
+    if user.GetForegroundWindow() != hwnd:
         raise RuntimeError("Unable to focus the owned game window")
 
 
@@ -110,7 +122,6 @@ def play(root, output, configuration, width, height, seconds=0, record=False, *,
             time.sleep(0.5)
         if window is None:
             raise RuntimeError(f"Game did not create a visible window. Exit code {proc.poll()}")
-        focus(window)
         problem = "gameplay was not visible"
         for attempt in range(28):
             if proc.poll() is not None:

@@ -23,7 +23,9 @@ ACCEPTED = {
     "0.6.0": "529002da94664342944c634d0aaab8c9c8cb7d4871c8df2e289b0bd1587c0efd",
     "0.7.0": "906829b70f8bc13d214f935f72802c2e05811c7c37ed75b8089fc168970eda3a",
     "0.8.0": "571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81",
+    "0.9.0": "59d3c6038827dce3cd89095c9a54ef703e8dee9f62d1adbdad070a41e6f75dd5",
 }
+ACCEPTED_WIN64 = {"Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6"}
 HISTORICAL_CANDIDATE = "Amiga-Boing-v0.8.0-candidate-80335315.zip"
 HISTORICAL_SHA256 = "80335315b756aa23ce0ab9bee043c49b42997f9e819a3da6b19127a46aa8e0d4"
 FIXTURE_DIGEST = "6479e5adc03801738a3e4240adc0f347554633b1e8a5cb42a7789e9f05d99358"
@@ -141,6 +143,12 @@ def preservation(run):
     """Verify all earlier releases, the external actor fixtures and the runtime baseline."""
     for version in ACCEPTED:
         verified_archive(version)
+    for name, expected in ACCEPTED_WIN64.items():
+        binary = ROOT / "releases" / name
+        if not binary.is_file():
+            raise Blocked(f"Accepted Win64 archive is unavailable: {name}")
+        if digest(binary) != expected:
+            raise ValueError(f"Accepted Win64 archive changed: {name}")
     candidate = ROOT / "releases" / HISTORICAL_CANDIDATE
     if not candidate.is_file():
         raise Blocked("Preserved v0.8.0 historical candidate is unavailable")
@@ -158,6 +166,33 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
+    if version == "1.0.0":
+        from tools.boing_distribution import TRANSFORMS, transformed_file
+
+        with zipfile.ZipFile(verified_archive("0.9.0")) as zipped:
+            prefix = "Amiga-Boing-v0.9.0/"
+            manifest = json.loads(zipped.read(prefix + "RELEASE_MANIFEST.json"))
+            sources = {item["path"]: item["sha256"] for item in manifest["files"]
+                       if item["path"].startswith(("Content/", "Source/", "Audio/Source/", "Config/"))
+                       or item["path"] in {"Demo_Amiga_Boing.uproject", "etc-identity.json",
+                                           "docs/V040_ACCEPTANCE_CHECKLIST.md"}}
+            for name, expected in sources.items():
+                path = ROOT / name
+                if name in TRANSFORMS:
+                    match = transformed_file(path, name) == zipped.read(prefix + name)
+                elif name == "Config/DefaultGame.ini":
+                    old = zipped.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
+                    match = path.read_text(encoding="utf-8-sig") == old.replace("ProjectVersion=0.9.0", "ProjectVersion=1.0.0")
+                else:
+                    match = digest(path) == expected
+                if not match:
+                    raise ValueError(f"Accepted v0.9.0 runtime input changed: {name}")
+        json_write(run.path / "preservation.json", {
+            "archives": ACCEPTED, "binary_archives": ACCEPTED_WIN64, "fixture_files": fixtures,
+            "historical_candidate": {HISTORICAL_CANDIDATE: HISTORICAL_SHA256},
+            "accepted_runtime_files": sources, "intentional_change": "ProjectVersion=1.0.0",
+        })
+        return {"archives": len(ACCEPTED) + len(ACCEPTED_WIN64), "fixtures": len(fixtures), "runtime_files": len(sources)}
     standalone_config = version == "0.9.0"
 
     with zipfile.ZipFile(archive) as zipped:

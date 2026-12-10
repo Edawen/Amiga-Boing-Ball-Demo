@@ -18,9 +18,9 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.9.0 verification and production preparation
+## v1.0.0 production review
 
-- Review the [v0.9.0 checklist](docs/V090_ACCEPTANCE_CHECKLIST.md) and the [release gate](docs/RELEASE_ACCEPTANCE_GATE.md). The [v1.0.0 plan](docs/V100_RELEASE_PLAN.md) records work contingent on independent v0.9.0 acceptance.
+- Review the [v1.0.0 checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and the [release-owner decisions](docs/PRODUCTION_RELEASE.md). The accepted v0.9.0 pair remains available as the internal reference.
 - Further audio latency work depends on a controlled comparison with the device period, endpoint format and recorder clock held fixed. The sub-50 ms target is exploratory.
 
 ## v0.4.0 follow-up
