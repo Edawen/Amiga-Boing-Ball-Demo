@@ -1,5 +1,7 @@
 # Resume Amiga Boing development
 
+Public distributions require both `SHA256SUMS.txt` and `SHA512SUMS.txt`. Follow the [public release checksum policy](docs/RELEASE_PACKAGING.md#public-release-checksum-policy) and retain the original SHA-256 internal evidence. Development remains suspended.
+
 ## Public release checkpoint
 
 Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. The [public repository](https://github.com/Edawen/Amiga-Boing-Demo) has 18 annotated [version tags](https://github.com/Edawen/Amiga-Boing-Demo/tags), and the [release catalog](https://github.com/Edawen/Amiga-Boing-Demo/releases) has 18 published releases with 55 publicly downloaded, hash-verified assets. The [beta.1 release](https://github.com/Edawen/Amiga-Boing-Demo/releases/tag/v1.1.0-beta.1) is the current Windows prerelease. The public Git repository uses SHA-256 object IDs. The original internal archives and accepted checksums retain their original scope. Development stays suspended. Further publication or development requires its own authorization.

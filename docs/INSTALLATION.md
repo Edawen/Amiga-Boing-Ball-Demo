@@ -10,4 +10,4 @@ Install the official Microsoft x64 Visual C++ v14 Redistributable when it is abs
 
 The binary distribution uses cooked content and requires no editor or Python. Follow the [quick start](QUICK_START.md) for gameplay. The separate source distribution contains `docs/BUILD_FROM_SOURCE.md` for the editor and compiler workflow.
 
-Preferences and user-generated content default to `%LOCALAPPDATA%\Demo_Amiga_Boing\Saved`. Installed and portable copies use this same location. Windows may show a SmartScreen warning for an unsigned build. Verify its SHA-256 against the trusted release receipt before running it.
+Preferences and user-generated content default to `%LOCALAPPDATA%\Demo_Amiga_Boing\Saved`. Installed and portable copies use this same location. Windows may show a SmartScreen warning for an unsigned build. Verify the download against both published checksum manifests before running it. See [download verification](DOWNLOAD_VERIFICATION.md).

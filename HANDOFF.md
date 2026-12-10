@@ -1,4 +1,6 @@
 # Development suspension handoff
+
+Public distributions require both `SHA256SUMS.txt` and `SHA512SUMS.txt`. Follow the [public release checksum policy](docs/RELEASE_PACKAGING.md#public-release-checksum-policy) and retain the original SHA-256 internal evidence. Development remains suspended.
 
 The release owner accepted v1.1.0-beta.1 and suspended feature development. The frozen source under `releases/Amiga-Boing-v1.1.0-beta.1.zip` has SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. See the [technical acceptance receipt](docs/V110_BETA1_TECHNICAL_ACCEPTANCE_RECEIPT.md) and [resume prompt](RESUME_DEVELOPMENT.md).
 

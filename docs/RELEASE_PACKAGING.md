@@ -1,5 +1,21 @@
 # Amiga Boing release packaging
 
+## Public release checksum policy
+
+Every future public release requires `SHA256SUMS.txt` and `SHA512SUMS.txt` with identical coverage of all explicitly attached distribution artifacts. Use the final public bytes. This policy leaves SHA-256 in place for Git objects, internal file manifests, qualification evidence, distribution fingerprints, acceptance receipts and archive identifiers.
+
+Generate both manifests as a separate step after staging the final build. Pass the exact artifact basenames, including any installer or documentation archive. For example:
+
+```powershell
+python tools/public_release_checksums.py generate public-stage Amiga-Boing-Source.zip Amiga-Boing-Win64.zip
+python tools/public_release_checksums.py verify public-stage
+```
+
+Independently verify both manifests before publication with Windows `Get-FileHash` or Linux `sha256sum -c` and `sha512sum -c`. Publish the manifests with the artifacts, then download both public manifests and compare their bytes with the local editions. Verify both algorithms for the public artifacts against those manifests. Record artifact coverage, file sizes, both digests and the remote verification results.
+
+For a historical enhancement, retain all existing artifacts, release metadata and version tags. Upload an absent manifest by its exact filename. If one is already attached, compare the public bytes and report any discrepancy. See [download verification](DOWNLOAD_VERIFICATION.md) and the [proposed ETC-wide standard](ETC-Public-Release-Integrity-Standard.md).
+
+
 ## v1.1.0-beta.1 source candidate
 
 Supply the completed Release profile and the cooked review through `--beta1-evidence`. Release verifies the original and customized gameplay soaks and a fresh screensaver run of at least 1,800 wall-clock and simulated seconds, including repeated transitions, six boundary contacts, resource samples and audio-buffer warning checks. It retains the accepted quality comparisons and unchanged performance thresholds.

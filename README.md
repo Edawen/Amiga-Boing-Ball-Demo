@@ -8,6 +8,8 @@ Inspired by the legendary Amiga Boing Ball demonstration, this project reimagine
 
 ## Run on Windows
 
+Every public release includes [SHA-256 and SHA-512 download verification](docs/DOWNLOAD_VERIFICATION.md).
+
 **Beta.1 on Windows** · [Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64.zip) · [Read the documentation](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Documentation.zip)
 
 Choose the Win64 Setup installer from [Releases](https://github.com/Edawen/Amiga-Boing-Demo/releases), or extract the portable Win64 ZIP and open `Demo_Amiga_Boing.exe`. The installer is the usual choice. The portable ZIP is suitable for running from an extracted folder. Windows x64 gameplay uses DirectX 12 and Shader Model 6. See [installation](docs/INSTALLATION.md) and [quick start](docs/QUICK_START.md).

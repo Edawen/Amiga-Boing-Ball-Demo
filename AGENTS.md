@@ -4,6 +4,8 @@
 
 Follow [the project GitHub maintenance policy](docs/GITHUB_MAINTENANCE.md). Keep publication approval separate from development authorization and preserve accepted history.
 
+Future public releases require SHA-256 and SHA-512 manifests with identical coverage, independent checks before upload and public download checks afterward. Follow the [public release checksum policy](docs/RELEASE_PACKAGING.md#public-release-checksum-policy).
+
 ## Project Structure
 
 Open `Demo_Amiga_Boing.uproject` in Unreal Engine 5.8.4 and load `/Game/Boing/Maps/L_Boing`. The C++ module and Unreal build targets live under `Source/`. Project settings live in `Config/`. Keep Boing maps, materials, and meshes under `Content/Boing/`. Preserve the MCP regression fixtures under `Content/MCPTests/`.
