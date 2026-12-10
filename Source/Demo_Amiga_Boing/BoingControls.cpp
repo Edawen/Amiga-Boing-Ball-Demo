@@ -9,6 +9,7 @@
 #include <array>
 #include "BoingPresetDialogs.h"
 #include "BoingSceneEditor.h"
+#include "BoingScreensaverEditor.h"
 #include "BoingWorldSubsystem.h"
 
 #include "Dom/JsonObject.h"
@@ -194,6 +195,10 @@ public:
             TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
 
         BuildRuntimeTools();
+        Section(TEXT("Screensaver"));
+        Body->AddSlot().AutoHeight()
+        [SAssignNew(ScreensaverEditor, SBoingScreensaverEditor)
+            .Owner(Owner).ParentWindow([this] { return DialogParent(); })];
 
         Section(TEXT("Audio"));
         AudioOption(TEXT("Audio enabled"), &Boing::AudioOptions::Enabled);
@@ -320,6 +325,14 @@ public:
     /** Detect focus on editable widgets so shortcuts do not consume typed text. */
     bool IsEditing() const
     {
+        // Slate's text editors own pending characters until commit. Detect their
+        // keyboard focus even when the enclosing draft still equals its saved value.
+        if (const auto Focused = FSlateApplication::Get().GetKeyboardFocusedWidget())
+        {
+            static const FName SingleLine(TEXT("SEditableText"));
+            static const FName MultiLine(TEXT("SMultiLineEditableText"));
+            if (Focused->GetType() == SingleLine || Focused->GetType() == MultiLine) return true;
+        }
         for (const auto& FieldWidget : PhysicsFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : EducationFields)
@@ -336,6 +349,14 @@ public:
         for (const auto& FieldWidget : {PresetName, PresetPath})
             if (FieldWidget && (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants())) return true;
         return false;
+    }
+
+    /** Exclude staging and confirmation dialogs without treating the persisted working copy as disposable. */
+    bool CanStartScreensaver() const
+    {
+        const auto& Slate = FSlateApplication::Get();
+        return !bReviewingClose && !Slate.GetActiveModalWindow() && !Slate.AnyMenusVisible()
+            && !IsEditing() && !HasDraft();
     }
 
     /** Set panel visibility and hand keyboard and mouse focus back to gameplay on close. */
@@ -396,6 +417,7 @@ public:
     /** Native Windows Close and Alt+F4 share the game's Exit decision. */
     bool PermitExit()
     {
+        if (Owner->IsScreensaverActive() && !Owner->StopScreensaver()) return false;
         if (bReviewingClose) return false;
         Owner->CancelBenchmark();
         Owner->RevertDisplay();
@@ -779,7 +801,7 @@ private:
     /** Block changes to the measured trial or to a scene awaiting display confirmation. */
     bool CanEditConfiguration() const
     {
-        return !Owner->GetBenchmark().IsActive() && !Owner->GetDisplay().IsPending();
+        return !Owner->IsScreensaverActive() && !Owner->GetBenchmark().IsActive() && !Owner->GetDisplay().IsPending();
     }
 
     /** Replace a display preview prompt with its actual outcome when the deadline has elapsed. */
@@ -915,6 +937,8 @@ private:
     {
         if (Owner->KeepDisplay())
         {
+            // A temporary screensaver preview must not refresh ordinary form values.
+            if (Owner->IsScreensaverActive()) return;
             FBoingPresetRecord Record;
             if (Owner->GetPresets().Find(PendingDisplayPreset, Record))
             {
@@ -1048,6 +1072,7 @@ private:
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
+        if (ScreensaverEditor && ScreensaverEditor->HasDraft()) return true;
         if (DisplayDraft && *DisplayDraft != Owner->GetPresets().Working.Display) return true;
         if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged() || SceneEditor->HasDraft() || (CameraEditor && CameraEditor->HasDraft())) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
@@ -1085,6 +1110,7 @@ private:
     bool ApplyDraft()
     {
         if (!HasDraft()) return true;
+        if (ScreensaverEditor && ScreensaverEditor->HasDraft() && !ScreensaverEditor->ApplyDraft()) return false;
         FBoingDemoSettings Next = Owner->GetPreferences();
         bool bPhysics = RotationBox->IsChecked() != Next.Physics.Rotation;
         for (int32 Index = 0; Index < PhysicsFields.Num(); ++Index)
@@ -1173,6 +1199,7 @@ private:
                 || Record.Category == TEXT("demonstration"));
         if (bLoaded)
         {
+            if (ScreensaverEditor) ScreensaverEditor->DiscardDraft();
             DisplayDraft.Reset();
             // A component load can leave edits from other categories in the working configuration.
             if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
@@ -2189,6 +2216,7 @@ private:
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;
     TSharedPtr<SVerticalBox> Body, Sections;
+    TSharedPtr<SBoingScreensaverEditor> ScreensaverEditor;
     TSharedPtr<SBoingSceneEditor> SceneEditor;
     TSharedPtr<SBoingCameraEditor> CameraEditor;
     TSharedPtr<SBox> CameraSlot;
@@ -2238,6 +2266,8 @@ public:
         {
             return false;
         }
+        if (Owner.HandleScreensaverInput(Event.GetKey() == EKeys::Escape ? EBoingScreensaverInput::Escape
+            : EBoingScreensaverInput::Keyboard)) return true;
         const bool bModified = Event.IsAltDown() || Event.IsControlDown() || Event.IsShiftDown() || Event.IsCommandDown();
         return Surface->Dispatch(Owner.GetPreferences().FindAction(
             Event.GetKey(), Surface->IsEditing(), bModified, Event.IsRepeat()));
@@ -2246,6 +2276,12 @@ public:
     /** Capture only accepted orbit or pan gestures directed at the focused game. */
     bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& Event) override
     {
+        if (ObservePointer(Event, EBoingScreensaverInput::MouseButton))
+        {
+            DragButton = FKey();
+            bSwallowMouseRelease = true;
+            return true;
+        }
         const FKey Button = Event.GetEffectingButton();
         if (!CanMoveCamera() || (Button != EKeys::RightMouseButton && Button != EKeys::MiddleMouseButton))
             return false;
@@ -2256,6 +2292,11 @@ public:
     /** Release our logical drag even if focus was lost before the release. */
     bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& Event) override
     {
+        if (bSwallowMouseRelease)
+        {
+            bSwallowMouseRelease = false;
+            return true;
+        }
         if (DragButton != Event.GetEffectingButton()) return false;
         DragButton = FKey();
         return CanMoveCamera();
@@ -2264,6 +2305,11 @@ public:
     /** Apply pointer displacement exactly once without scaling by frame delta. */
     bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& Event) override
     {
+        if (ObservePointer(Event, EBoingScreensaverInput::MouseMove))
+        {
+            DragButton = FKey();
+            return true;
+        }
         if (!DragButton.IsValid()) return false;
         if (!CanMoveCamera() || !Event.IsMouseButtonDown(DragButton))
         {
@@ -2278,11 +2324,23 @@ public:
     /** Use the wheel for dolly and the shifted wheel for perspective FOV. */
     bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& Event, const FPointerEvent*) override
     {
+        if (ObservePointer(Event, EBoingScreensaverInput::MouseButton)) return true;
         return CanMoveCamera() && Owner.MoveCamera(Event.IsShiftDown() ? EBoingCameraGesture::FOV
             : EBoingCameraGesture::Dolly, 0, -8 * Event.GetWheelDelta());
     }
 
 private:
+    /** Treat pointer activity in the application's viewport as local input only. */
+    bool ObservePointer(const FPointerEvent& Event, EBoingScreensaverInput Kind)
+    {
+        if (!Owner.WantsScreensaverInput()) return false;
+        const auto View = Viewport.Pin();
+        if (!View || !View->GetCachedGeometry().IsUnderLocation(Event.GetScreenSpacePosition())) return false;
+        const auto& Slate = FSlateApplication::Get();
+        if (Slate.GetActiveTopLevelWindow() != Slate.FindWidgetWindow(View.ToSharedRef())) return false;
+        return Owner.HandleScreensaverInput(Kind, Event.GetScreenSpacePosition());
+    }
+
     /** Leave editor widgets, panel input and the original fixed camera alone. */
     bool CanMoveCamera() const
     {
@@ -2294,6 +2352,7 @@ private:
     }
 
     FKey DragButton;
+    bool bSwallowMouseRelease = false;
     UBoingWorldSubsystem& Owner;
     TWeakPtr<SBoingPanel> Panel;
     TWeakPtr<SViewport> Viewport;
@@ -2356,4 +2415,25 @@ FBoingControls::~FBoingControls()
             Viewport->RemoveViewportWidgetContent(Root.ToSharedRef());
         }
     }
+}
+
+bool FBoingControls::CanStartScreensaver() const
+{
+    const auto* Player = Controller.Get();
+    const auto* Viewport = Player ? Player->GetWorld()->GetGameViewport() : nullptr;
+    return Panel && Viewport && FSlateApplication::IsInitialized()
+        && Viewport->GetWindow() == FSlateApplication::Get().GetActiveTopLevelWindow()
+        && Panel->CanStartScreensaver();
+}
+
+void FBoingControls::CaptureScreensaverPresentation(bool& bOpen, bool& bCursor) const
+{
+    bOpen = Panel && Panel->IsOpen();
+    bCursor = Controller.IsValid() && Controller->bShowMouseCursor;
+}
+
+void FBoingControls::SetScreensaverPresentation(bool bOpen, bool bCursor)
+{
+    if (Panel) Panel->SetOpen(bOpen);
+    if (Controller.IsValid()) Controller->bShowMouseCursor = bCursor;
 }

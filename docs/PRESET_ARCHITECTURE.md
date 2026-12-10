@@ -39,3 +39,9 @@ Audio and Visualization resolve independently of simulation. An Audio record own
 ## Display profiles
 
 Display owns portable window, resolution, monitor, synchronization, frame limit, render scale and aspect requests. The separate Camera component keeps its authored framing settings. The Display aspect may override Camera framing at presentation time. The protected Factory Default inherits engine values and the camera's aspect. Working values, linked compositions and independent snapshots use the same typed Display record. Local fallback remains an applied condition beside the requested preset, with feedback for unavailable hardware. See [Display recovery](DISPLAY_RECOVERY.md).
+
+## Playlists and screensaver preferences
+
+A Playlist is a reusable record with its own default and stable ordered entry IDs. Its demonstration references participate in the common validated graph alongside linked components. Deleting a demonstration referenced by a playlist is rejected until those entries are removed or reassigned. A playlist remains outside demonstration composition, so existing scenes and independent snapshots gain no new required link.
+
+Screensaver preferences are local to the installed library. Saving them uses the same validated atomic transaction, concurrent update check and backup as working values. Clear or change the selected source before deleting it. A whole-library restore preserves local preferences when their selected source remains valid. If the restore removes the source, it clears that selection and disables automatic activation.

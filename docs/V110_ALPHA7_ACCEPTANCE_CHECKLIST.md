@@ -31,8 +31,8 @@ Reread after context compaction. Statuses are PASS, FAIL, BLOCKED, NOT TESTED an
 | Q01 | Pass Release with unchanged performance gate and post-window filesystem discovery. | PASS | Current Release qualification passed all 13 checks under the original thresholds and measurement-window isolation. The first failed report remains retained. |
 | Q02 | Verify original and customized live soaks, bounds, resource limits and restoration. | PASS | Current Release passed the two required 30-minute live soaks. See the Release report for bounds, collision, audio and resource evidence. |
 | N01 | Document tools and mappings, correct alpha.6 history, list historical prerequisites and record beta usability observations. | PASS | Added runtime tool guides, corrected the final alpha.6 Python count and Classic Retro description, and recorded historical prerequisites and beta observations. |
-| Z01 | Stage, extract and verify alpha.7 archive and all current evidence before promotion. | NOT TESTED | Checked at the verified temporary archive and promotion stage. |
-| Z02 | Independent alpha.7 technical review. | BLOCKED | Follows candidate delivery. |
+| Z01 | Stage, extract and verify alpha.7 archive and all current evidence before promotion. | PASS | Temporary verification, promotion, fresh extraction and all 1111 manifest entries passed. |
+| Z02 | Independent alpha.7 technical review. | PASS | Independent technical acceptance recorded separately for the unchanged archive. |
 
 ## Implementation order
 
@@ -40,3 +40,7 @@ Reread after context compaction. Statuses are PASS, FAIL, BLOCKED, NOT TESTED an
 2. Implement benchmark analysis and capture, PNG capture and display recovery in separate runtime paths.
 3. Integrate controls, settings, preset migration and graphics mappings with the existing world and rendering owners.
 4. Verify Editor and cooked functionality, matched quality evidence, regression suite and the existing Release gate before packaging.
+
+After local package verification: 28 PASS, 1 BLOCKED, 0 FAIL, 0 NOT TESTED, 0 WAIVED. The remaining item is independent technical review.
+
+After independent technical acceptance: 29 PASS, 0 FAIL, 0 BLOCKED, 0 NOT TESTED, 0 WAIVED.

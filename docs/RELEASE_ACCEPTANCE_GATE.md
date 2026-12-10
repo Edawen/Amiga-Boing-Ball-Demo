@@ -59,3 +59,7 @@ python tools/package_v020.py --version 1.1.0-alpha.6 --qualification $report --v
 ```
 
 Keep the post-staging verification in a separate receipt. The receipt reconciles archive verification with the checklist state frozen inside the ZIP. Independent acceptance follows a verified candidate.
+
+## Screensaver release evidence
+
+Beta.1 adds a fresh live screensaver soak to the mandatory Release profile. The gate validates repeated playlist transitions, all six boundary counters, wall and simulated time, bounded scene resource counts, audio-buffer warnings and periodic memory samples against that run's raw evidence. The cooked review separately covers interactive activation, display preview and recovery, input dismissal and portable playlists. [Screensaver verification](SCREENSAVER_ARCHITECTURE.md)

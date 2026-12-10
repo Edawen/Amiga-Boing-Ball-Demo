@@ -1,0 +1,11 @@
+﻿# Demonstration playlists
+
+Open **F1 → Screensaver → Playlist editor** to select a saved playlist or begin a new draft. Choose a demonstration and **Add entry**. Select an existing entry to move, duplicate, remove or change its duration. Blank duration uses the playlist default. Intervals and overrides run from 5 seconds to 24 hours. A saved playlist contains 1 to 128 entries. The same demonstration may appear more than once.
+
+Use **Save playlist** to update a custom record or **Save As playlist** to save a draft under a new name. **Duplicate saved playlist** copies the selected saved record, including a factory record, without editing it. **Set playlist as default** determines the editor's initial named playlist. To select what actually plays, set **Screensaver playlist** and save screensaver settings. A later default change leaves that explicit selection in place.
+
+**Factory Showcase** is immutable and contains Modern Original, Color Spectrum, Metallic Showcase, Christmas Ornaments and Classic Amiga, with five minutes per entry. Application preferences initially start Modern Original without a playlist. Automatic activation is off.
+
+Repeat is enabled by default. With Repeat off, playback holds the last valid scene after the final entry. Randomize Order chooses a fresh shuffled order for each cycle and visits each eligible entry slot once per cycle. The scheduler measures wall time from successful scene commit. It skips a runtime failure for the rest of the current session. If every entry fails to load, the application attempts to restore ordinary gameplay.
+
+Export a saved playlist as a portable JSON bundle. It includes required custom demonstrations and their own linked dependencies. Import through the same preview and per-record conflict choices as other preset types. Keep Existing uses the existing identity, Replace updates a compatible custom record, Import as New allocates a new identity and remaps bundle references, and Cancel leaves the library unchanged. A demonstration referenced by a playlist cannot be deleted until its references are removed. Complete library transfer includes playlist records and default assignments. Screensaver preferences are local. [Preset import and export](PRESET_IMPORT_EXPORT.md)

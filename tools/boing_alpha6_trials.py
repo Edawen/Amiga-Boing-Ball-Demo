@@ -165,7 +165,7 @@ print('BOING_ALPHA6_LIFECYCLE_PASS')
         if migrated[key] != original[key]:
             raise ValueError(f"Version-5 Christmas snapshot changed its legacy {key} values")
     expected_settings = original["settings"].copy()
-    if project_version() == "1.1.0-alpha.7":
+    if project_version() in {"1.1.0-alpha.7", "1.1.0-beta.1"}:
         if "F12" in expected_settings["keys"]:
             raise ValueError("The preserved Christmas fixture unexpectedly uses the screenshot binding")
         expected_settings.update(version=3, keys=[*expected_settings["keys"], "F12"])

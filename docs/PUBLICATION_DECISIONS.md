@@ -1,4 +1,4 @@
-# Publication decisions
+﻿# Publication decisions
 
 Edward Teach Computing approved the PolyForm Noncommercial License 1.0.0 for original contributions it owns, including eligible historical source versions. The first public release series uses current publication dates and retains the provenance and checksums of the original internal releases. Public source and package checksums are separate. [Approved license](../LICENSE).
 
@@ -8,4 +8,4 @@ Win64 distributes the cooked product and required object-code runtime as a unit.
 
 Windows artifacts are unsigned and development-workstation verification does not establish clean-machine or elevated installer compatibility. Historical notices and prior internal qualification evidence retain their original scope.
 
-The GitHub repository is public. Feature development remains suspended. See maintenance and [handoff](../HANDOFF.md).
+The GitHub repository is public. Feature development remains suspended. See [maintenance](GITHUB_MAINTENANCE.md) and [handoff](../HANDOFF.md).

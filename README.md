@@ -1,35 +1,39 @@
-# Amiga Boing v1.1.0-alpha.7
+# Amiga Boing — A Classic Reimagined
 
-Alpha.6 is independently accepted. Alpha.7 adds integrated benchmarks, native PNG capture, Display presets and graphics quality controls. See the [active checklist](docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md), [benchmark guide](docs/INTEGRATED_BENCHMARKS.md), [screenshot guide](docs/SCREENSHOT_CAPTURE.md) and [display controls](docs/DISPLAY_CONFIGURATION.md). Alpha.6 added educational visualization and reusable audio profiles. See the [checklist](docs/V110_ALPHA6_ACCEPTANCE_CHECKLIST.md), [trajectory guide](docs/TRAJECTORY_VISUALIZATION.md), [physics telemetry](docs/PHYSICS_TELEMETRY.md) and [audio profiles](docs/AUDIO_PROFILES.md). The [alpha.5 checklist](docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md) preserves the camera and demonstration acceptance.
+**From a single bouncing ball to an interactive laboratory for computer graphics, physics, and sound.**
+
+Inspired by the legendary Amiga Boing Ball demonstration, this project reimagines a classic computer graphics demonstration using Unreal Engine and native C++. Edward Teach Computing developed the project with assistance from Codex and ChatGPT.
+
+**Current technical baseline:** v1.1.0-beta.1, a Windows x64 prerelease. Development is suspended. The first public series includes this prerelease.
+
+## Run on Windows
+
+**Beta.1 on Windows** · [Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64.zip) · [Read the documentation](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Documentation.zip)
+
+Choose the Win64 Setup installer from [Releases](https://github.com/Edawen/Amiga-Boing-Demo/releases), or extract the portable Win64 ZIP and open `Demo_Amiga_Boing.exe`. The installer is the usual choice. The portable ZIP is suitable for running from an extracted folder. Windows x64 gameplay uses DirectX 12 and Shader Model 6. See [installation](docs/INSTALLATION.md) and [quick start](docs/QUICK_START.md).
+
+Press **F1** for controls, **Space** to pause, **R** to reset, **F2** for diagnostics, **F4** to mute and **F12** for a native PNG. You can remap these shortcuts.
+
+## Factory demonstrations
+
+| Modern Original | Classic Amiga |
+| --- | --- |
+| ![Modern Original](docs/gallery/modern-original.png) | ![Classic Amiga](docs/gallery/classic-amiga.png) |
+| **Color Spectrum** | **Christmas Ornaments** |
+| ![Color Spectrum](docs/gallery/color-spectrum.png) | ![Christmas Ornaments](docs/gallery/christmas-ornaments.png) |
+| **Metallic Showcase** | **Physics Laboratory** |
+| ![Metallic Showcase](docs/gallery/metallic-showcase.png) | ![Physics Laboratory](docs/gallery/physics-laboratory.png) |
+
+Customize spheres, materials, rooms and lights. Explore collisions with fixed-step deterministic multi-ball physics, camera cutaways or close-up inspection, spatial impact audio and educational overlays. Compose reusable presets into demonstrations, export them as portable JSON, or schedule them as an in-application screensaver playlist. Benchmark your current scene, capture PNGs and apply display changes with confirmation and rollback.
+
+The screensaver operates inside the application. Native Windows SCR support, beta.2 usability changes and Android are outside this baseline.
+
+## Learn and contribute
+
+Start with the [documentation index](docs/INDEX.md), [user guide](docs/USER_GUIDE.md) and [historical release notes](CHANGELOG.md). The project documents continuous collision detection, procedural materials, camera projection, synthesized audio, native Slate controls and versioned JSON presets. Developers can follow [build from source](docs/BUILD_FROM_SOURCE.md), [automated qualification](docs/AUTOMATED_TESTING.md) and [GitHub maintenance](docs/GITHUB_MAINTENANCE.md). For the accepted baseline and remaining work, see [known issues](docs/KNOWN_ISSUES.md) and [handoff](HANDOFF.md).
 
 Edward Teach Computing  
-Copyright © 2026 Edward Teach Computing. All rights reserved.
-
-v1.0.0 is independently accepted as the internal Windows production baseline. Clean-machine compatibility and public distribution authorization remain open. See the [release checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and [roadmap](TODO.md#release-roadmap).
-
-Alpha.1 adds the [preset library](docs/PRESET_ARCHITECTURE.md) and a collapsible F1 panel. See the [master design](docs/V110_MASTER_DESIGN.md), [alpha.1 checklist](docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) and [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md).
-
-Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Start with the [Windows installation instructions](docs/INSTALLATION.md), [quick start](docs/QUICK_START.md) and [user guide](docs/USER_GUIDE.md), or [build the source project](docs/BUILD_FROM_SOURCE.md). The editor and game start in `/Game/Boing/Maps/L_Boing`. The native solver applies gravity, rotation and six-plane collision detection. See [architecture](docs/ARCHITECTURE.md) for gameplay ownership.
-
-The original MCP content is retained as a regression fixture in the development project. The project-local Unreal Remote CLI v1.0.0 is a separate development dependency and is excluded from the release archive.
-
-In the playing viewport, press **F1** to open the native control panel. Use **Space** to pause or resume, **R** to reset, **F2** to show diagnostics, and **F12** to capture a native PNG. The [demonstration controls](docs/DEMONSTRATION_CONTROLS.md) describe playback, physics, cameras and rendering presets. See [settings](docs/SETTINGS.md) for preferences and the [v0.5.0 checklist](docs/V050_ACCEPTANCE_CHECKLIST.md) for release verification.
-
-Bounce audio follows the analytically solved contacts. Press **F4** to mute, or open the [Audio controls](docs/AUDIO_CONTROLS.md) for level, spatial, front-plane and preview options. See the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) for release verification.
-
-v0.7.0 uses a shorter Windows audio callback and keeps the accepted Ultra renderer. The [performance baseline](docs/PERFORMANCE_BASELINE.md), [optimization results](docs/OPTIMIZATION_RESULTS.md) and [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) describe the measurements and candidate status.
-
-Run `python tools/qualify_boing.py --profile quick` for local development checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md), [v1.0.0 checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing. See [distribution](docs/DISTRIBUTION.md) and [license information](docs/LICENSE.md) before sharing an archive.
-
-## Review
-
-- [Scene screenshot](docs/screenshots/editor.png) (editor, 1920 × 1080)
-- [PIE screenshot](docs/screenshots/gameplay.png) (runtime, 1920 × 1080)
-- [Test results](docs/TEST_RESULTS.md) and [known issues](docs/KNOWN_ISSUES.md)
-
-v0.2.0 is the accepted static checkerboard and visual-correction release. v0.3.0 is independently accepted. Track the rendering release in the [v0.4.0 acceptance checklist](docs/V040_ACCEPTANCE_CHECKLIST.md) and the [rendering architecture](docs/RENDERING_ARCHITECTURE.md). See [physics design](docs/PHYSICS_DESIGN.md), [release packaging](docs/RELEASE_PACKAGING.md), and the [developer guide](docs/DEVELOPER_GUIDE.md).
-
-v0.4.0 was independently accepted on 2026-12-08 with 116 requirements passed and two explicitly waived. The waivers cover moving-shadow stability and temporal-noise reduction. The measured deficiencies and evidence remain in the [acceptance checklist](docs/V040_ACCEPTANCE_CHECKLIST.md) and [rendering benchmarks](docs/RENDERING_BENCHMARKS.md).
+Copyright © 2026 Edward Teach Computing. All rights reserved. See the [project licensing](docs/LICENSE.md) and [third-party notices](docs/THIRD_PARTY_NOTICES.md).
 
 
 ## License

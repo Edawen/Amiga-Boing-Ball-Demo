@@ -6,6 +6,7 @@ import argparse
 import csv
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -17,6 +18,101 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 PATTERN = re.compile(r"^\[([^]]+)\].*LogBoingSimulation: Display: phase=(\w+) (.*)$")
 WARNINGS = re.compile(r"audio buffer underrun|audio.*buffer underflow|audio.*device invalidated", re.IGNORECASE)
+SCREENSAVER_TAG = "LogBoingScreensaver: Display: BoingScreensaverQualification "
+SCREENSAVER_FAILURES = ("failed_transitions", "bounds_violations", "unresolved_overlaps",
+                       "dropped_seconds", "collision_limits")
+
+
+def screensaver_telemetry(path):
+    """Read development-only observations emitted by the active screensaver session."""
+    source = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    # A concurrent logger write can leave the final line incomplete until the next poll.
+    lines = source[:source.rfind("\n") + 1].splitlines()
+    return ([json.loads(line.partition(SCREENSAVER_TAG)[2]) for line in lines if SCREENSAVER_TAG in line],
+            [line for line in lines if WARNINGS.search(line)])
+
+
+def verify_screensaver(observations, warnings, minimum):
+    """Require continuous playback, repeated scene changes and bounded observed resources."""
+    if len(observations) < 3 or observations[0]["phase"] != "begin" or observations[-1]["phase"] != "end":
+        raise ValueError("Missing the screensaver activation, transition or shutdown observations")
+    if any(item["phase"] not in {"interval", "transition"} for item in observations[1:-1]):
+        raise ValueError("Screensaver did not remain in one uninterrupted session")
+    if warnings or any(item[key] != 0 for item in observations for key in SCREENSAVER_FAILURES):
+        raise ValueError("Screensaver transitions, simulation or audio mixer reported a failure")
+    for key in ("wall_seconds", "simulated_seconds", "completed_transitions"):
+        values = [item[key] for item in observations]
+        if (any(type(value) not in {int, float} or not math.isfinite(value) or value < 0 for value in values)
+                or values != sorted(values)):
+            raise ValueError(f"Invalid cumulative screensaver measurement: {key}")
+    end = observations[-1]
+    wall, simulated = end["wall_seconds"], end["simulated_seconds"]
+    if min(wall, simulated) < minimum or abs(simulated / wall - 1) > 0.025:
+        raise ValueError("Insufficient continuous screensaver wall and simulated time at 1x")
+    if (observations[0]["completed_transitions"] != 0
+            or any(right["wall_seconds"] - left["wall_seconds"] > 70
+                   for left, right in zip(observations, observations[1:]))):
+        raise ValueError("Screensaver evidence lacks periodic observation coverage")
+    transitions = [item for item in observations if item["phase"] == "transition"]
+    if (len(transitions) < 2 or len({item["demo_id"] for item in transitions}) < 2
+            or [item["completed_transitions"] for item in transitions] != list(range(1, len(transitions) + 1))
+            or end["completed_transitions"] != len(transitions)):
+        raise ValueError("Screensaver evidence lacks complete observations of repeated demonstration changes")
+    impacts = end["impacts"]
+    if set(impacts) != {"-X", "+X", "-Y", "+Y", "floor", "ceiling"} or any(
+            type(count) is not int or count <= 0 for count in impacts.values()):
+        raise ValueError("Screensaver evidence lacks all six collision boundaries")
+    for item in observations:
+        if (not 0 <= item["voices"] <= 6 or not 1 <= item["balls"] <= 64
+                or item["lights"] < 0 or item["surfaces"] < 0):
+            raise ValueError("Screensaver reported an invalid voice, ball, surface or light count")
+    counts = {}
+    for item in transitions:
+        counts.setdefault(item["demo_id"], set()).add((item["balls"], item["surfaces"], item["lights"]))
+    if any(len(samples) > 1 for samples in counts.values()):
+        raise ValueError("Repeated demonstrations did not preserve their scene resource counts")
+    return {key: end[key] for key in ("wall_seconds", "simulated_seconds", "completed_transitions",
+                                     "impacts", *SCREENSAVER_FAILURES)} | {
+        "audio_buffer_warnings": warnings, "samples": len(observations),
+        "peak_observed_voices": max(item["voices"] for item in observations),
+        "scene_counts": {key: dict(zip(("balls", "surfaces", "lights"), next(iter(samples))))
+                         for key, samples in sorted(counts.items())}}
+
+
+def verify_resource_samples(path, minimum):
+    """Check periodic process and GPU resource observations for sustained growth."""
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        samples = list(csv.DictReader(stream))
+    if len(samples) < max(2, minimum // 60 - 1) or float(samples[-1]["elapsed_s"]) < minimum - 70:
+        raise ValueError("Soak resource coverage is incomplete")
+    ranges = {}
+    for key in ("working_set_bytes", "private_commit_bytes", "wddm_dedicated_bytes", "wddm_commit_bytes"):
+        settled = [int(sample[key]) for sample in (samples[2:] or samples[-1:]) if sample.get(key)]
+        if settled:
+            if settled[-1] > max(settled[0] * 1.25, settled[0] + 512 * 1024 * 1024):
+                raise ValueError(f"Substantial post-start {key} growth requires investigation")
+            ranges[key] = [min(settled), max(settled)]
+    if not {"working_set_bytes", "private_commit_bytes"} <= ranges.keys():
+        raise ValueError("Missing process working set or private committed memory")
+    return {"resource_samples": len(samples), "settled_resource_ranges": ranges}
+
+
+def verify_screensaver_evidence(folder, minimum, version):
+    """Bind the screensaver summary to the observed version, mixer, log and resource samples."""
+    path = folder / "unreal.log"
+    source = path.read_text(encoding="utf-8", errors="replace")
+    options = json.loads((folder / "launch.json").read_bytes())
+    if ("-BoingScreensaverQualification" not in options or "-DisablePython" not in options
+            or "Python disabled via command-line flag '-DisablePython'" not in source
+            or f"Set ProjectVersion to {version}." not in source
+            or not re.search(r"Callback Buffer Frame Size To Use:\s+512", source)):
+        raise ValueError("Screensaver soak launch, standalone Python isolation, application version or mixer differs")
+    result = verify_screensaver(*screensaver_telemetry(path), minimum)
+    result.update(verify_resource_samples(folder / "resources.csv", minimum))
+    recorded = json.loads((folder / "soak.json").read_bytes())
+    if json.loads(json.dumps(result)) != recorded:
+        raise ValueError("Screensaver soak summary does not match the original measurements")
+    return recorded
 
 
 def telemetry(path, *, multi=False):
@@ -86,7 +182,7 @@ def close_owned(process):
         process.wait(timeout=10)
 
 
-def run(engine, output, seconds, *, fixture=None):
+def run(engine, output, seconds, *, fixture=None, screensaver=False):
     """Start standalone gameplay with default rendering and record its independent lifecycle."""
     output.mkdir(parents=True, exist_ok=False)
     log = output / "unreal.log"
@@ -99,6 +195,10 @@ def run(engine, output, seconds, *, fixture=None):
     options = [str(engine), str(ROOT / "Demo_Amiga_Boing.uproject"), "/Game/Boing/Maps/L_Boing",
                "-game", "-windowed", "-ResX=1920", "-ResY=1080", f"-ABSLOG={log}",
                f"-UserDir={output / 'user'}", "-ExecCmds=boing.AudioTrace 1"]
+    if screensaver:
+        # The installed editor executable can start editor Python scripts on the
+        # first game frame. A cooked standalone never uses that tooling.
+        options.extend(("-BoingScreensaverQualification", "-DisablePython"))
     (output / "launch.json").write_text(json.dumps(options, indent=2), encoding="utf-8")
     script = (ROOT / "tools/boing_resource_monitor.ps1").read_text(encoding="utf-8-sig")
     process = subprocess.Popen(options, cwd=ROOT)
@@ -123,13 +223,22 @@ def run(engine, output, seconds, *, fixture=None):
         while time.monotonic() - started < seconds + 180:
             if process.poll() is not None:
                 raise RuntimeError(f"Unreal exited during gameplay with code {process.returncode}")
-            observations, warnings = telemetry(log, multi=bool(fixture))
-            if warnings or any(sample["phase"] == "error" or int(sample["out_of_bounds"])
-                               or float(sample["dropped_s"]) or any(int(sample.get(key, 0))
-                                   for key in ("rejected_steps", "rejected_frames", "overlaps"))
-                               for sample in observations):
+            if screensaver:
+                observations, warnings = screensaver_telemetry(log)
+                invalid = any(sample["phase"] == "end" or any(sample[key] for key in SCREENSAVER_FAILURES)
+                              for sample in observations)
+                reached = observations and min(observations[-1][key] for key in
+                                                ("simulated_seconds", "wall_seconds")) >= seconds
+            else:
+                observations, warnings = telemetry(log, multi=bool(fixture))
+                invalid = any(sample["phase"] == "error" or int(sample["out_of_bounds"])
+                              or float(sample["dropped_s"]) or any(int(sample.get(key, 0))
+                                  for key in ("rejected_steps", "rejected_frames", "overlaps"))
+                              for sample in observations)
+                reached = observations and float(observations[-1]["simulated_s"]) >= seconds
+            if warnings or invalid:
                 raise ValueError("Unreal reported a gameplay bounds, timing or audio-buffer failure")
-            if observations and float(observations[-1]["simulated_s"]) >= seconds:
+            if reached:
                 break
             time.sleep(5)
         else:
@@ -139,6 +248,12 @@ def run(engine, output, seconds, *, fixture=None):
         if monitor is not None and monitor.poll() is None:
             monitor.terminate()
             monitor.wait(timeout=10)
+    if screensaver:
+        result = verify_screensaver(*screensaver_telemetry(log), seconds)
+        result.update(verify_resource_samples(output / "resources.csv", seconds))
+        (output / "soak.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(result, indent=2))
+        return
     observations, warnings = telemetry(log, multi=bool(fixture))
     result = verify(observations, warnings, seconds, multi=bool(fixture))
     with (output / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
@@ -160,11 +275,13 @@ def main():
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=1800)
-    parser.add_argument("--fixture", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--fixture", type=Path)
+    modes.add_argument("--screensaver", action="store_true")
     args = parser.parse_args()
     if args.seconds < 1 or not args.engine.is_file() or not shutil.which("powershell"):
         parser.error("A Windows UE executable, PowerShell and positive duration are required")
-    run(args.engine.resolve(), args.output.resolve(), args.seconds, fixture=args.fixture)
+    run(args.engine.resolve(), args.output.resolve(), args.seconds, fixture=args.fixture, screensaver=args.screensaver)
 
 
 if __name__ == "__main__":

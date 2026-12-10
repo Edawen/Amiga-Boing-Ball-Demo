@@ -4,7 +4,7 @@ The [versioned schema](preset-library.schema.json) describes three document kind
 
 | Format | Purpose | Contents |
 | --- | --- | --- |
-| library | Local application persistence | Working configuration, all custom records, user-default assignments |
+| library | Local application persistence | Working configuration, all custom records, user-default assignments and local screensaver preferences |
 | library-export | Complete portable library | All custom records, links and explicit user-default assignments |
 | bundle | Selected preset or exported working configuration | Selected ID plus the custom dependency closure |
 
@@ -38,3 +38,9 @@ Visualization stores the enabled flags, a stable selected ball identity, simulat
 Every value adds a `display` object. It stores the requested width and height in output pixels, an optional local monitor ID, window mode, VSync, frame-rate cap, primary render scale and framing aspect. Width and height must either both be zero for automatic selection or both be valid pixel counts. Window mode codes 0 through 3 are Inherit, Windowed, Borderless and Fullscreen. Aspect codes 0 through 2 are Camera profile, Native and Classic 4:3. VSync uses -1 for Inherit, 0 for Off and 1 for On. Frame limits use -1 for Inherit and 0 for Uncapped, with positive limits from 15 to 1000 FPS. Render scale is zero for Inherit or 50 to 100 percent for an explicit request.
 
 Link maps include a Display component. Hardware capability checks and fallback are local to the running application. Named records and independent snapshots retain the requested portable values. The modified settings version 3 adds the screenshot binding as a seventh key. Older settings with six bindings remain readable within the library. See [Display configuration](DISPLAY_CONFIGURATION.md) and [Migration](PRESET_MIGRATION.md).
+
+## Version 8
+
+The local `library` adds a `screensaver` object holding inactivity, diagnostics, dismissal, audio and temporary display preferences. Audio codes 0, 1 and 2 select Muted, Reduced and Original respectively. The optional source is either a `playlist` or a `demonstration` ID. Both fields are empty when no explicit source is selected. Automatic activation defaults to off. The local preferences are excluded from portable library exports and bundles.
+
+A record whose category is `playlist` has empty `links` and stores a dedicated `value` with `interval_seconds`, `repeat`, `shuffle` and an ordered `entries` array. Each of the 1 to 128 entries has a unique canonical lowercase GUID `id`, a `demonstration` ID and optional `duration_seconds`. An omitted duration uses the playlist interval. Durations and idle timeout are finite and range from 5 to 86,400 seconds. The application validates entry ID uniqueness and resolves each reference to a complete named demonstration. Playlist defaults are independent of demonstration defaults. Demonstration value and link shapes are unchanged from version 7.

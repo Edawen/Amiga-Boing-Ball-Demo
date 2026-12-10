@@ -8,6 +8,8 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 ## Release roadmap
 
+Feature development is suspended at the accepted v1.1.0-beta.1 Windows prerelease. Resume beta.2 or any subsequent milestone only under new release-owner authorization. Public distribution, clean-machine testing and wider installer qualification remain separate work. Preserve pending panel width, benchmark wording, trail contrast, telemetry readability and navigation improvements for the next authorized usability pass.
+
 - v0.2.0 — Procedural red-and-white checkerboard sphere and visual corrections.
 - v0.3.0 — Animation and collision physics.
 - v0.4.0 — Advanced rendering.
@@ -17,7 +19,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.8.0 — Automated testing.
 - v0.9.0 — Release preparation.
 - v1.0.0 — Independently accepted internal Windows production baseline. Clean-machine testing and public distribution authorization remain open.
-- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Alpha.6 is technically accepted. Only alpha.7 is authorized. See the [alpha.7 checklist](docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md).
+- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Beta.1 is technically accepted. See the [beta.1 checklist](docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md).
 - v1.x — Preserve the shared architecture's cross-platform suitability. Android development begins no earlier than v2.0.0.
 - v2.0.0 — Android support.
 
@@ -49,3 +51,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 - Inspect educational trajectory contrast against the room grid.
 - Review readability and sizing of the lower-right physics telemetry panel.
+
+## Beta.2 usability review
+
+Review the narrow F1 panel, especially dense benchmark descriptions. Compare educational trajectory contrast against the room grid and check the lower-right physics telemetry for readable text and layout. Review how efficiently users can navigate all feature categories.

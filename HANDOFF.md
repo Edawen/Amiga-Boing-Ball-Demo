@@ -1,10 +1,22 @@
-# v1.1.0-alpha.7 development handoff
+# Development suspension handoff
+
+The release owner accepted v1.1.0-beta.1 and suspended feature development. The frozen source under `releases/Amiga-Boing-v1.1.0-beta.1.zip` has SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. See the [technical acceptance receipt](docs/V110_BETA1_TECHNICAL_ACCEPTANCE_RECEIPT.md) and [resume prompt](RESUME_DEVELOPMENT.md).
+
+The verified portable executable is `Demo_Amiga_Boing.exe` at the top of the fresh extraction of `releases/Amiga-Boing-v1.1.0-beta.1-Win64.zip`. The development workstation ran the extracted Shipping application at 1080p and 4K. Clean-machine testing remains open.
+
+The public remote is `https://github.com/Edawen/Amiga-Boing-Demo.git`. Reconstructed release snapshots use annotated version tags and truthful reconstruction dates. The proposed branches are `main` for the latest accepted baseline and `develop` for subsequent authorized work. Follow the [GitHub policy](docs/GITHUB_MAINTENANCE.md). The first eligible public release series is authorized under PolyForm Noncommercial License 1.0.0.
+
+Use Unreal 5.8.4, Windows x64, MSVC, the Windows SDK and Python for development. Use Inno Setup 6.7.3 for the installer. In a fresh accepted-source extraction use Unreal `Build.bat Demo_Amiga_BoingEditor Win64 Development -Project=<uproject> -WaitMutex -NoHotReload` and `Build.bat Demo_Amiga_Boing Win64 Shipping -Project=<uproject> -WaitMutex`. Cook using `RunUAT.bat BuildCookRun -project=<uproject> -NoP4 -utf8output -platform=Win64 -clientconfig=Shipping -skipbuild -cook -stage -pak -iostore -archive -archivedirectory=<path> -unattended -CrashReporter=false`. See [build instructions](docs/BUILD_FROM_SOURCE.md) and [installer source](installer/README.md).
+
+Use `python tools/qualify_boing.py --profile quick`, then the relevant [qualification profiles](docs/QUALIFICATION_PROFILES.md) and the Release profile with its actual live evidence inputs. The accepted v0.7.0 source archive is a historical reference prerequisite. Preserve the default performance gate and the v0.4.0 rendering waivers. Working beta.2 material, if any, stays separate from accepted-source builds. See [outstanding work](TODO.md) before planning any further milestone.
+
+# Historical v1.1.0-beta.1 development handoff
 
 Alpha.5 received independent technical acceptance. Its frozen archive is preserved and its workspace checklist records 27 PASS. The separate technical receipt is in releases. The final alpha.5 fixed-1080p P99 was 8.6728 ms against the unchanged 10.8663 ms failure threshold. Its historical failed reports and successful corrected report remain intact.
 
 The frozen alpha.6 candidate is releases/Amiga-Boing-v1.1.0-alpha.6.zip. It contains 995 files and 316,594,951 bytes. SHA-256 is `2491eee5453ed16a99416eabd5a30b018c753350d23b556ef9fe567d39f6cd47`. Fresh verification passed all 994 manifest entries, the media and the current Release report. Post-promotion preservation verified 19 earlier archives and all 440 MCP fixtures. The separate packaging receipt reconciles the workspace checklist with the staged copy. Independent technical acceptance is recorded in the separate alpha.6 technical acceptance receipt. The accepted archive remains unchanged.
 
-Only alpha.7 is authorized. See the [active checklist](docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md). Educational overlays use bounded observations and copied solver prediction. Typed Audio and Visualization profiles extend the version-6 library, with explicit Ball and instance audio inheritance. Continue from the current qualification and packaging evidence. Android remains deferred to v2.0.0.
+The [beta.1 checklist](docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md) records the milestone. Educational overlays use bounded observations and copied solver prediction. Typed Audio and Visualization profiles extend the version-6 library, with explicit Ball and instance audio inheritance.
 
 # v1.1.0-alpha.5 development handoff
 
@@ -78,3 +90,15 @@ TEST-080-001 was the only failure found in the first independent review. The ord
 All seven accepted archives are protected. The originally reviewed candidate is preserved at `releases/Amiga-Boing-v0.8.0-candidate-80335315.zip` with SHA-256 `80335315b756aa23ce0ab9bee043c49b42997f9e819a3da6b19127a46aa8e0d4`. The corrected v0.8.0 candidate is subject to independent review before v0.9.0 work begins.
 
 The cooked alpha.7 runtime review verified both native resolutions, all seven benchmark profiles, screenshot modes and filename metadata, and display confirmation and recovery. The final Release qualification passed all 13 checks in `Saved/Qualification/v110-alpha7-release-final`, including two fresh 30-minute live sessions. The accepted alpha.6 archive remains frozen and all earlier archives retain their existing checksums.
+
+The frozen alpha.7 candidate is `releases/Amiga-Boing-v1.1.0-alpha.7.zip`. It contains 1,112 files and 531,809,834 bytes. SHA-256 is `5159a2ec1e262a91de4f0764197652f898b239f2401f0edce14033e1549b724f`. Temporary verification, fresh extraction and all 1,111 manifest entries passed. The separate packaging receipt records post-staging verification and prior-release preservation. Independent technical acceptance is recorded in the separate `releases/Amiga-Boing-v1.1.0-alpha.7-technical-acceptance-receipt.json`. The alpha.7 archive remains frozen.
+
+## Beta.1 runtime
+
+Screensaver preferences and reusable playlists use preset library schema 8. The F1 Screensaver section supports activation, editing, temporary audio and display selection, and portable playlist transfers. The previous live analytical state is checkpointed in memory. Native .scr hosting is deferred. See the [screensaver architecture](docs/SCREENSAVER_ARCHITECTURE.md), [playlist guide](docs/DEMONSTRATION_PLAYLISTS.md) and [restoration details](docs/SCREENSAVER_RESTORATION.md).
+
+The workspace editor compile, isolated Win64 Development cook, 49 Python tests, exact numerical comparison, preservation checks and all 38 Unreal automation tests passed. Current qualification evidence and open items are tracked in the [beta.1 checklist](docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md).
+
+The final beta.1 Release report passed all 13 checks. It revalidated the default soak from the same compiled runtime and completed fresh four-ball and screensaver soaks. The final report is `Saved/Qualification/v110-beta1-release-slate/report.json`. Confirmed the existing fixed-1080p performance warnings and unchanged failure threshold. The archive requires verified staging and independent review.
+
+The frozen beta.1 candidate is `releases/Amiga-Boing-v1.1.0-beta.1.zip`. It contains 1,125 files and 512,468,264 bytes. SHA-256 is `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. Temporary verification, fresh extraction and all 1,124 manifest entries passed. The separate packaging receipt records the post-staging checks and the workspace acceptance totals. Independent beta.1 review is pending.

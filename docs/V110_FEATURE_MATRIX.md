@@ -16,7 +16,7 @@
 | Audio customization | alpha.6 | Original assets, categorized and per-ball impacts, bounded voices |
 | Benchmarking, screenshots and display | alpha.7 | Real metrics, portable outputs, confirmation and rollback |
 | More differentiated graphics presets | alpha.7 | Matched performance and visual comparisons |
-| Screensaver and playlists | beta.1 | Activation, wake, controls and platform policy |
+| Screensaver and playlists | beta.1 | Application-local idle, manual activation, temporary policies, exact runtime restoration, portable named playlists and live transition stability |
 | Independent integration and production | beta.2 and rc.1 | Usability, qualification, verified staging and evidence |
 
 See [master design](V110_MASTER_DESIGN.md) for the full acceptance intent. Video recording is excluded and Android work is deferred to v2.0.0.

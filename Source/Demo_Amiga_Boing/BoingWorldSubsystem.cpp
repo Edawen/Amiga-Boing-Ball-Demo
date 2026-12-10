@@ -268,6 +268,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
 {
+    if (IsScreensaverActive()) ReportScreensaverEvidence(TEXT("end"));
+    BeforeScreensaver.Reset();
     Screenshot.Cancel();
     Benchmark.Cancel();
     BeforeBenchmark.Reset();
@@ -315,9 +317,12 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     if (Display.IsPending() && Display.Tick(*GetWorld()))
     {
         PendingDisplay.Reset();
+        PreviewPlaylist.Reset();
+        bScreensaverDisplayPreview = false;
         Presets.Message = Display.Message;
         FitCamera();
     }
+    UpdateScreensaver();
     if (Benchmark.IsActive() && Benchmark.NeedsTrial())
         PrepareBenchmarkTrial();
     const bool bMulti = !MultiBalls.IsEmpty();
@@ -739,7 +744,7 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
 bool UBoingWorldSubsystem::ApplyConfigurationInternal(const FBoingPresetValue& Value, bool bReset,
     bool bReapplyCamera, bool bTemporary, bool bConfirmedDisplay)
 {
-    if (!bTemporary && (Benchmark.IsActive() || Display.IsPending()))
+    if (!bTemporary && (IsScreensaverActive() || Benchmark.IsActive() || Display.IsPending()))
     {
         Presets.Message = TEXT("Complete or cancel the benchmark or display preview first.");
         return false;

@@ -15,6 +15,7 @@
 #include "BoingBenchmark.h"
 #include "BoingDisplay.h"
 #include "BoingScreenshot.h"
+#include "BoingScreensaverPolicy.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -150,6 +151,21 @@ public:
     /** Read confirmation deadline and machine-specific mode feedback. */
     const FBoingDisplaySession& GetDisplay() const { return Display; }
 
+    /** Enter a temporary demonstration mode after validating its playlist and current UI state. */
+    bool StartScreensaver(bool bAutomatic = false);
+    /** Dismiss the mode and restore the ordinary game, including the exact previous simulation. */
+    UFUNCTION(BlueprintCallable, Category="Boing|Screensaver")
+    bool StopScreensaver();
+    /** Read the active temporary presentation mode. */
+    UFUNCTION(BlueprintPure, Category="Boing|Screensaver")
+    bool IsScreensaverActive() const { return Screensaver.IsActive(); }
+    /** Route viewport-local input before the normal shortcut and camera handlers. */
+    bool WantsScreensaverInput() const { return IsScreensaverActive() || Presets.GetScreensaver().bAutomatic; }
+    bool HandleScreensaverInput(EBoingScreensaverInput Input, FVector2D Pointer = {});
+    /** Start bounded live qualification without saving playlist edits. */
+    UFUNCTION(BlueprintCallable, Category="Boing|Screensaver")
+    bool StartScreensaverForVerification(const FString& PlaylistId, double IntervalSeconds);
+
 protected:
     /** Restrict creation to gameplay worlds, including PIE. */
     virtual bool DoesSupportWorldType(EWorldType::Type WorldType) const override;
@@ -168,23 +184,72 @@ private:
     void RestoreBenchmark();
 
     /** The checkpoint owns simulation copies for exact restoration, including backlog and pause. */
-    struct FBenchmarkCheckpoint
+    struct FRuntimeCheckpoint
     {
         FBoingPresetValue Working;
         Boing::Playback Single;
         Boing::MultiPlayback Multiple;
         FBoingCameraProfile Camera;
         TUniquePtr<FBoingVisualization> History;
-        EBoingBenchmarkProfile Profile = EBoingBenchmarkProfile::Quick;
-        FString Demonstration;
-        bool bFixed = false;
+        FText Diagnostics;
         double SampleDeadline = 0;
         double PresentationError = 0;
         uint64 Samples = 0;
         uint64 Outside = 0;
         uint64 Overlaps = 0;
     };
+    /** Save ordinary runtime state for a temporary tool. */
+    FRuntimeCheckpoint CaptureRuntime();
+    /** Reinstall the validated ordinary scene and exact saved analytical state. */
+    bool RestoreRuntime(FRuntimeCheckpoint& Checkpoint);
+    struct FBenchmarkCheckpoint : FRuntimeCheckpoint
+    {
+        EBoingBenchmarkProfile Profile = EBoingBenchmarkProfile::Quick;
+        FString Demonstration;
+        bool bFixed = false;
+    };
     TUniquePtr<FBenchmarkCheckpoint> BeforeBenchmark;
+
+    /** Preserve runtime and physical display ownership across playlist scenes. */
+    struct FScreensaverCheckpoint
+    {
+        FRuntimeCheckpoint Runtime;
+        FBoingDisplayProfile Display;
+        bool bPanel = false;
+        bool bCursor = false;
+    };
+    FBoingScreensaverPolicy Screensaver;
+    TOptional<FScreensaverCheckpoint> BeforeScreensaver;
+    FBoingScreensaverPreferences ScreensaverPresentation;
+    FBoingDisplayProfile OrdinaryDisplayBeforePreview;
+    bool bScreensaverDisplayPreview = false;
+    bool bScreensaverRecovery = false;
+    bool bBootScreensaverQualification = false;
+    bool bScreenQualification = false;
+    double NextIdleCheck = 0;
+    double NextQualificationActivation = 0;
+
+    /** Validate, then stage or begin an activation with temporary policy. */
+    bool PrepareScreensaver(FBoingScreensaverPreferences Preferences, TOptional<FBoingPlaylist> Playlist, bool bAutomatic);
+    /** Apply the complete scene only after resolving and validating its dependencies. */
+    bool LoadScreensaverDemonstration(const FString& Id);
+    /** Schedule idle checks and active playlist transitions. */
+    void UpdateScreensaver();
+    /** Finish a temporary native-display preview without saving it as an ordinary preset. */
+    bool KeepScreensaverDisplay();
+    TOptional<FBoingPlaylist> PreviewPlaylist;
+    /** Accumulate counters from the scene being replaced for opt-in runtime qualification. */
+    void AccumulateScreensaverEvidence();
+    /** Emit explicitly requested development samples outside the normal workload. */
+    void ReportScreensaverEvidence(const TCHAR* Phase) const;
+    struct FScreensaverEvidence
+    {
+        double Started = 0, Next = 0, Seconds = 0, Dropped = 0;
+        uint64 Completed = 0, Failed = 0, Outside = 0, Overlap = 0, Limits = 0;
+        std::array<uint64, 6> Impacts{};
+        FString Demo;
+    } ScreenEvidence;
+
     FBoingBenchmark Benchmark;
     FIntPoint BenchmarkViewportSize = FIntPoint::ZeroValue;
     FBoingScreenshot Screenshot;

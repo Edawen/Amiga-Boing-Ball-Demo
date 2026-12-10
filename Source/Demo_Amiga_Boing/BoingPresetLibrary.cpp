@@ -23,7 +23,23 @@ namespace
 {
 constexpr int64 MaxDocument = 4 * 1024 * 1024;
 constexpr int32 MaxPresets = 512;
+constexpr int32 CurrentLibraryVersion = 8;
+constexpr TCHAR PlaylistCategory[] = TEXT("playlist");
 const FVector LargestRoom(FBoingRoomDefinition::MaximumSize);
+
+/** A reusable starter playlist built from protected demonstration IDs. */
+FBoingPlaylist FactoryPlaylist()
+{
+    FBoingPlaylist Result;
+    Result.Entries = {
+        {TEXT("51480c4fdfe54c858e14e708a9200001"), TEXT("factory:demonstration"), {}},
+        {TEXT("51480c4fdfe54c858e14e708a9200002"), TEXT("factory:color-spectrum"), {}},
+        {TEXT("51480c4fdfe54c858e14e708a9200003"), TEXT("factory:metallic-showcase"), {}},
+        {TEXT("51480c4fdfe54c858e14e708a9200004"), TEXT("factory:christmas-ornaments"), {}},
+        {TEXT("51480c4fdfe54c858e14e708a9200005"), TEXT("factory:classic-amiga"), {}}
+    };
+    return Result;
+}
 
 /** Stable ID tables for the built-in Audio and Visualization records. */
 const TCHAR* AudioIds[] = {TEXT("factory:audio"), TEXT("factory:audio-retro"), TEXT("factory:audio-soft"),
@@ -493,7 +509,7 @@ const TArray<FString>& FBoingPresetLibrary::Categories()
 {
     static const TArray<FString> Result{TEXT("ball"), TEXT("ball-material"), TEXT("ball-set"), TEXT("room"),
         TEXT("room-material"), TEXT("lighting"), TEXT("audio"), TEXT("physics"), TEXT("camera"),
-        TEXT("rendering"), TEXT("display"), TEXT("visualization"), TEXT("demonstration")};
+        TEXT("rendering"), TEXT("display"), TEXT("visualization"), TEXT("demonstration"), PlaylistCategory};
     return Result;
 }
 
@@ -534,6 +550,7 @@ void FBoingPresetLibrary::Open(const FString& File, const FString& Legacy)
         Working = Parsed.Working;
         Records = MoveTemp(Parsed.Records);
         Defaults = MoveTemp(Parsed.Defaults);
+        Screensaver = MoveTemp(Parsed.Screensaver);
         return;
     }
     FString Backup;
@@ -543,6 +560,7 @@ void FBoingPresetLibrary::Open(const FString& File, const FString& Legacy)
         Working = Parsed.Working;
         Records = MoveTemp(Parsed.Records);
         Defaults = MoveTemp(Parsed.Defaults);
+        Screensaver = MoveTemp(Parsed.Screensaver);
         Message = TEXT("Recovered the preset backup. The next successful save repairs the primary.");
         return;
     }
@@ -562,6 +580,11 @@ void FBoingPresetLibrary::Open(const FString& File, const FString& Legacy)
 
 bool FBoingPresetLibrary::Find(const FString& Id, FBoingPresetRecord& Out) const
 {
+    if (Id.Equals(FactoryId(PlaylistCategory), ESearchCase::CaseSensitive))
+    {
+        Out = {Id, PlaylistCategory, TEXT("Factory Showcase"), {}, {}, FactoryPlaylist()};
+        return true;
+    }
     FString Name;
     FBoingBallMaterial Appearance;
     if (Boing::BallMaterials::Factory(Id, Name, Appearance))
@@ -919,12 +942,30 @@ TArray<FString> FBoingPresetLibrary::Dependents(const FString& Id) const
     TArray<FString> Names;
     for (const auto& Record : Records)
         if (Record.Id != Id && ClosureFor(Record.Id).Contains(Id)) Names.Add(Record.Name);
+    if (Id == Screensaver.DemonstrationId || Id == Screensaver.PlaylistId)
+        Names.Add(TEXT("Screensaver preferences"));
     return Names;
+}
+
+bool FBoingPresetLibrary::HasSelection(const FString& Id, const TCHAR* Category) const
+{
+    if (Id.IsEmpty()) return true;
+    FBoingPresetRecord Found;
+    return Find(Id, Found) && Found.Category == Category;
+}
+
+bool FBoingPresetLibrary::ValidatePlaylist(const FBoingPlaylist& Value) const
+{
+    return Value.IsValid() && !Value.Entries.ContainsByPredicate([this](const FBoingPlaylistEntry& Entry) {
+        return !HasSelection(Entry.DemonstrationId, TEXT("demonstration"));
+    });
 }
 
 bool FBoingPresetLibrary::Validate() const
 {
-    if (!ValidLegacyValue(Working) || !ValidWorkingRows(Working) || Records.Num() > MaxPresets) return false;
+    if (!ValidLegacyValue(Working) || !ValidWorkingRows(Working) || Records.Num() > MaxPresets
+        || !Screensaver.IsValid() || !HasSelection(Screensaver.PlaylistId, PlaylistCategory)
+        || !HasSelection(Screensaver.DemonstrationId, TEXT("demonstration"))) return false;
     TArray<FBoingResolvedBall> Rows;
     if (!ResolveBallSet(Working.BallSet, Rows, Working.Room.Size)) return false;
     auto WorkingRoom = Working;
@@ -941,7 +982,7 @@ bool FBoingPresetLibrary::Validate() const
         // Versions through 5 permitted custom names that coincide with new factory labels.
         const bool bLegacyName = Item.Category == TEXT("audio") || Item.Category == TEXT("visualization");
         if ((bProtectedName && !bLegacyName) || !ValidId(Item.Id) || Ids.Contains(Item.Id) || !ValidName(Item.Name) || Item.Name.ToLower() == FactoryName
-            || Names.Contains(NameKey) || !RuntimeCategories().ContainsByPredicate([&](const FString& Category) {
+            || Names.Contains(NameKey) || !Categories().ContainsByPredicate([&](const FString& Category) {
                 return Item.Category.Equals(Category, ESearchCase::CaseSensitive);
             }) || !ValidLegacyValue(Item.Value) || !Item.Value.ResolvedBalls.IsEmpty()
             || (!Item.Links.IsEmpty() && (Item.Category != TEXT("demonstration") || Item.Links.Num() != RuntimeCategories().Num() - 1)))
@@ -951,6 +992,12 @@ bool FBoingPresetLibrary::Validate() const
     }
     for (const auto& Item : Records)
     {
+        if (Item.Category == PlaylistCategory)
+        {
+            if (!ValidatePlaylist(Item.Playlist)) return false;
+            continue;
+        }
+        if (Item.Playlist != FBoingPlaylist{}) return false;
         if (Item.Category == TEXT("ball"))
         {
             FBoingPresetRecord Material;
@@ -998,6 +1045,8 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
         FBoingPresetRecord Record;
         if (!Find(Next, Record)) continue;
         for (const auto& Link : Record.Links) Pending.Add(Link.Value);
+        if (Record.Category == PlaylistCategory)
+            for (const auto& Entry : Record.Playlist.Entries) Pending.Add(Entry.DemonstrationId);
         if (Record.Category == TEXT("ball"))
         {
             Pending.Add(Record.Value.Ball.MaterialId);
@@ -1025,14 +1074,18 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
 FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibrary) const
 {
     auto Doc = MakeShared<FJsonObject>();
-    Doc->SetNumberField(TEXT("version"), 7);
+    Doc->SetNumberField(TEXT("version"), CurrentLibraryVersion);
     Doc->SetStringField(TEXT("format"), Selected.IsEmpty()
         ? (bPortableLibrary ? TEXT("library-export") : TEXT("library")) : TEXT("bundle"));
     TArray<TSharedPtr<FJsonValue>> Entries;
     TSet<FString> Closure;
     if (Selected.IsEmpty())
     {
-        if (!bPortableLibrary) Doc->SetObjectField(TEXT("working"), EncodeValue(Working, true));
+        if (!bPortableLibrary)
+        {
+            Doc->SetObjectField(TEXT("working"), EncodeValue(Working, true));
+            Doc->SetObjectField(TEXT("screensaver"), Boing::ScreensaverValues::Encode(Screensaver));
+        }
         Doc->SetObjectField(TEXT("defaults"), EncodeIds(Defaults));
     }
     else
@@ -1047,7 +1100,8 @@ FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibra
         Node->SetStringField(TEXT("id"), Item.Id);
         Node->SetStringField(TEXT("category"), Item.Category);
         Node->SetStringField(TEXT("name"), Item.Name);
-        Node->SetObjectField(TEXT("value"), EncodeValue(Item.Value));
+        Node->SetObjectField(TEXT("value"), Item.Category == PlaylistCategory
+            ? Boing::ScreensaverValues::Encode(Item.Playlist) : EncodeValue(Item.Value));
         Node->SetObjectField(TEXT("links"), EncodeIds(Item.Links));
         Entries.Add(MakeShared<FJsonValueObject>(Node));
     }
@@ -1061,10 +1115,11 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     double Version = 0;
     FString Format, Selected;
     const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
-    if (!Doc || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : 5)
+    if (!Doc
         || !HasFields(*Doc, EJson::Number, {TEXT("version")})
         || !Doc->TryGetNumberField(TEXT("version"), Version)
-        || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5 && Version != 6 && Version != 7)
+        || Version < 1 || Version > CurrentLibraryVersion || Version != FMath::FloorToDouble(Version)
+        || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : Version >= 8 ? 6 : 5)
         || !Doc->TryGetStringField(TEXT("format"), Format)
         || !Format.Equals(bBundle ? TEXT("bundle") : bPortableLibrary ? TEXT("library-export") : TEXT("library"), ESearchCase::CaseSensitive)
         || !Doc->TryGetArrayField(TEXT("records"), Entries) || Entries->Num() > MaxPresets)
@@ -1072,6 +1127,13 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     if (!bBundle && ((!bPortableLibrary && !DecodeValue(*Doc, TEXT("working"), Working, Version, true))
         || !DecodeIds(*Doc, TEXT("defaults"), Defaults)))
         return false;
+    if (Version >= 8 && !bBundle && !bPortableLibrary)
+    {
+        const TSharedPtr<FJsonObject>* Preferences = nullptr;
+        if (!Doc->TryGetObjectField(TEXT("screensaver"), Preferences)
+            || !Boing::ScreensaverValues::Decode(**Preferences, Screensaver)) return false;
+    }
+    else if (Version < 8 && Defaults.Contains(PlaylistCategory)) return false;
     for (const auto& Entry : *Entries)
     {
         const TSharedPtr<FJsonObject>* Node = nullptr;
@@ -1080,8 +1142,15 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
             || !(*Node)->TryGetStringField(TEXT("id"), Item.Id)
             || !(*Node)->TryGetStringField(TEXT("category"), Item.Category)
             || !(*Node)->TryGetStringField(TEXT("name"), Item.Name)
-            || !DecodeValue(**Node, TEXT("value"), Item.Value, Version) || !DecodeIds(**Node, TEXT("links"), Item.Links))
+            || !DecodeIds(**Node, TEXT("links"), Item.Links))
             return false;
+        if (Item.Category == PlaylistCategory)
+        {
+            const TSharedPtr<FJsonObject>* Playlist = nullptr;
+            if (Version < 8 || !(*Node)->TryGetObjectField(TEXT("value"), Playlist)
+                || !Boing::ScreensaverValues::Decode(**Playlist, Item.Playlist)) return false;
+        }
+        else if (!DecodeValue(**Node, TEXT("value"), Item.Value, Version)) return false;
         if (Version == 1)
         {
             if (Item.Category == TEXT("ball") || Item.Category == TEXT("ball-material")
@@ -1118,7 +1187,8 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     if (!Validate()) return false;
     if (!bBundle) return true;
     FBoingPresetRecord Root;
-    if (!Doc->TryGetStringField(TEXT("selected"), Selected) || !Find(Selected, Root)) return false;
+    if (!Doc->TryGetStringField(TEXT("selected"), Selected) || !Find(Selected, Root)
+        || (Version < 8 && Root.Category == PlaylistCategory)) return false;
     const auto Closure = ClosureFor(Selected);
     for (const auto& Item : Records)
         if (!Closure.Contains(Item.Id)) return false;
@@ -1167,6 +1237,38 @@ bool FBoingPresetLibrary::SaveWorking(const FBoingPresetValue& Value)
     auto Candidate = *this;
     Candidate.Working = Value;
     if (!PrepareWorking(Candidate.Working)) return Fail(TEXT("Invalid room, light, surface, or Ball Set configuration."));
+    return Commit(MoveTemp(Candidate));
+}
+
+bool FBoingPresetLibrary::SaveScreensaver(const FBoingScreensaverPreferences& Value)
+{
+    if (!Value.IsValid() || !HasSelection(Value.PlaylistId, PlaylistCategory)
+        || !HasSelection(Value.DemonstrationId, TEXT("demonstration")))
+        return Fail(TEXT("Invalid screensaver preferences or missing source preset."));
+    auto Candidate = *this;
+    Candidate.Screensaver = Value;
+    return Commit(MoveTemp(Candidate));
+}
+
+FString FBoingPresetLibrary::CreatePlaylist(const FString& Name, const FBoingPlaylist& Value)
+{
+    if (!ValidatePlaylist(Value))
+    {
+        Fail(TEXT("Enter at least one valid demonstration and valid playlist durations."));
+        return {};
+    }
+    return Add({{}, PlaylistCategory, {}, {}, {}, Value}, Name);
+}
+
+bool FBoingPresetLibrary::UpdatePlaylist(const FString& Id, const FBoingPlaylist& Value)
+{
+    if (!ValidatePlaylist(Value))
+        return Fail(TEXT("Enter at least one valid demonstration and valid playlist durations."));
+    auto Candidate = *this;
+    auto* Item = Candidate.Records.FindByPredicate([&](const auto& Record) { return Record.Id == Id; });
+    if (!Item || Item->Category != PlaylistCategory)
+        return Fail(TEXT("Choose an editable custom playlist. Factory playlists are protected."));
+    Item->Playlist = Value;
     return Commit(MoveTemp(Candidate));
 }
 
@@ -1263,6 +1365,7 @@ bool FBoingPresetLibrary::Update(const FString& Id, bool bConfirmShared)
     auto Candidate = *this;
     auto* Item = Candidate.Records.FindByPredicate([&](const auto& Record) { return Record.Id == Id; });
     if (!Item) return Fail(TEXT("Factory presets are immutable."));
+    if (Item->Category == PlaylistCategory) return Fail(TEXT("Use the playlist editor to save changes."));
     if (!Item->Links.IsEmpty()) return Fail(TEXT("Edit demonstration settings or select components explicitly."));
     if (Item->Category == TEXT("ball") && !WorkingMaterialIsNamed())
         return Fail(TEXT("Save the material under a name and load it before updating this ball."));
@@ -1405,8 +1508,19 @@ bool FBoingPresetLibrary::ApplyImport(const FBoingImportPreview& Preview, const 
         if (!Choices.IsEmpty()) return Fail(TEXT("Restore does not take merge decisions."));
         Candidate.Records = MoveTemp(Incoming.Records);
         Candidate.Defaults = MoveTemp(Incoming.Defaults);
+        auto& Preferences = Candidate.Screensaver;
+        const bool bMissingSource = !Candidate.HasSelection(Preferences.PlaylistId, PlaylistCategory)
+            || !Candidate.HasSelection(Preferences.DemonstrationId, TEXT("demonstration"));
+        if (bMissingSource)
+        {
+            Preferences.PlaylistId.Reset();
+            Preferences.DemonstrationId.Reset();
+            Preferences.bAutomatic = false;
+        }
         if (!Commit(MoveTemp(Candidate))) return false;
-        Message = TEXT("Restored custom presets and defaults. Working configuration retained.");
+        Message = bMissingSource
+            ? TEXT("Restored presets and defaults. The prior screensaver source is missing, so automatic activation is off.")
+            : TEXT("Restored custom presets and defaults. Working configuration retained.");
         return true;
     }
 
@@ -1461,6 +1575,9 @@ bool FBoingPresetLibrary::ApplyImport(const FBoingImportPreview& Preview, const 
         {
             for (auto& Link : Item.Links)
                 if (const FString* Id = Remap.Find(Link.Value)) Link.Value = *Id;
+            if (Item.Category == PlaylistCategory)
+                for (auto& Entry : Item.Playlist.Entries)
+                    if (const FString* Id = Remap.Find(Entry.DemonstrationId)) Entry.DemonstrationId = *Id;
             if (Item.Category == TEXT("ball"))
             {
                 if (const FString* Id = Remap.Find(Item.Value.Ball.MaterialId)) Item.Value.Ball.MaterialId = *Id;

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0-beta.1
+
+- Add temporary screensaver presentation with application-local idle activation, scoped input dismissal and ordinary runtime restoration.
+- Add named, portable playlists with ordered demonstration references, durations, repeat and shuffled order.
+- Add an opt-in developmental screensaver soak to Release qualification. Native Windows .scr hosting is deferred.
+
 ## v1.1.0-alpha.7
 
 - Add integrated runtime benchmarks, statistical results and JSON and CSV export.

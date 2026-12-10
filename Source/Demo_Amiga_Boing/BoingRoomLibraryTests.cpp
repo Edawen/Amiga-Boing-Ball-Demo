@@ -95,6 +95,7 @@ bool FBoingRoomLibraryTest::RunTest(const FString&)
     if (!FFileHelper::LoadFileToString(Text, *OldSource)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Old)) return false;
     Old->SetNumberField(TEXT("version"), 3);
+    Old->RemoveField(TEXT("screensaver"));
     auto StripScene = [](FJsonObject& Value) {
         Boing::TestFixtures::RemoveDisplay(Value);
         for (const TCHAR* Key : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})

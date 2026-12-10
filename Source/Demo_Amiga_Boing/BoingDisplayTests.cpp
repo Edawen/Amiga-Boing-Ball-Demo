@@ -160,6 +160,7 @@ bool FBoingDisplayPresetTest::RunTest(const FString&)
     if (!TestTrue(TEXT("Read primary for legacy-shape fixture"), FFileHelper::LoadFileToString(Source, *Primary)
         && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Source), Doc))) return false;
     Doc->SetNumberField(TEXT("version"), 6);
+    Doc->RemoveField(TEXT("screensaver"));
     const auto RemoveNewFields = [](FJsonObject& Value)
     {
         Value.RemoveField(TEXT("display"));

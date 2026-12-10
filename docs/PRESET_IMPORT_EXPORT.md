@@ -6,7 +6,7 @@ Import Preset opens a bundle preview. Import Library first offers Merge or Resto
 
 ## Review a merge
 
-Each conflicting record shows its category, incoming name, matched name and any local demonstrations that use the matching component. Choose a resolution per record.
+Each conflicting record shows its category, incoming name, matched name and dependent records, including playlists that use the matching demonstration. Choose a resolution per record.
 
 - **Keep Existing** retains the destination values and points the incoming links and default references to its stable ID.
 - **Replace** applies the incoming values while preserving the destination ID. Existing dependent demonstrations continue referencing it and see the new values.
@@ -20,3 +20,7 @@ Alpha.2 traverses ball-to-material references. A selected Ball export includes i
 ## Alpha.5 complete demonstration transfer
 
 A linked demonstration bundle includes its custom camera and scene dependencies. Factory links resolve from the installed milestone. Export Working freezes the complete effective scene, including independently editable balls, assigned surface materials, lighting and the applied camera. Import the [Christmas example](examples/Christmas-Ornaments.json) as a preset, then load the imported demonstration. The import alone leaves the running scene in place.
+
+## Playlist transfer
+
+A selected playlist export includes the playlist, its custom demonstrations and their transitive custom components. The application supplies any referenced protected factory records. Import as New remaps incoming demonstration references if the importer assigns a different demonstration ID. Existing playlist entries retain their local references. A library export includes custom playlists and the explicit Playlist default alongside the other named records. Inactivity, dismissal and temporary display and audio preferences stay local.

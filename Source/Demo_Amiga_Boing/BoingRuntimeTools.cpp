@@ -14,7 +14,7 @@ bool UBoingWorldSubsystem::StartBenchmark(EBoingBenchmarkProfile Profile, double
     const FString& Name, FString& Error)
 {
     const auto* GameViewport = GetWorld()->GetGameViewport();
-    if (!Ball.IsValid() || !GameViewport || !GameViewport->Viewport || Display.IsPending() || Screenshot.IsPending())
+    if (IsScreensaverActive() || !Ball.IsValid() || !GameViewport || !GameViewport->Viewport || Display.IsPending() || Screenshot.IsPending())
     {
         Error = TEXT("A valid viewport and a settled display are required to start a benchmark.");
         return false;
@@ -29,20 +29,10 @@ bool UBoingWorldSubsystem::StartBenchmark(EBoingBenchmarkProfile Profile, double
     if (!Benchmark.Start(Profile, Seconds, 3, Trials, Error)) return false;
     BeforeBenchmark = MakeUnique<FBenchmarkCheckpoint>();
     auto& Checkpoint = *BeforeBenchmark;
-    Checkpoint.Working = Presets.Working;
-    Checkpoint.Single = Simulation;
-    Checkpoint.Multiple = Multi;
-    Checkpoint.Camera = LiveCamera;
-    Checkpoint.History = MoveTemp(Visualization);
-    if (Checkpoint.History) Checkpoint.History->SetCaptureSuppressed(true);
+    static_cast<FRuntimeCheckpoint&>(Checkpoint) = CaptureRuntime();
     Checkpoint.Profile = Profile;
     Checkpoint.Demonstration = Name;
     Checkpoint.bFixed = bFixed;
-    Checkpoint.SampleDeadline = NextSample;
-    Checkpoint.PresentationError = MaxPresentationError;
-    Checkpoint.Samples = PresentedSamples;
-    Checkpoint.Outside = OutOfBoundsSamples;
-    Checkpoint.Overlaps = OverlapSamples;
     return true;
 }
 
@@ -172,31 +162,55 @@ void UBoingWorldSubsystem::RestoreBenchmark()
 {
     if (!BeforeBenchmark) return;
     auto Checkpoint = MoveTemp(BeforeBenchmark);
-    if (!ApplyConfigurationInternal(Checkpoint->Working, true, true, true, false))
-    {
+    if (!RestoreRuntime(*Checkpoint))
         Benchmark.Fail(TEXT("Could not restore the original scene. Reset or reload the original preset."));
-        return;
-    }
-    Simulation = MoveTemp(Checkpoint->Single);
-    Multi = MoveTemp(Checkpoint->Multiple);
-    Visualization = MoveTemp(Checkpoint->History);
+}
+
+UBoingWorldSubsystem::FRuntimeCheckpoint UBoingWorldSubsystem::CaptureRuntime()
+{
+    FRuntimeCheckpoint Checkpoint;
+    Checkpoint.Working = Presets.Working;
+    Checkpoint.Single = Simulation;
+    Checkpoint.Multiple = Multi;
+    Checkpoint.Camera = LiveCamera;
+    Checkpoint.Diagnostics = DiagnosticText;
+    Checkpoint.History = MoveTemp(Visualization);
+    if (Checkpoint.History) Checkpoint.History->SetCaptureSuppressed(true);
+    Checkpoint.SampleDeadline = NextSample;
+    Checkpoint.PresentationError = MaxPresentationError;
+    Checkpoint.Samples = PresentedSamples;
+    Checkpoint.Outside = OutOfBoundsSamples;
+    Checkpoint.Overlaps = OverlapSamples;
+    return Checkpoint;
+}
+
+bool UBoingWorldSubsystem::RestoreRuntime(FRuntimeCheckpoint& Checkpoint)
+{
+    if (!ApplyConfigurationInternal(Checkpoint.Working, true, true, true, false)) return false;
+    Simulation = MoveTemp(Checkpoint.Single);
+    Multi = MoveTemp(Checkpoint.Multiple);
+    Visualization = MoveTemp(Checkpoint.History);
     if (Visualization) Visualization->SetCaptureSuppressed(false);
-    LiveCamera = Checkpoint->Camera;
+    LiveCamera = Checkpoint.Camera;
+    DiagnosticText = Checkpoint.Diagnostics;
+    DiagnosticFrames = 0;
+    DiagnosticsStart = 0;
     FitCamera();
-    NextSample = Checkpoint->SampleDeadline;
-    MaxPresentationError = Checkpoint->PresentationError;
-    PresentedSamples = Checkpoint->Samples;
-    OutOfBoundsSamples = Checkpoint->Outside;
-    OverlapSamples = Checkpoint->Overlaps;
+    NextSample = Checkpoint.SampleDeadline;
+    MaxPresentationError = Checkpoint.PresentationError;
+    PresentedSamples = Checkpoint.Samples;
+    OutOfBoundsSamples = Checkpoint.Outside;
+    OverlapSamples = Checkpoint.Overlaps;
     if (MultiBalls.IsEmpty()) ApplyPose(*Ball.Get());
     else ApplyMultiPose();
+    return true;
 }
 
 bool UBoingWorldSubsystem::CaptureScreenshot(const FBoingScreenshotOptions& Options, const FString& Name,
     FString& Error)
 {
     auto* Viewport = GetWorld()->GetGameViewport();
-    if (!Viewport || Benchmark.IsActive() || Display.IsPending())
+    if (!Viewport || IsScreensaverActive() || Benchmark.IsActive() || Display.IsPending())
     {
         Error = TEXT("Wait for the display or benchmark operation to complete before capturing.");
         if (!Screenshot.IsPending()) Screenshot.SetExternalFailure(Error);
@@ -218,6 +232,7 @@ bool UBoingWorldSubsystem::ApplyDisplay(const FBoingDisplayProfile& Profile)
 
 bool UBoingWorldSubsystem::KeepDisplay()
 {
+    if (bScreensaverDisplayPreview) return KeepScreensaverDisplay();
     if (!PendingDisplay) return false;
     if (!Display.Keep(*GetWorld()))
     {
@@ -243,6 +258,8 @@ void UBoingWorldSubsystem::RevertDisplay()
     if (Display.Revert(*GetWorld()))
     {
         PendingDisplay.Reset();
+        PreviewPlaylist.Reset();
+        bScreensaverDisplayPreview = false;
         FitCamera();
     }
 }

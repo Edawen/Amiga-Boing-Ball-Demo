@@ -29,6 +29,7 @@ bool WriteAlpha2(const FString& Source, const FString& Destination, FString& Wri
     if (!FFileHelper::LoadFileToString(Text, *Source)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Document)) return false;
     Document->SetNumberField(TEXT("version"), 2);
+    Document->RemoveField(TEXT("screensaver"));
     const auto& Working = Document->GetObjectField(TEXT("working"));
     Boing::TestFixtures::RemoveDisplay(*Working);
     for (const TCHAR* Field : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})

@@ -1,7 +1,13 @@
 # Installation
 
-For Windows x64 gameplay, extract the entire `Amiga-Boing-v1.0.0-Win64.zip` to a local folder and launch `Demo_Amiga_Boing.exe`. Keep the staged `Engine` and `Demo_Amiga_Boing` folders next to the launcher. The Win64 target uses DirectX 12 and Shader Model 6 with the authored Ultra settings. Use a current graphics driver and select the desired Windows sound output before launch.
+Amiga Boing v1.1.0-beta.1 is a Windows x64 prerelease. The Win64 target uses DirectX 12 and Shader Model 6 with the authored Ultra settings. Use a current graphics driver and select the desired Windows sound output before launch. The development-workstation results cover 1080p and 4K. Clean-machine compatibility is still open.
+
+The Setup wizard defaults to a per-user install under `%LOCALAPPDATA%\Programs\Edward Teach Computing\Amiga Boing`. You may choose a different folder or an all-users install under `%ProgramFiles%\Edward Teach Computing\Amiga Boing`. All-users installation needs administrator approval. Setup adds a Start Menu shortcut. The desktop shortcut is optional. See [uninstallation](UNINSTALLATION.md).
+
+For portable use, extract the entire `Amiga-Boing-v1.1.0-beta.1-Win64.zip` into a local folder and launch `Demo_Amiga_Boing.exe`. Keep the `Engine` and `Demo_Amiga_Boing` folders next to the launcher. See [portable Windows distribution](PORTABLE_WINDOWS.md).
 
 Install the official Microsoft x64 Visual C++ v14 Redistributable when it is absent or older than the toolchain used to build the game. The one-time prerequisite installer can require administrator access. Gameplay runs under the normal user account. [Microsoft x64 prerequisites](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
 
 The binary distribution uses cooked content and requires no editor or Python. Follow the [quick start](QUICK_START.md) for gameplay. The separate source distribution contains `docs/BUILD_FROM_SOURCE.md` for the editor and compiler workflow.
+
+Preferences and user-generated content default to `%LOCALAPPDATA%\Demo_Amiga_Boing\Saved`. Installed and portable copies use this same location. Windows may show a SmartScreen warning for an unsigned build. Verify its SHA-256 against the trusted release receipt before running it.

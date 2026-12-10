@@ -22,6 +22,13 @@ public:
     /** Release viewport widgets, input registration and mouse capture. */
     ~FBoingControls();
 
+    /** Check all staged edits and active dialogs before scheduling. */
+    bool CanStartScreensaver() const;
+    /** Preserve physical visibility before temporarily hiding the application controls. */
+    void CaptureScreensaverPresentation(bool& bOpen, bool& bCursor) const;
+    /** Set control and pointer visibility for entry or restoration. */
+    void SetScreensaverPresentation(bool bOpen, bool bCursor);
+
 private:
     TWeakObjectPtr<APlayerController> Controller;
     TWeakObjectPtr<UGameViewportClient> CloseViewport;

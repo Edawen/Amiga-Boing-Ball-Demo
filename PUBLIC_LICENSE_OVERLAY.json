@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0-alpha.7",
-  "original_accepted_sha256": "5159a2ec1e262a91de4f0764197652f898b239f2401f0edce14033e1549b724f",
-  "prior_prepared_source_sha256": "3b8fe3a8376516c847c0662578f4e72f83666ceafd03851c6d7d79743fc8b08a",
-  "reconstruction_commit": "98cfba40859a3b207eaaf83fddb03d2dc5e35ddf",
+  "version": "1.1.0-beta.1",
+  "original_accepted_sha256": "8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e",
+  "prior_prepared_source_sha256": "bf20dd73ebcf124cc5cd4b339457924aac30589270deb3a2d5dbd11d86aa9c4c",
+  "reconstruction_commit": "883a7cc18d7c8628ffc84969df9117c129ba15c7",
   "changed": [
     {
       "path": "ASSET_PROVENANCE.md",
@@ -10,9 +10,19 @@
       "sha256": "ba3e02971c15df3e05a2778b20aa2a1fc95fcdc1b1ae22a282c70bde7d18d374"
     },
     {
+      "path": "CONTRIBUTING.md",
+      "size": 631,
+      "sha256": "ef68323b7bdcee3048fdc01a24cb1661638cbf87e156617dc46f9fd608a15cdb"
+    },
+    {
       "path": "EULA.txt",
       "size": 1794,
       "sha256": "c93906bf4a09ac8a55dd0b07fb83fd3a0f5b5b0cc6861be5e1304bc279f9e8f6"
+    },
+    {
+      "path": "HANDOFF.md",
+      "size": 16826,
+      "sha256": "d7e8776a7f63414aff81e95beaeea559ebd9892027eb56978b97d4f112c106ac"
     },
     {
       "path": "LICENSE",
@@ -26,8 +36,13 @@
     },
     {
       "path": "README.md",
-      "size": 4859,
-      "sha256": "ba9dba02996a6d4e4d5c929b3470ec7f54bf7bda1d38d2a8f46a6a03efcfe91e"
+      "size": 3824,
+      "sha256": "ebb0f4269df55498e85aed6471b98caf4f0232457da43b81cd5fac9c36e5b923"
+    },
+    {
+      "path": "RESUME_DEVELOPMENT.md",
+      "size": 1863,
+      "sha256": "6f87e2519ac52d6751295b62484a49155e9b0c14642e3a5cf62649e5a16e3d7b"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingAudioPlayback.cpp",
@@ -96,8 +111,8 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingBallSetTests.cpp",
-      "size": 14131,
-      "sha256": "5751256c948e455deffd3c2b530c7806882b283474dab8c58b8ec1f234c4c5a7"
+      "size": 14180,
+      "sha256": "d761776cb51e2d392ced012c49f4c632bb2a0b56830f174713913fd0a821867d"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingBallTests.cpp",
@@ -146,13 +161,13 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingControls.cpp",
-      "size": 128164,
-      "sha256": "c62fdafbd50a752dcdfb0fdac88755b26189c6045f5e121bd0a7da974226cd38"
+      "size": 132082,
+      "sha256": "9f73f7e98448a6510a880375f687e7ebc165e7d6757a64ae596e5b42da186711"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingControls.h",
-      "size": 1042,
-      "sha256": "5d71ad319ae9a99e03d43f8244d2df47dc9823e03312a461cfbea7841ae472b0"
+      "size": 1493,
+      "sha256": "23edbcb2330fcc9881a3e0998a3556e86c77b6f44d3ad95fa6c23f52836c2311"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingControlsTests.cpp",
@@ -196,8 +211,8 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingDisplayTests.cpp",
-      "size": 11389,
-      "sha256": "5fcf46bbde958838c781569778b7f91f67508fd5a299cf733a3fd2934d96c5be"
+      "size": 11432,
+      "sha256": "d65d47abd03a7c354170a114b4498061ebfa03563df20fcb171af7ea07da2529"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingEmbeddedAudio.cpp",
@@ -265,6 +280,11 @@
       "sha256": "bcf8f7ea795e8841605211339c2922d72e1e3f58e5d7a5707da4d71ed76060d0"
     },
     {
+      "path": "Source/Demo_Amiga_Boing/BoingPlaylistTests.cpp",
+      "size": 12007,
+      "sha256": "86e0296c2dca052c53ebafb974f76d68489e8f09eeafb1cefca147797009edd4"
+    },
+    {
       "path": "Source/Demo_Amiga_Boing/BoingPresentationPresetTests.cpp",
       "size": 5639,
       "sha256": "f52f7fc01d7734a2dcd0c02cf5e7bb13525cc221a57d4aa56ac5e06997c07f4b"
@@ -281,13 +301,13 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingPresetLibrary.cpp",
-      "size": 73097,
-      "sha256": "75d7243433d5fc1966cc0abe737d42969b105e1168ed8efb0581d36cdf25719c"
+      "size": 78678,
+      "sha256": "017e57a10910af00bcf305182433d98a5e721919dd4e4d27a7cde818cb769386"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingPresetLibrary.h",
-      "size": 10540,
-      "sha256": "ee94cb9c8623620745c7f042d670739e07434f6cc5d85b142a39b6846d43a52f"
+      "size": 11673,
+      "sha256": "db54f5e57cf790916477ebf22b0a1050f1b4cbb4a182a04be55279ba9848356b"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingPresetReviewTests.cpp",
@@ -316,13 +336,13 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingRoomLibraryTests.cpp",
-      "size": 7249,
-      "sha256": "347822d66c129c6dfe32fc2cb4bf9d08df731874415dcfae31fd57039476dce2"
+      "size": 7292,
+      "sha256": "503539c6a92be3cfad6899ee280b4cdab9653f97628a2eb3e2cad0272fac5673"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingRuntimeTools.cpp",
-      "size": 10049,
-      "sha256": "ee4d8363522ce702be5496c1fabdab93d38a5ac93d4f1d5499b042780426188a"
+      "size": 10974,
+      "sha256": "a00abc0b719a899af7f1fe7da1ba405166d1cc59fd1666941020fe9cbb87934d"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingSceneDefinition.cpp",
@@ -348,6 +368,46 @@
       "path": "Source/Demo_Amiga_Boing/BoingSceneEditor.h",
       "size": 5181,
       "sha256": "a088a81021251382c77731ead999764f04c7066114c1226fe647d792912de884"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverEditor.cpp",
+      "size": 20683,
+      "sha256": "0233e872999fe2c4358effedbcaf8c4b51e4c5e15f2710cf9d1749bfcdb59d3d"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverEditor.h",
+      "size": 3867,
+      "sha256": "520a6b5bb64419a2a3c61c2e8465c2be6d763ffc130ce9c0da088ab6b3aa3747"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverPolicy.cpp",
+      "size": 5851,
+      "sha256": "922433e47fc186c3c10c8068cfcc3823e08060012d40afae948ab0e786b391dd"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverPolicy.h",
+      "size": 3553,
+      "sha256": "2564d93797d8243b36c1f515a36e21604d44c3601df83a862697a1dd3ac9e181"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverPolicyTests.cpp",
+      "size": 9795,
+      "sha256": "a3362547992ec4f37c16c2c1f88d12b6a2a8baf4f8abfa1b5b97a8997b5eac59"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverRuntime.cpp",
+      "size": 14761,
+      "sha256": "aa85042dbabc4e01a2e5c8239aa8e95a12c8550a4b60770e86fe0e6dff3a4cb5"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverTypes.cpp",
+      "size": 7434,
+      "sha256": "4c48fa3090a13e4e51071a6f2d9e163e7088022f1e7f7ebd7a02f9c7f3edf75e"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingScreensaverTypes.h",
+      "size": 2612,
+      "sha256": "cc50b84e8a28a118e17da1b39788dc28bf7853f65d871e5247cd16d474f8be21"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingScreenshot.cpp",
@@ -401,13 +461,13 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
-      "size": 54518,
-      "sha256": "8773da7ed08834eb49cf1d8da391e7322465b11caaf8f5bb015e108853c5f303"
+      "size": 54752,
+      "sha256": "3c8088b30f92c8e78ff6c61b444fcf0616f26f12a9a99b4690b34dd3f4e79488"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h",
-      "size": 16463,
-      "sha256": "1f773f9e4b42287cb206225b249de3eeaec3ed53a0d4af523115002e3183cd1e"
+      "size": 19840,
+      "sha256": "5603be1c531f64b80399a4768471878d7cfd4c6513e6a53cd8f97b5bfa4c07de"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -426,8 +486,8 @@
     },
     {
       "path": "docs/PUBLICATION_DECISIONS.md",
-      "size": 1776,
-      "sha256": "c3ef2f7565666a65ae53951c29e4c00dca9a655c1e9029a4b11feecb4bc33518"
+      "size": 1804,
+      "sha256": "8f12bac45d5c2f632ca7b414df42c0e055b1ed47724a1e05c9d9cc8c060b8726"
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
@@ -491,8 +551,8 @@
     },
     {
       "path": "tools/boing_alpha6_trials.py",
-      "size": 9990,
-      "sha256": "0be336e6ed2e35217dbd9e130001a98f59d964a5fc815cbbceb4480f82f25422"
+      "size": 10008,
+      "sha256": "09a831a58b425750367788c6ff73b77bf64ecc20ca8c84e82800cb35a2e9b564"
     },
     {
       "path": "tools/boing_alpha7_quality.py",
@@ -521,13 +581,13 @@
     },
     {
       "path": "tools/boing_qualification_checks.py",
-      "size": 28094,
-      "sha256": "3e35205ef2dd25bd0daa5ba5ef8442f3ceb5b9dc84cb04294cc80c0fbbc4d9b6"
+      "size": 28817,
+      "sha256": "6551856da0023ea04ca205260f179a452d7640f8cec510169f365c0a7576ad8a"
     },
     {
       "path": "tools/boing_qualification_editor.py",
-      "size": 59736,
-      "sha256": "4206bcf8bccfcd52b4b709723985ff1d30f56e16e7800d6546e09fb3069e2cdf"
+      "size": 61777,
+      "sha256": "93f37bcca41eeb7fb4d625240bdb326c3cd9c770f1d4d296f582d19b1ee0643e"
     },
     {
       "path": "tools/boing_qualification_rate.py",
@@ -541,8 +601,8 @@
     },
     {
       "path": "tools/boing_qualification_soak.py",
-      "size": 9880,
-      "sha256": "71cf32103707bb13dbcadca4b0824ed91a8c4e66b1255b2e03f741af409188b6"
+      "size": 17747,
+      "sha256": "3ca76cd03e18d98c777e69d8a425523d8785ac40b13d5924dd271044e8b8e4d5"
     },
     {
       "path": "tools/boing_render_capture.py",
@@ -656,8 +716,8 @@
     },
     {
       "path": "tools/package_v020.py",
-      "size": 64275,
-      "sha256": "4cb28e827fac2c9def9654235b0eb6bed117ce197b94ae3a2714c7049984f6d3"
+      "size": 67934,
+      "sha256": "098518bd6684045c2aa9181c672b1a78c2247f835b5b7b107870f25ef2f2bd80"
     },
     {
       "path": "tools/promote_boing_v090.py",
@@ -666,13 +726,18 @@
     },
     {
       "path": "tools/qualify_boing.py",
-      "size": 21864,
-      "sha256": "354a7d88facc0ac9c05aca58f981fe72f41bd068bbceca30c2a91b55782ce1a9"
+      "size": 22410,
+      "sha256": "0c7fc0488a804597f8a450102c8bc388108000b9482202879c99f2c790355843"
     },
     {
       "path": "tools/qualify_boing_win64.py",
       "size": 10640,
       "sha256": "949cd0ac8cd15fd3e39b4406c71a2e7c29d34dce1f65f399481561f6fb5d4d67"
+    },
+    {
+      "path": "tools/reconstruct_boing_history.py",
+      "size": 15726,
+      "sha256": "f754a93ccd957963f9436f78b6bf11cf5935548c867a12400022825e8722edde"
     },
     {
       "path": "tools/record_boing_loopback.py",
@@ -751,13 +816,13 @@
     },
     {
       "path": "tools/test_package_v020.py",
-      "size": 7169,
-      "sha256": "9161c15a9b0b2d55f4c7f78d3ce77b2cca50ea930d3a1b70f810d66f6e223388"
+      "size": 8542,
+      "sha256": "e9576d89a9aab7183f05f7754a9f913901a1019ed800dc6e8634ec8cd9ed73c6"
     },
     {
       "path": "tools/test_qualify_boing.py",
-      "size": 10107,
-      "sha256": "4ffe5ca5a27c9cfd6856539f18a9dbbc9f2af9ff940182cebb2bc66245f59ee7"
+      "size": 13426,
+      "sha256": "9f471694f3f08653c24a6cbc2ff171d124c611bc2adc3ef3639f7101881d1957"
     },
     {
       "path": "tools/verify_boing_pie.py",

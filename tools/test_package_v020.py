@@ -9,11 +9,33 @@ from types import SimpleNamespace
 import unittest
 import zipfile
 
-from tools.package_v020 import MANIFEST, add_animation_evidence, add_performance_evidence, alpha2_material_evidence, file_record, verify_archive, verify_png
+from tools.package_v020 import (BETA1, BETA1_REVIEW_FILES, MANIFEST, add_animation_evidence, add_performance_evidence,
+                                alpha2_material_evidence, beta1_runtime_evidence, file_record, verify_archive, verify_png)
 
 
 class PackagingTests(unittest.TestCase):
     """Check manifest coverage, hashes, and archive path validation."""
+
+    def test_beta1_requires_current_hashed_cooked_evidence(self):
+        """Reject stale fingerprints, missing native evidence and changed file contents."""
+        report = {"project_fingerprint": "current"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            review = root / "review.json"
+            files = dict.fromkeys(BETA1_REVIEW_FILES, "0" * 64)
+            details = dict(version=BETA1, status="PASS", reviewer="Fixture", project_fingerprint="stale", files=files)
+            review.write_text(json.dumps(details), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                beta1_runtime_evidence(root, report)
+            details["project_fingerprint"] = "current"
+            review.write_text(json.dumps(dict(details, files={})), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                beta1_runtime_evidence(root, report)
+            review.write_text(json.dumps(details), encoding="utf-8")
+            for name in files:
+                (root / name).write_bytes(b"Changed content")
+            with self.assertRaisesRegex(ValueError, "evidence hash mismatch"):
+                beta1_runtime_evidence(root, report)
 
     def test_alpha2_evidence_rejects_wrong_revision(self):
         """Material evidence from a different project revision cannot qualify an archive."""

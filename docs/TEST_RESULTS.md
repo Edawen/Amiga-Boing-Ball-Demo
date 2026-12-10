@@ -1,5 +1,39 @@
 # Amiga Boing test results
 
+## v1.1.0-beta.1 development verification
+
+The offline profile passed Python, WAV, native, numerical equivalence and preservation checks. All 49 Python tests passed. GCC ran all six registered native workloads, including the multi-ball stress workload. The comparison against accepted v0.6.0 matched 72,000 simulation states and 897 collision events exactly. Preservation verified 21 previous archive and candidate payloads, all 440 MCP fixtures and 136 accepted runtime inputs.
+
+The workspace editor compiled successfully using Unreal Engine 5.8.4. An independently staged Win64 Development build cooked and packaged successfully. The first Integration invocation overlapped the isolated cook and was rejected by the build prerequisite. The strict editor probe in that invocation also found no matching remote endpoint. Both failures remain in the original run report. The locally built cooked client independently verified 1080p manual activation, hidden controls, keyboard dismissal, paused scene restoration, five-second sequential transitions, a seven-second first-entry override, and the export of a custom playlist through the native F1 editor.
+
+The first Release run passed strict editor qualification, all 38 Unreal automation tests, PIE, visual comparison, performance and audible collision checks before live stability testing. Fixed 1080p P99 was 9.1310 ms against the unchanged 10.8663 ms gate. The Release report recorded zero performance warnings or failures. Its separately owned default soak completed 1,833.447 wall seconds and 1,804.050 simulated seconds, with all six boundaries and zero dropped time, out-of-bounds samples and audio-buffer warnings. The parent Release run was stopped after review identified a gap in idle protection for focused Slate text. This evidence stays with the earlier revision. The corrected source requires its own Release result.
+
+In the cooked client, the matched first ceiling event used 0.273843 gain during ordinary playback and 0.068461 in the 25% policy. Consecutive temporary 60 FPS intervals measured approximately 60.04 and 59.47 FPS using the log frame counters and wall timestamps. The configured idle and randomized playlist ran at 4K. Matching the paused original before and after dismissal found identical red-sphere image bounds at both resolutions.
+
+The corrected Release passed its twelve pre-soak checks. Fixed 1080p P99 was 9.2255 ms, triggering the existing warning beneath the unchanged 10.8663 ms failure threshold. Fixed 4K P99 was 11.7531 ms and moving 1080p P99 was 9.4025 ms. The original measurement-window isolation remained enabled.
+
+The corrected cooked client held a focused numeric edit and an unapplied draft beyond the five-second idle threshold at native 4K. It exercised a complete playlist round trip, including a duplicate with a fresh entry ID, reordering, deletion and a rejected missing reference that left the existing library byte-identical. Its Win64 executable SHA-256 was `a1a610a55cb6fd0169c0ebadd1890dc0ebb51bbfccbeaeaa023e571f7371b194`.
+
+Windows reported the cursor hidden during the session and visible after dismissal. Twenty impacts submitted no voice in the muted run. The monitor test moved the game from the primary to an HP LP3065, then restored the primary at 1920 ? 1080. With a missing monitor, the 1920 ? 1080 fallback remained on the primary. In a separate test, an unconfirmed 1280 ? 720 preview reverted after its deadline. A confirmed 1280 ? 720 preview stayed active during the screensaver and restored 1920 ? 1080 after Escape. Neither temporary test changed the library. The transition MP4 decoded and visibly showed Modern Original, Color Spectrum and Metallic Showcase.
+
+### Standalone startup isolation
+
+The first full screensaver attempt recorded 0.019051 seconds of dropped time on the initial scene. Its startup log showed editor Python initialization scripts running after screensaver activation on frame zero. The standalone screensaver runner now uses Unreal's supported -DisablePython flag and verifies the engine's confirmation in the raw log. Normal project editor automation retains Python. The zero-drop acceptance criterion is unchanged. The parser also distinguishes runtime telemetry from the echoed startup flags.
+
+The isolated screensaver smoke run passed at 143.523 seconds wall and 143.517 seconds simulated, with eight committed scenes and zero dropped time or audio-buffer warnings. The next Release attempt passed preflight, then stopped when the owned editor did not exit after the Windows close request. A scoped Slate close recovered that instance after confirming its PID, clean package state and stopped PIE. The harness now uses that close route and rechecks editor state on the execution tick. Both unsuccessful reports and raw evidence are retained.
+
+### Verified beta.1 Release
+
+The final Release run passed all 13 checks, including 50 Python tests, 38 Unreal automation cases and the compiled GCC and MSVC native suites. It verified exact agreement across 72,000 qualified original states and 897 collision events. Fixed 1080p P99 was 10.1128 ms against the unchanged 10.8663 ms failure threshold. Moving 1080p P99 was 10.0124 ms and fixed 4K P99 was 12.0074 ms. Performance warnings were recorded as 1080p-fixed FrameTime/p95_ms exceeds warning margin | 1080p-fixed FrameTime/p99_ms exceeds warning margin.
+
+| Live case | Time | Outcome |
+| --- | --- | --- |
+| Modern Original | 1,834.480 s wall and 1,801.617 s simulated | The completed run from the same runtime was supplied through the existing default-soak evidence option. All six boundaries. No bounds violations, dropped time or audio-buffer warnings. |
+| Customized four-ball | 1,833.086 s wall and 1,804.200 s simulated | Fresh. 930 pair impacts. All six boundaries. No bounds violations, rejected steps, overlaps, dropped time or audio-buffer warnings. |
+| Factory Showcase screensaver | 1,801.605 s wall and 1,801.333 s simulated | Fresh. 91 committed scenes including the initial scene. All six boundaries. No failed transitions, bounds violations, overlaps, dropped time, collision limits or audio-buffer warnings. |
+
+The screensaver recorded 31 process resource samples and 153 runtime observations. Its settled working set ranged from 3,533.9–3,594.5 MiB. Private commit ranged from 5,903.7–5,986.8 MiB. Process WDDM dedicated memory ranged from 2,483.6–2,510.5 MiB. The report recorded a peak of 6 voices at observation points and the same resource counts each time a scene returned.
+
 ## v1.1.0-alpha.7 development verification
 
 The first offline profile passed all five checks, including preservation of 20 earlier archives and candidates and 440 MCP fixtures. GCC reproduced all 72,000 states and 897 collisions exactly. The current Python suite passed 47 tests. Independent alpha.6 acceptance is recorded separately without rewriting the accepted ZIP.

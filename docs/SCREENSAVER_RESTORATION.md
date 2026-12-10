@@ -1,0 +1,9 @@
+# Screensaver runtime restoration
+
+Screensaver playback temporarily takes over the active world. The ordinary session's runtime checkpoint is separate from the saved preset library. The checkpoint carries the working demonstration and scene configuration, camera, audio and display requests, UI visibility, diagnostic preferences, playback and copied simulation state. No playlist step saves the name or content of the ordinary demonstration as a new factory or user default.
+
+Preparation follows the existing benchmark and demonstration staging paths. While a new scene is being prepared, the current scene remains available. After a successful commit the new demonstration starts at its configured initial conditions. If a later playlist entry fails to resolve or prepare, the last committed scene remains visible and the failed slot is skipped for the session.
+
+Dismissal applies the ordinary scene and display request through their existing owners, then reinstates the saved runtime state. The mathematical checkpoint preserves pose, orientation, velocity, simulated time and playback state. That clock resumes from where ordinary playback left off. Impact sounds in flight stop when a scene is replaced. Normal collision dispatch resumes from subsequent impacts. The display owner consults current monitor availability again during restoration, so a hardware change can yield a safe local fallback while retaining the original request. Restoring a native mode can recenter a window. The monitor, window mode and raster size are part of the saved request. [Display recovery](DISPLAY_RECOVERY.md)
+
+Ordinary application termination discards session-only state. On the next launch the usual working preferences provide the startup settings. Native desktop dismissal, focus ownership and platform-level termination are distinct concerns. [Windows integration](SCREENSAVER_WINDOWS_INTEGRATION.md)

@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.6 is independently accepted. Only alpha.7 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.7 is independently accepted. Only beta.1 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -63,3 +63,7 @@ Use observed physics state for opt-in profiles and predicted traces from copied 
 ## Alpha.7 execution
 
 Use the native viewport for clean and inclusive PNGs. Collect integrated benchmarks in memory, then publish structured reports after sampling. Resolve portable Display requests against the local monitor configuration and require a timed choice for disruptive previews. Compare all four renderer profiles at matched native scales and retain authored Ultra. Verify the cooked evidence and both live Release stability sessions before staging the candidate. See the [alpha.7 checklist](V110_ALPHA7_ACCEPTANCE_CHECKLIST.md).
+
+## Beta.1 execution
+
+Run screensaver mode through the existing demonstration transaction and share the benchmark checkpoint for exact runtime restoration. Store validated playlists and local preferences in preset schema 8. Require current cooked Win64 screenshots, display and preference recovery evidence, a transition video and three fresh live stability sessions before staging. [Beta.1 checklist](V110_BETA1_ACCEPTANCE_CHECKLIST.md)

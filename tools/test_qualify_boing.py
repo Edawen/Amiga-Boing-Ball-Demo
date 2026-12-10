@@ -12,12 +12,54 @@ import unittest
 from tools import qualify_boing as q
 from tools.boing_qualification_checks import RELEASE_ARTIFACTS
 from tools.boing_qualification_editor import performance_band
-from tools.boing_qualification_soak import verify
+from tools.boing_qualification_soak import screensaver_telemetry, verify, verify_screensaver, verify_screensaver_evidence
 from tools.package_v020 import validate_visual_review
 
 
 class QualificationTests(unittest.TestCase):
     """Test the real scheduler and evidence boundary without an editor."""
+
+    def test_screensaver_soak_rejects_lost_or_incomplete_transitions(self):
+        """The screensaver gate rejects a truncated run, reset, skipped transition or mixer warning."""
+        base = dict(wall_seconds=0, simulated_seconds=0, completed_transitions=0, failed_transitions=0,
+                    bounds_violations=0, unresolved_overlaps=0, dropped_seconds=0, collision_limits=0,
+                    balls=1, surfaces=5, lights=2, voices=0, demo_id="modern",
+                    impacts=dict.fromkeys(("-X", "+X", "-Y", "+Y", "floor", "ceiling"), 4))
+        observations = [
+            dict(base, phase="begin"),
+            dict(base, phase="transition", wall_seconds=30, simulated_seconds=30, completed_transitions=1,
+                 demo_id="metallic", balls=4, voices=2),
+            dict(base, phase="transition", wall_seconds=60, simulated_seconds=60, completed_transitions=2),
+            *(dict(base, phase="interval", wall_seconds=t, simulated_seconds=t, completed_transitions=2)
+              for t in range(90, 1800, 30)),
+            dict(base, phase="end", wall_seconds=1800, simulated_seconds=1800, completed_transitions=2),
+        ]
+        result = verify_screensaver(observations, [], 1800)
+        self.assertEqual(result["completed_transitions"], 2)
+        self.assertEqual(result["peak_observed_voices"], 2)
+        with self.assertRaisesRegex(ValueError, "activation, transition or shutdown"):
+            verify_screensaver(observations[:-1], [], 1800)
+        with self.assertRaisesRegex(ValueError, "duration|continuous"):
+            verify_screensaver([*observations[:-1], dict(observations[-1], simulated_seconds=1799)], [], 1800)
+        with self.assertRaisesRegex(ValueError, "repeated demonstration"):
+            verify_screensaver([observations[0], *observations[2:]], [], 1800)
+        with self.assertRaisesRegex(ValueError, "failure"):
+            verify_screensaver(observations, ["audio buffer underrun"], 1800)
+
+    def test_screensaver_logs_require_the_runtime_category_and_python_isolation(self):
+        """Ignore startup command echo and require observed isolation before checking measurements."""
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            log = folder / "unreal.log"
+            log.write_text(
+                'LogCsvProfiler: -BoingScreensaverQualification -DisablePython\n'
+                'LogBoingScreensaver: Display: BoingScreensaverQualification {"phase":"begin"}\n'
+                'Set ProjectVersion to 1.1.0-beta.1.\nCallback Buffer Frame Size To Use: 512\n', encoding="utf-8")
+            (folder / "launch.json").write_text(json.dumps(["-BoingScreensaverQualification", "-DisablePython"]),
+                                                encoding="utf-8")
+            self.assertEqual(screensaver_telemetry(log), ([{"phase": "begin"}], []))
+            with self.assertRaisesRegex(ValueError, "standalone Python isolation"):
+                verify_screensaver_evidence(folder, 1800, "1.1.0-beta.1")
 
     def test_release_order_and_selection(self):
         """Dependency expansion preserves order and removes duplicates."""

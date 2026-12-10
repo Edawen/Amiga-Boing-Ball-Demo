@@ -9,6 +9,7 @@
 #include "BoingBallSet.h"
 #include "BoingCameraProfile.h"
 #include "BoingSceneDefinition.h"
+#include "BoingScreensaverTypes.h"
 #include "BoingVisualization.h"
 
 class FJsonObject;
@@ -57,6 +58,7 @@ struct FBoingPresetRecord
     FString Name;
     FBoingPresetValue Value;
     TMap<FString, FString> Links;
+    FBoingPlaylist Playlist = {}; // Used exclusively by playlist records.
 };
 
 /** Bundle imports one closure. Merge and Restore consume a complete library. */
@@ -115,6 +117,16 @@ public:
     void Open(const FString& File, const FString& Legacy);
     /** Persist a new working value without changing any named preset. */
     bool SaveWorking(const FBoingPresetValue& Value);
+    /** Read local preferences, outside the active demonstration and portable bundles. */
+    const FBoingScreensaverPreferences& GetScreensaver() const { return Screensaver; }
+    /** Persist validated local screensaver preferences through the library transaction. */
+    bool SaveScreensaver(const FBoingScreensaverPreferences& Value);
+    /** Create a reusable playlist and validate all referenced demonstrations. */
+    FString CreatePlaylist(const FString& Name, const FBoingPlaylist& Value);
+    /** Replace a named custom playlist without altering its stable record ID. */
+    bool UpdatePlaylist(const FString& Id, const FBoingPlaylist& Value);
+    /** Validate both playlist content and references into the current library. */
+    bool ValidatePlaylist(const FBoingPlaylist& Value) const;
     /** Validate and prepare the complete applied value without changing the library. */
     bool PrepareWorking(FBoingPresetValue& Value) const;
     /** Resolve named and embedded instances. An empty set selects the single-ball path. */
@@ -194,6 +206,10 @@ private:
     /** Reject named balls that would silently substitute a stored appearance for an edited one. */
     bool WorkingMaterialIsNamed() const;
 
+    /** Verify a nullable preference reference names a record of the expected category. */
+    bool HasSelection(const FString& Id, const TCHAR* Category) const;
+
+    FBoingScreensaverPreferences Screensaver;
     TMap<FString, FString> Defaults;
     FString Path;
     FString Observed;

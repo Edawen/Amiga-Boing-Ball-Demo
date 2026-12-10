@@ -1,5 +1,11 @@
 # Amiga Boing release packaging
 
+## v1.1.0-beta.1 source candidate
+
+Supply the completed Release profile and the cooked review through `--beta1-evidence`. Release verifies the original and customized gameplay soaks and a fresh screensaver run of at least 1,800 wall-clock and simulated seconds, including repeated transitions, six boundary contacts, resource samples and audio-buffer warning checks. It retains the accepted quality comparisons and unchanged performance thresholds.
+
+The cooked review hashes `cooked-build.txt`, `cooked-runtime.json`, `playlist.json`, `playlist-transitions.mp4` and the `screensaver` and `playlist` PNGs at both `1080p` and `2160p`. Bind the review to the Release project fingerprint. Use `--verify-only` before promotion and preserve earlier candidates.
+
 ## v1.1.0-alpha.7 source candidate
 
 Supply the passing Release profile for the exact source fingerprint and the standalone review through `--alpha7-evidence`. The accepted historical ZIPs and technical receipts remain required for full developer qualification. The alpha.7 review hashes the cooked build transcript, integrated JSON and CSV examples, native screenshots, and runtime display confirmation and rollback evidence. The Release run contains the repeated native quality matrix, unchanged historical performance comparison, and live default and customized soaks.
@@ -80,3 +86,9 @@ Before promotion, the packager extracts the candidate into a fresh directory and
 Use the Release profile report for the exact revision. Supply the two matching Modern Original screenshots through the usual visual review and the advanced camera review with the alpha5-evidence option. The latter includes the verified cooked Win64 evidence, native 1080p and 4K camera interface evidence, video, composition and reimport captures, and the preserved initial comparison. The verified run supplies both live stability sessions, native factory pairs and the portable Christmas example.
 
 For alpha.5, the existing fixed-1080p gate applies without changes. Promotion remains blocked while that check fails. Once the required Release and review inputs pass, run the packager with verify-only before promoting the same revision. See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).
+
+## v1.1.0-beta.1 source candidate
+
+Supply the current passing Release report and the cooked Windows screensaver review through `--beta1-evidence`. The review binds the cooked build transcript, activation and restoration checks, native 1080p and 4K captures, a portable playlist, and a developer-recorded transition video to the qualified project fingerprint. Release retains the original two fresh stability cases and requires a third 30-minute live screensaver session. The package validator checks the summarized measurements against the original log and periodic resource samples.
+
+Run `--verify-only` before promotion. Keep the accepted alpha.7 archive and its separate receipt. The beta.1 packaging receipt reconciles verification performed after staging. [Beta.1 checklist](V110_BETA1_ACCEPTANCE_CHECKLIST.md)

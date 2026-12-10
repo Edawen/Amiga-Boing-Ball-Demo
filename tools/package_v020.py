@@ -33,9 +33,11 @@ ALPHA4 = "1.1.0-alpha.4"
 ALPHA5 = "1.1.0-alpha.5"
 ALPHA6 = "1.1.0-alpha.6"
 ALPHA7 = "1.1.0-alpha.7"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7)
+BETA1 = "1.1.0-beta.1"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0",
+                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
     f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
@@ -48,6 +50,15 @@ ALPHA7_REVIEW_FILES = {
     "cooked-build.txt", "cooked-runtime.json", "benchmark-example.json", "benchmark-example.csv",
     *(f"{category}-{size}.png" for category in ("clean", "interface", "benchmarks", "display")
       for size in ("1080p", "2160p")),
+}
+BETA1_REVIEW_FILES = {
+    "cooked-build.txt", "cooked-runtime.json", "playlist.json", "playlist-transitions.mp4",
+    *(f"{category}-{size}.png" for category in ("screensaver", "playlist") for size in ("1080p", "2160p")),
+}
+BETA1_COOKED_CHECKS = {
+    "manual_activation", "idle_activation", "input_dismissal", "hidden_interface_and_cursor",
+    "temporary_audio", "temporary_display", "fps_limit", "sequential", "randomized", "entry_durations",
+    "missing_reference", "runtime_restoration", "persistence", "playlist_transfer",
 }
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -529,7 +540,7 @@ def normalized_engine_config(config):
 def embed_qualification_evidence(path):
     """Keep portable evidence and inventory generated run data outside the release."""
     relative = PurePosixPath(path)
-    return (relative.parts[:2] not in {("soak", "user"), ("multi-soak", "user")}
+    return (relative.parts[:2] not in {("soak", "user"), ("multi-soak", "user"), ("screensaver-soak", "user")}
             and relative.suffix.lower() in {".json", ".txt", ".log", ".png", ".csv", ".wav", ".mp4"}
             and not relative.name.endswith("-preferences-before.json")
             and relative.name != "recording-video.mp4")
@@ -609,6 +620,12 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in alpha7_runtime_evidence(args.alpha7_evidence, report).items():
             inputs[f"docs/evidence/alpha7/{name}"] = path
+    if args.version == BETA1:
+        for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json"):
+            inputs[name] = root / name
+        inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
+        for name, path in beta1_runtime_evidence(args.beta1_evidence, report).items():
+            inputs[f"docs/evidence/beta1/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -875,6 +892,43 @@ def alpha7_runtime_evidence(folder, report):
     return verified
 
 
+def beta1_runtime_evidence(folder, report):
+    """Verify current cooked invocation and independently hashed native-beta evidence."""
+    from tools.qualify_boing import digest
+
+    if folder is None:
+        raise ValueError("Supply current beta.1 cooked screensaver and playlist evidence")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_bytes())
+    if (review.get("version") != BETA1 or review.get("status") != "PASS" or not review.get("reviewer")
+            or review.get("project_fingerprint") != report["project_fingerprint"]
+            or review.get("files", {}).keys() != BETA1_REVIEW_FILES):
+        raise ValueError("Incomplete or stale beta.1 cooked review")
+    verified = {"review.json": review_path}
+    for name, expected in review["files"].items():
+        path = folder / name
+        if digest(path) != expected:
+            raise ValueError(f"Cooked beta.1 evidence hash mismatch: {name}")
+        if path.suffix == ".png":
+            verify_png(path, (3840, 2160) if "2160p" in name else (1920, 1080))
+        verified[name] = path
+    cooked = json.loads(verified["cooked-runtime.json"].read_bytes())
+    if (cooked.get("version") != BETA1 or cooked.get("status") != "PASS"
+            or cooked.get("resolutions") != [[1920, 1080], [3840, 2160]]
+            or cooked.get("checks") != dict.fromkeys(BETA1_COOKED_CHECKS, "PASS")
+            or not re.fullmatch("[0-9a-f]{64}", cooked.get("runtime_sha256", ""))
+            or "BUILD SUCCESSFUL" not in verified["cooked-build.txt"].read_text(encoding="utf-8-sig")):
+        raise ValueError("Missing verified cooked beta.1 screensaver behavior")
+    bundle = json.loads(verified["playlist.json"].read_bytes())
+    if (bundle.get("format") != "bundle" or bundle.get("version") != 8
+            or not any(record.get("category") == "playlist" for record in bundle.get("records", []))):
+        raise ValueError("Missing exported beta.1 playlist bundle")
+    with verified["playlist-transitions.mp4"].open("rb") as clip:
+        if clip.read(8)[4:] != b"ftyp":
+            raise ValueError("Missing representative MP4 playlist transition evidence")
+    return verified
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -918,6 +972,10 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             alpha7_runtime_evidence(stage / "docs/evidence/alpha7", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
+        if version == BETA1:
+            beta1_runtime_evidence(stage / "docs/evidence/beta1", qualification)
+            required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
+                             "docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
         if version == ALPHA5:
             alpha5_camera_evidence(stage / "docs/evidence/alpha5", qualification, stage / "docs/evidence/run")
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md",
@@ -1020,6 +1078,7 @@ def main():
     parser.add_argument("--alpha5-evidence", type=Path)
     parser.add_argument("--alpha6-evidence", type=Path)
     parser.add_argument("--alpha7-evidence", type=Path)
+    parser.add_argument("--beta1-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

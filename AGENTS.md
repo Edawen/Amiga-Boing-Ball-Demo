@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## GitHub maintenance
+
+Follow [the project GitHub maintenance policy](docs/GITHUB_MAINTENANCE.md). Keep publication approval separate from development authorization and preserve accepted history.
+
 ## Project Structure
 
 Open `Demo_Amiga_Boing.uproject` in Unreal Engine 5.8.4 and load `/Game/Boing/Maps/L_Boing`. The C++ module and Unreal build targets live under `Source/`. Project settings live in `Config/`. Keep Boing maps, materials, and meshes under `Content/Boing/`. Preserve the MCP regression fixtures under `Content/MCPTests/`.

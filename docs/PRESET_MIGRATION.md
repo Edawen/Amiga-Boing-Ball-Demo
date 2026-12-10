@@ -25,3 +25,7 @@ The next atomic save writes version 6. Version-5 working values, named records, 
 ## Alpha.6 to alpha.7
 
 Version-6 documents receive inherited Display values. Every linked demonstration adds an explicit `factory:display` reference. Existing IDs, names, selections and defaults are retained. An imported legacy independent demonstration still follows its saved camera aspect. The factory display profile preserves startup window mode, VSync, FPS and render scale. The first normal save writes version 7 and retains the prior validated primary as a backup. Legacy shortcuts retain their order and an available screenshot binding is added during migration.
+
+## Alpha.7 to beta.1
+
+Version-7 libraries and portable documents preserve all existing records, stable IDs, working values, component links and explicit defaults. Older local libraries receive disabled automatic activation and the other factory screensaver preferences in memory. They gain access to the protected Factory Showcase playlist without adding a user record. The next successful save writes version 8 and retains the original validated primary as the backup. Version-7 portable libraries and bundles remain importable. A restore that removes the selected screensaver source clears that selection and disables automatic activation.

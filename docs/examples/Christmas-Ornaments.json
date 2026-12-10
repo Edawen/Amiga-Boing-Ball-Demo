@@ -1,10 +1,10 @@
 {
-	"version": 7,
+	"version": 8,
 	"format": "bundle",
-	"selected": "243f4fd0408da76fc1d6c6aa94367088",
+	"selected": "416ac3494ebc58a491922bb4b10fc87b",
 	"records": [
 		{
-			"id": "243f4fd0408da76fc1d6c6aa94367088",
+			"id": "416ac3494ebc58a491922bb4b10fc87b",
 			"category": "demonstration",
 			"name": "Working Configuration",
 			"value":
