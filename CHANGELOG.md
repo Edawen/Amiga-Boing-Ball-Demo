@@ -2,10 +2,20 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-## v1.0.0 - production candidate
+## v1.1.0-alpha.1
+
+- Separate complete-library transfer and working export from individual preset bundles. Add per-record import decisions and explicit Restore confirmation.
+- Require explicit linked component selection, separate local demonstration edits from shared changes, and allow conversion to an independent preset.
+- Present Apply, Discard Changes and Cancel before replacing pending edits and at ordinary Windows application-close boundaries.
+- Add named presets, reusable linked components, independent demonstrations, portable imports and exports, and the protected Modern Original.
+- Migrate existing preferences into the preset library and protect applied working values and editable drafts when changing presets.
+- Give F1 controls collapsible sections, taller buttons and inputs, and tooltips for the existing rendering controls.
+
+## v1.0.0 - independently accepted internal Windows baseline
 
 - Advance the product identity to v1.0.0 while preserving the accepted runtime and assets.
 - Verify production archive identity, standalone behavior and review authorization separately.
+- Record independent technical acceptance of both frozen archives. Clean-machine compatibility and public distribution authorization remain open.
 
 ## v0.9.0 - release preparation
 

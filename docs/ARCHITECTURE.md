@@ -17,6 +17,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 | `UBoingWorldSubsystem` | Gameplay world lifecycle, pose presentation, camera fit, and runtime evidence |
 | `Boing::Playback` | Pause, rate, reset and fixed-step scheduling around the qualified solver |
 | `FBoingDemoSettings` | Validated versioned user preferences and key mapping |
+| `FBoingPresetLibrary` | Named component records, working configuration, linked demonstration resolution, migration and atomic library persistence |
 | `FBoingRendering` | World-local light, floor reflection and Lumen profile changes |
 | `FBoingControls`, `FBoingInput`, `SBoingPanel` | Local viewport lifecycle, focus-scoped input and Slate interface |
 | `Unreal-Remote-CLI-v1.0.0/` | Supplemental editor automation, screenshots, PIE, qualification |

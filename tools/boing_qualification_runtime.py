@@ -24,7 +24,11 @@ frozen=0
 
 def state():
     """Read the saved production preferences after key handling."""
-    return json.loads((root/"Saved/Config/BoingDemo.json").read_text(encoding="utf-8-sig"))
+    folder = root / "Saved/Config"
+    library = folder / "BoingPresets.json"
+    if library.is_file():
+        return json.loads(library.read_text(encoding="utf-8-sig"))["working"]["settings"]
+    return json.loads((folder / "BoingDemo.json").read_text(encoding="utf-8-sig"))
 
 def key(code):
     """Send the actual configured default shortcut to the foreground preview."""

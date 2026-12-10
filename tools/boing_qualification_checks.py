@@ -24,10 +24,21 @@ ACCEPTED = {
     "0.7.0": "906829b70f8bc13d214f935f72802c2e05811c7c37ed75b8089fc168970eda3a",
     "0.8.0": "571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81",
     "0.9.0": "59d3c6038827dce3cd89095c9a54ef703e8dee9f62d1adbdad070a41e6f75dd5",
+    "1.0.0": "d721174e8ec5ad865f7434627edd99a48faa1a4e9632f38fe558f1107e5356ed",
 }
-ACCEPTED_WIN64 = {"Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6"}
+ACCEPTED_WIN64 = {
+    "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
+    "Amiga-Boing-v1.0.0-Win64.zip": "e66934244d9955b7538939529820e48f6777f9681fd82e169b2c4ed5a8bc74f0",
+}
+V100_RECEIPTS = {
+    "public-evidence": "38ab96f19892a811fabd7caabb5cd6d3ec783fd1a1302b67ddd7e7ee43108977",
+    "publication-receipt": "1c366faf5df428e0dad5ad5ddf94e8296f3c6770ba5e6dc1e5f704e8056cd97e",
+    "technical-acceptance-receipt": "d79e1285bf64d93e0f4ae8a9a224bf5088f00950b53aadb46ba85e03acfc2349",
+}
 HISTORICAL_CANDIDATE = "Amiga-Boing-v0.8.0-candidate-80335315.zip"
 HISTORICAL_SHA256 = "80335315b756aa23ce0ab9bee043c49b42997f9e819a3da6b19127a46aa8e0d4"
+ALPHA1_HISTORY = "Amiga-Boing-v1.1.0-alpha.1-candidate-dceb8fc8.zip"
+ALPHA1_HISTORY_SHA256 = "dceb8fc8a721c681cfa1476e6a0e27d0a710d93c1fb48d16ac1808edf71788e0"
 FIXTURE_DIGEST = "6479e5adc03801738a3e4240adc0f347554633b1e8a5cb42a7789e9f05d99358"
 RELEASE_ARTIFACTS = {
     "wav.json", "preservation.json", "build.json", "build-ubt.txt", "editor.png", "strict.json", "automation.json",
@@ -166,6 +177,8 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
+    if version == "1.1.0-alpha.1":
+        return alpha1_preservation(run, fixtures)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
 
@@ -241,6 +254,56 @@ def preservation(run):
               "validated_configuration": configurations}
     json_write(run.path / "preservation.json", report)
     return {"archives": len(ACCEPTED), "fixtures": len(fixtures), "runtime_files": len(sources)}
+
+
+def alpha1_preservation(run, fixtures):
+    """Bind alpha.1 to the accepted archives while allowing only the approved runtime bridge edits."""
+    from tools.boing_distribution import TRANSFORMS, transformed_file
+
+    history = ROOT / "releases" / ALPHA1_HISTORY
+    if not history.is_file() or digest(history) != ALPHA1_HISTORY_SHA256:
+        raise ValueError("The independently reviewed alpha.1 candidate changed")
+    for suffix, expected in V100_RECEIPTS.items():
+        path = ROOT / "releases" / f"Amiga-Boing-v1.0.0-{suffix}.json"
+        if not path.is_file() or digest(path) != expected:
+            raise ValueError(f"Historical v1.0.0 receipt or summary changed: {suffix}")
+    local_evidence = ROOT / "Saved/Qualification/v100-release/report.json"
+    if local_evidence.is_file() and digest(local_evidence) != "84b31d7a2491886b1ea95ee3cb092c0d83c0e7fcce94c82820f0ad0e54610a57":
+        raise ValueError("Original v1.0.0 qualification report changed")
+    # The native close guard adds a viewport delegate reference to BoingControls.h.
+    edits = {"BoingControls.cpp", "BoingControls.h", "BoingWorldSubsystem.cpp", "BoingWorldSubsystem.h"}
+    preserved = {}
+    with zipfile.ZipFile(verified_archive("1.0.0")) as archive:
+        prefix = "Amiga-Boing-v1.0.0/"
+        manifest = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
+        for row in manifest["files"]:
+            name = row["path"]
+            if not (name.startswith(("Content/", "Source/", "Audio/Source/", "Config/")) or name in {
+                "Demo_Amiga_Boing.uproject", "etc-identity.json", "docs/V040_ACCEPTANCE_CHECKLIST.md"}):
+                continue
+            if name.startswith("Source/Demo_Amiga_Boing/") and Path(name).name in edits:
+                continue
+            path = ROOT / name
+            if name in TRANSFORMS:
+                match = transformed_file(path, name) == archive.read(prefix + name)
+            elif name == "Config/DefaultGame.ini":
+                accepted = archive.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
+                match = path.read_text(encoding="utf-8-sig") == accepted.replace("ProjectVersion=1.0.0", "ProjectVersion=1.1.0-alpha.1")
+            else:
+                match = digest(path) == row["sha256"]
+            if not match:
+                raise ValueError(f"Accepted v1.0.0 runtime input changed outside alpha.1 scope: {name}")
+            preserved[name] = row["sha256"]
+    assets = {path.relative_to(ROOT).as_posix() for path in (ROOT / "Content/Boing").rglob("*") if path.is_file()}
+    if assets != {name for name in preserved if name.startswith("Content/Boing/")}:
+        raise ValueError("Alpha.1 changed the Boing asset inventory")
+    details = {"archives": len(ACCEPTED) + len(ACCEPTED_WIN64) + 2, "fixtures": len(fixtures),
+               "runtime_files": len(preserved), "prior_receipts": len(V100_RECEIPTS)}
+    json_write(run.path / "preservation.json", {**details, "fixture_files": fixtures, "accepted_runtime_files": preserved,
+        "source_archives": ACCEPTED, "binary_archives": ACCEPTED_WIN64, "prior_receipt_hashes": V100_RECEIPTS,
+        "alpha1_historical_candidate": {ALPHA1_HISTORY: ALPHA1_HISTORY_SHA256},
+        "historical_candidate": {HISTORICAL_CANDIDATE: HISTORICAL_SHA256}})
+    return details
 
 
 def definitions():

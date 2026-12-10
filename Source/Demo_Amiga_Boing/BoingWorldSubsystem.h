@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "BoingDemoSettings.h"
+#include "BoingPresetLibrary.h"
 #include "BoingRendering.h"
 #include "BoingWorldSubsystem.generated.h"
 
@@ -41,7 +42,9 @@ public:
     /** Return current persistent preferences for the interface. */
     const FBoingDemoSettings& GetPreferences() const { return Preferences; }
     /** Commit valid preferences, optionally resetting the physics run. */
-    bool ApplyPreferences(const FBoingDemoSettings& Value, bool bReset);
+    bool ApplyPreferences(const FBoingDemoSettings& Value, bool bReset, TOptional<bool> Wide = {});
+    /** Access the world-owned preset document from the local controls. */
+    FBoingPresetLibrary& GetPresets() { return Presets; }
     /** Toggle playback without pausing Unreal's viewport or Slate. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     void TogglePlayback();
@@ -106,6 +109,7 @@ private:
     Boing::Parameters GetSceneParameters() const;
     Boing::Playback Simulation;
     FBoingDemoSettings Preferences;
+    FBoingPresetLibrary Presets;
     FBoingRendering Rendering;
     TSharedPtr<FBoingControls> Controls;
     TSharedPtr<FBoingAudioPlayback> Audio;

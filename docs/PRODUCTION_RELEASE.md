@@ -1,6 +1,6 @@
 # Amiga Boing v1.0.0 production release
 
-The production candidates are review copies under the existing [license notice](LICENSE.md). The release owner controls public publication and acceptance. Internal technical qualification can proceed while those decisions are pending.
+Independent review accepted the exact v1.0.0 archives as the internal Windows production baseline. The existing [license notice](LICENSE.md) still applies. Clean-machine compatibility and public distribution authorization remain pending. See the post-review receipt at `releases/Amiga-Boing-v1.0.0-technical-acceptance-receipt.json` in the development workspace.
 
 ## Decisions for Edward Teach Computing
 
@@ -20,6 +20,6 @@ Review the actual runtime inventory and preserve [third-party notices](THIRD_PAR
 
 ## Evidence and review
 
-Use the [acceptance checklist](V100_ACCEPTANCE_CHECKLIST.md), [verified build instructions](BUILD_FROM_SOURCE.md) and [release gate](RELEASE_ACCEPTANCE_GATE.md). Full internal qualification evidence contains original workstation paths. A separate public-safe evidence summary contains selected measurements and hashes of the internal originals. Verify the candidate archives by their post-verification receipt. Final acceptance and public publication require explicit release-owner approval.
+Use the [acceptance checklist](V100_ACCEPTANCE_CHECKLIST.md), [verified build instructions](BUILD_FROM_SOURCE.md) and [release gate](RELEASE_ACCEPTANCE_GATE.md). Full internal qualification evidence contains original workstation paths. A separate public-safe evidence summary contains selected measurements and hashes of the internal originals. The original publication receipt identifies the verified archive bytes. The post-review receipt records the internal technical acceptance. Public publication requires separate explicit release-owner approval.
 
 The application version is 1.0.0 in Unreal project settings, the About panel, user documentation and each manifest. Windows executable file properties retain the Unreal Engine build identifier `++UE5+Release-5.8-CL-58902052` for the bootstrapper and the game executable.

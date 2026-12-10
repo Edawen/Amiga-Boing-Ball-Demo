@@ -145,7 +145,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     }
 
     UStaticMeshComponent* Mesh = FindBall(InWorld);
-    Preferences = FBoingDemoSettings::Load(FBoingDemoSettings::UserPath());
+    Presets.Open(FBoingPresetLibrary::UserPath(), FBoingDemoSettings::UserPath());
+    Preferences = Presets.Working.Settings;
     if (!Mesh || !Simulation.Reset(GetSceneParameters(), Preferences.Physics))
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing requires one approved sphere mesh and valid simulation settings"));
@@ -166,6 +167,7 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     if (DemonstrationCamera.IsValid())
     {
         FittedLocation = DemonstrationCamera->GetActorLocation();
+        SetWideView(Presets.Working.bWide);
     }
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
@@ -276,7 +278,7 @@ Boing::Parameters UBoingWorldSubsystem::GetSceneParameters() const
         ToSimulation(InitialVelocity), Restitution, ToSimulation(AngularVelocity)};
 }
 
-bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, bool bReset)
+bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, bool bReset, TOptional<bool> Wide)
 {
     if (!Ball.IsValid() || !Value.IsValid())
     {
@@ -287,10 +289,15 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
     {
         Next.Physics = Preferences.Physics;
     }
-    if (!Next.Save(FBoingDemoSettings::UserPath()))
+    if (Wide.IsSet() && !DemonstrationCamera.IsValid())
     {
         return false;
     }
+    if (!Presets.SaveWorking({Next, Wide.Get(bWideView)}))
+    {
+        return false;
+    }
+    if (Wide.IsSet()) SetWideView(Wide.GetValue());
     if (Preferences.bDiagnostics != Next.bDiagnostics)
     {
         DiagnosticsStart = 0;

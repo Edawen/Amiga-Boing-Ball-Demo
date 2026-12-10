@@ -9,6 +9,7 @@ candidate survives validation errors because promotion is the last operation.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -25,8 +26,10 @@ if __package__ in (None, ""):
 RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0")
-PORTABLE_VERSIONS = {"0.9.0", "1.0.0"}
+ALPHA1 = "1.1.0-alpha.1"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1)
+PAIR_VERSIONS = {"0.9.0", "1.0.0"}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -542,7 +545,7 @@ def stage_qualified_project(root, stage, args):
             external[rel] = record
             continue
         inputs[f"docs/evidence/run/{rel}"] = path
-    if args.version in PORTABLE_VERSIONS:
+    if args.version in PAIR_VERSIONS:
         inputs["tools/measure_boing_temporal.ps1"] = root / "tools/measure_boing_temporal.ps1"
         if args.standalone_evidence is None:
             raise ValueError("Supply the current Win64 standalone evidence folder")
@@ -550,6 +553,11 @@ def stage_qualified_project(root, stage, args):
             name for name in STANDALONE_EVIDENCE if not name.startswith("development"))
         for name in evidence_names:
             inputs[f"docs/evidence/standalone/{name}"] = args.standalone_evidence / name
+    if args.version == ALPHA1:
+        inputs["tools/measure_boing_temporal.ps1"] = root / "tools/measure_boing_temporal.ps1"
+        inputs["docs/preset-library.schema.json"] = root / "docs/preset-library.schema.json"
+        for name, path in alpha1_interface_evidence(args.alpha1_evidence, report).items():
+            inputs[f"docs/evidence/alpha1/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -585,6 +593,42 @@ def validate_visual_review(path, report):
         raise ValueError("Manual visual review does not cover the current candidate captures")
 
 
+def alpha1_interface_evidence(folder, report):
+    """Bind the operational F1 checks and native captures to the qualified revision."""
+    if folder is None:
+        raise ValueError("Supply alpha.1 interface evidence")
+    supplied = folder / "review.json"
+    review = json.loads(supplied.read_text(encoding="utf-8-sig"))
+    if (review.get("project_fingerprint") != report["project_fingerprint"] or review.get("status") != "PASS"
+            or sorted(review.get("scales", [])) != [0.75, 1, 1.5] or not review.get("observations")):
+        raise ValueError("Incomplete or stale alpha.1 interface review")
+    images = {"controls-1080p.png": (1920, 1080), "controls-4k.png": (3840, 2160),
+              "scale-075.png": (1920, 1080), "scale-150.png": (3840, 2160), "rendering-tooltip.png": (1920, 1080),
+              "reflection-on.png": (1920, 1080), "reflection-off.png": (1920, 1080),
+              "working-load-confirmed.png": (1920, 1080)}
+    if set(review.get("images", {})) != images.keys():
+        raise ValueError("Incomplete alpha.1 native visual evidence")
+    for name, size in images.items():
+        image = folder / name
+        verify_png(image, size)
+        if hashlib.sha256(image.read_bytes()).hexdigest() != review["images"][name]:
+            raise ValueError(f"Alpha.1 interface evidence hash changed: {name}")
+    corrections = {"library-export.png", "library-import.png", "import-conflict.png", "linked-compose.png",
+                   "linked-edit.png", "unsaved-confirmation.png"}
+    if set(review.get("corrections", {})) != corrections:
+        raise ValueError("Incomplete preset-review correction screenshots")
+    for name in corrections:
+        entry = review["corrections"][name]
+        width, height = entry["size"]
+        if not (300 <= width <= 4096 and 150 <= height <= 2160):
+            raise ValueError(f"Unexpected preset-review window size: {name}")
+        image = folder / name
+        verify_png(image, (width, height))
+        if hashlib.sha256(image.read_bytes()).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Preset-review screenshot hash changed: {name}")
+    return {"review.json": supplied, **{name: folder / name for name in (*images, *sorted(corrections))}}
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -609,8 +653,12 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
 
             path = stage / INVENTORY
             verify_source(stage, qualification, json.loads(path.read_text(encoding="utf-8")), workspace=workspace)
-            required.extend(f"docs/evidence/standalone/{name}" for name in STANDALONE_EVIDENCE
-                            if version == "0.9.0" or not name.startswith("development"))
+            if version in PAIR_VERSIONS:
+                required.extend(f"docs/evidence/standalone/{name}" for name in STANDALONE_EVIDENCE
+                                if version == "0.9.0" or not name.startswith("development"))
+            if version == ALPHA1:
+                alpha1_interface_evidence(stage / "docs/evidence/alpha1", qualification)
+                required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md"))
         external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
         for rel, record in qualification["evidence"].items():
             packaged = stage / "docs/evidence/run" / rel
@@ -691,6 +739,7 @@ def main():
     parser.add_argument("--performance-evidence", type=Path)
     parser.add_argument("--visual-review", type=Path)
     parser.add_argument("--standalone-evidence", type=Path)
+    parser.add_argument("--alpha1-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()
@@ -715,11 +764,11 @@ def main():
     releases.mkdir(exist_ok=True)
     if args.review_copy and (not args.verify_only or args.review_copy.resolve().is_relative_to(releases.resolve())):
         parser.error("--review-copy requires --verify-only and a path outside releases")
-    if args.version in PORTABLE_VERSIONS and not args.verify_only:
+    if args.version in PAIR_VERSIONS and not args.verify_only:
         parser.error("Stage the portable source with --verify-only --review-copy, then verify both distributions")
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
-    if args.version in RELEASE_VERSIONS[:-1] and not args.verify_only and output.exists():
+    if not args.verify_only and output.exists():
         parser.error(f"The accepted v{args.version} archive is protected. Use --verify-only.")
     # TemporaryDirectory owns precisely this newly created child.
     with tempfile.TemporaryDirectory(prefix=f".boing-v{args.version}-", dir=releases) as directory:
@@ -748,7 +797,7 @@ def main():
             with args.review_copy.open("xb") as retained, temporary_archive.open("rb") as verified:
                 shutil.copyfileobj(verified, retained)
         if not args.verify_only:
-            temporary_archive.replace(output)
+            os.link(temporary_archive, output)
     print(json.dumps({"archive": str(output), "files": count, "bytes": size,
                       "sha256": digest, "promoted": not args.verify_only}))
 

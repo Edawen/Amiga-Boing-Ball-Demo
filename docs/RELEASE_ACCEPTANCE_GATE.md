@@ -1,5 +1,20 @@
 # Release acceptance gate
 
+## v1.1.0-alpha.1 source candidate
+
+Run the complete Release profile for the exact alpha.1 revision. Review the existing matched fixed views and separately exercise the F1 interface at native 1080p and 4K with manual scales 0.75, 1 and 1.5. The interface review records its project fingerprint, observations and the SHA-256 of the native layout, rendering and working-configuration captures. The [alpha.1 checklist](V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) records the milestone's scope and evidence.
+
+```powershell
+python tools/package_v020.py --version 1.1.0-alpha.1 --qualification $report --visual-review $appearance --alpha1-evidence $interfaceReview --verify-only --review-copy $sourceZip
+python tools/package_v020.py --version 1.1.0-alpha.1 --qualification $report --visual-review $appearance --alpha1-evidence $interfaceReview
+```
+
+The source candidate retains the sanitized staging fingerprint, existing qualification evidence and alpha.1 interface captures. The packager verifies a temporary ZIP and its fresh extraction before publishing the new filename. Independent review follows promotion.
+
+The corrected alpha.1 evidence also binds native captures for complete library export and import, conflict choices, linked creation and editing, and the unsaved-edit prompt. Its preservation check binds the original alpha.1 candidate under its historical filename as well as the accepted releases and MCP fixtures.
+
+## v1.0.0 production review
+
 For v1.0.0, qualify the development workspace and use the same report and exact-hash appearance review with `--version 1.0.0`. The source packager validates the original fingerprint before applying two planned transformations. It removes development-only engine settings and disables development plugins in the portable descriptor. The staging inventory in `docs/evidence/staging-transformations.json` carries both fingerprints and the before and after digests for the two changed files. It carries only paths and digests for excluded local `DefaultEngine.ini` backup files. Extraction recomputes the distribution fingerprint and reconstructs the development fingerprint. The source ZIP manifest covers the inventory itself and all release evidence.
 
 Both source fingerprints use canonical POSIX member names ordered by Windows path ordering, including when an independent reviewer extracts the source on Linux. UAT cooks the sanitized project for Win64. The separate binary manifest binds the Windows executable, cooked containers and other runtime files. Run qualification against a fresh extraction of that ZIP and retain the evidence outside the end-user payload. Record public distribution approval separately from technical qualification. See [distribution](DISTRIBUTION.md) and [security](SECURITY.md).

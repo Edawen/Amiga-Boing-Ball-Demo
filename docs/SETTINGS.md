@@ -2,7 +2,7 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-The editor and PIE save preferences to `Saved/Config/BoingDemo.json`. Packaged Win64 games save to `%LOCALAPPDATA%/Demo_Amiga_Boing/Saved/Config/BoingDemo.json`. The user can copy an existing settings file there with the standalone application closed. The current format is version 2. Version 1 files from v0.5.0 remain readable.
+Alpha.1 saves working preferences in `Saved/Config/BoingPresets.json` for the editor and PIE. Packaged Win64 games use `%LOCALAPPDATA%/Demo_Amiga_Boing/Saved/Config/BoingPresets.json`. The library uses version 1 and embeds the established version-2 settings payload. Legacy `BoingDemo.json` version-1 and version-2 preferences remain readable for [migration](PRESET_MIGRATION.md).
 
 | Fields | Format |
 | --- | --- |

@@ -11,6 +11,7 @@ class IInputProcessor;
 class SBoingPanel;
 class SWidget;
 class UBoingWorldSubsystem;
+class UGameViewportClient;
 
 /** Mounts and removes the native control panel with the local viewport. */
 class FBoingControls
@@ -23,6 +24,7 @@ public:
 
 private:
     TWeakObjectPtr<APlayerController> Controller;
+    TWeakObjectPtr<UGameViewportClient> CloseViewport;
     TSharedPtr<SBoingPanel> Panel;
     TSharedPtr<SWidget> Root;
     TSharedPtr<IInputProcessor> Keyboard;

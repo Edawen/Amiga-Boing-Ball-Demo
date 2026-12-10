@@ -16,11 +16,14 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.7.0 — Performance optimization.
 - v0.8.0 — Automated testing.
 - v0.9.0 — Release preparation.
-- v1.0.0 — Production release.
+- v1.0.0 — Independently accepted internal Windows production baseline. Clean-machine testing and public distribution authorization remain open.
+- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Only alpha.1 is authorized.
+- v1.x — Preserve the shared architecture's cross-platform suitability. Android development begins no earlier than v2.0.0.
+- v2.0.0 — Android support.
 
-## v1.0.0 production review
+## v1.0.0 outstanding items
 
-- Review the [v1.0.0 checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and the [release-owner decisions](docs/PRODUCTION_RELEASE.md). The accepted v0.9.0 pair remains available as the internal reference.
+- Complete clean-machine testing on a suitable Windows system and obtain a separate licensing and distribution decision. See the [v1.0.0 checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and [release-owner decisions](docs/PRODUCTION_RELEASE.md).
 - Further audio latency work depends on a controlled comparison with the device period, endpoint format and recorder clock held fixed. The sub-50 ms target is exploratory.
 
 ## v0.4.0 follow-up

@@ -1,6 +1,16 @@
+# v1.1.0-alpha.1 development handoff
+
+Follow the [alpha.1 checklist](docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) and the [master design](docs/V110_MASTER_DESIGN.md). Alpha.1 covers presets, migration, F1 layout and rendering-control explanations. Independent review and explicit authorization are required before alpha.2.
+
+Independent review accepted the first candidate's archive checks and the categorized F1 layout. The reviewed bytes are preserved in `releases/Amiga-Boing-v1.1.0-alpha.1-candidate-dceb8fc8.zip` with SHA-256 `dceb8fc8a721c681cfa1476e6a0e27d0a710d93c1fb48d16ac1808edf71788e0`. The five preset corrections are tracked separately in the alpha.1 checklist.
+
 # v1.0.0 production handoff
 
 The release owner independently accepted the v0.9.0 pair for internal use and authorized v1.0.0 production preparation. Follow the [current checklist](docs/V100_ACCEPTANCE_CHECKLIST.md), [build instructions](docs/BUILD_FROM_SOURCE.md) and [production decisions](docs/PRODUCTION_RELEASE.md). Public distribution requires explicit approval.
+
+The fresh `v100-release` run passed 13 checks, including the full live soak. The source archive compiled and ran from a fresh extraction. The extracted Win64 executable passed the 1080p and 4K desktop checks, audible test and standalone gameplay spot check. Independent review accepted both frozen archives as the internal Windows production baseline. The post-review receipt at `releases/Amiga-Boing-v1.0.0-technical-acceptance-receipt.json` in the development workspace records the decision and links it to the original publication receipt. Clean-machine compatibility and public distribution authorization remain blocked.
+
+The [roadmap](TODO.md#release-roadmap) assigns additional Windows application functionality to v1.1.0 and defers Android support to v2.0.0. Preserve the shared architecture's cross-platform suitability.
 
 # v0.9.0 historical handoff
 

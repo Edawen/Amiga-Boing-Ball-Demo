@@ -62,6 +62,10 @@ def read_values():
     rotation = view.get_actor_rotation()
     ball_position = ball.get_actor_location()
     ball_quaternion = ball.get_actor_transform().rotation
+    config = project / "Saved/Config"
+    library = config / "BoingPresets.json"
+    preferences = (json.loads(library.read_text(encoding="utf-8-sig"))["working"]["settings"] if library.exists()
+                   else json.loads((config / "BoingDemo.json").read_text(encoding="utf-8-sig")))
     return {
         "console": {name: system.get_console_variable_float_value(name) for name in cvars},
         "post": {key: post.get_editor_property(key) for key in (
@@ -72,7 +76,7 @@ def read_values():
         "ball_center_cm": [ball_position.x, ball_position.y, ball_position.z],
         "ball_quaternion": [ball_quaternion.x, ball_quaternion.y, ball_quaternion.z, ball_quaternion.w],
         "size": list(pc.get_viewport_size()),
-        "preferences": json.loads((project / "Saved/Config/BoingDemo.json").read_text(encoding="utf-8-sig")),
+        "preferences": preferences,
         "panel": pc.get_editor_property("show_mouse_cursor"),
     }
 

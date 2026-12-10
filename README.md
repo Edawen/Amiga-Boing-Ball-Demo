@@ -1,7 +1,11 @@
-# Amiga Boing v1.0.0 production candidate
+# Amiga Boing v1.1.0-alpha.1
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
+
+v1.0.0 is independently accepted as the internal Windows production baseline. Clean-machine compatibility and public distribution authorization remain open. See the [release checklist](docs/V100_ACCEPTANCE_CHECKLIST.md) and [roadmap](TODO.md#release-roadmap).
+
+Alpha.1 adds the [preset library](docs/PRESET_ARCHITECTURE.md) and a collapsible F1 panel. See the [master design](docs/V110_MASTER_DESIGN.md), [alpha.1 checklist](docs/V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) and [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md).
 
 Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Start with the [Windows installation instructions](docs/INSTALLATION.md), [quick start](docs/QUICK_START.md) and [user guide](docs/USER_GUIDE.md), or [build the source project](docs/BUILD_FROM_SOURCE.md). The editor and game start in `/Game/Boing/Maps/L_Boing`. The native solver applies gravity, rotation and six-plane collision detection. See [architecture](docs/ARCHITECTURE.md) for gameplay ownership.
 

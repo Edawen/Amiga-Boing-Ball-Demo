@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Native local-player Slate controls and keyboard routing for Boing demonstrations.
 #include "BoingControls.h"
+#include "BoingPresetDialogs.h"
 #include "BoingWorldSubsystem.h"
 
 #include "Dom/JsonObject.h"
@@ -20,16 +21,19 @@
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SComboBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SDPIScaler.h"
+#include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/SViewport.h"
+#include "Widgets/SWindow.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace
@@ -83,21 +87,22 @@ public:
     {
         Owner = InOwner;
         Player = InPlayer;
-        Section(TEXT("Amiga Boing"), 19);
+        Sections = SNew(SVerticalBox);
+        Section(TEXT("Playback"), false);
         auto PlaybackRow = SNew(SHorizontalBox);
         PlaybackRow->AddSlot().AutoWidth().Padding(0, 0, 6, 0)
         [
-            SNew(SButton).Text_Lambda([this] { return Label(Owner->IsPlaybackPaused() ? TEXT("Resume") : TEXT("Pause")); })
-            .OnClicked_Lambda([this] { Owner->TogglePlayback(); return FReply::Handled(); })
+            ActionButton(TAttribute<FText>::CreateLambda([this] { return Label(Owner->IsPlaybackPaused() ? TEXT("Resume") : TEXT("Pause")); }),
+                [this] { Owner->TogglePlayback(); })
         ];
         PlaybackRow->AddSlot().AutoWidth().Padding(0, 0, 6, 0)
         [Button(TEXT("Reset"), [this] { Owner->ResetPlayback(); })];
         PlaybackRow->AddSlot().AutoWidth()
         [
-            SNew(SButton).Text(Label(TEXT("Step"))).IsEnabled_Lambda([this] { return Owner->IsPlaybackPaused(); })
-            .OnClicked_Lambda([this] { Owner->StepPlayback(); return FReply::Handled(); })
+            ActionButton(Label(TEXT("Step")), [this] { Owner->StepPlayback(); }, FText::GetEmpty(),
+                TAttribute<bool>::CreateLambda([this] { return Owner->IsPlaybackPaused(); }))
         ];
-        Body->AddSlot().Padding(0, 5)[PlaybackRow];
+        Body->AddSlot().AutoHeight().Padding(0, 5)[PlaybackRow];
         auto Speeds = SNew(SHorizontalBox);
         const TCHAR* RateLabels[] = {TEXT("0.25x"), TEXT("0.5x"), TEXT("1.0x"), TEXT("2.0x")};
         const double Rates[] = {0.25, 0.5, 1, 2};
@@ -107,8 +112,8 @@ public:
             Speeds->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
             [Button(RateLabels[Index], [this, Rate] { Change([Rate](auto& S) { S.Speed = Rate; }); })];
         }
-        Body->AddSlot().Padding(0, 4)[Speeds];
-        Body->AddSlot()[SNew(STextBlock).Text_Lambda([this] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Speeds];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).Text_Lambda([this] {
             return FText::FromString(FString::Printf(TEXT("Speed %.2fx"), Owner->GetPreferences().Speed)); })];
 
         Section(TEXT("Physics"));
@@ -116,33 +121,37 @@ public:
         Field(TEXT("Restitution (0–1)"));
         VectorFields(TEXT("Initial velocity XYZ (cm/s)"));
         VectorFields(TEXT("Angular velocity XYZ (rad/s)"));
-        Body->AddSlot().Padding(0, 3)
+        Body->AddSlot().AutoHeight().Padding(0, 3)
         [
             SAssignNew(RotationBox, SCheckBox)[SNew(STextBlock).Text(Label(TEXT("Enable rotation")))]
         ];
-        Body->AddSlot().Padding(0, 4)[Button(TEXT("Apply physics and reset"), [this] { ApplyPhysics(); })];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply physics and reset"), [this] { ApplyPhysics(); })];
 
         Section(TEXT("View and rendering"));
         auto Cameras = SNew(SHorizontalBox);
         Cameras->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
-        [Button(TEXT("Default camera"), [this] { Owner->SetWideView(false); })];
-        Cameras->AddSlot().AutoWidth()[Button(TEXT("Wide camera"), [this] { Owner->SetWideView(true); })];
-        Body->AddSlot().Padding(0, 4)[Cameras];
-        Body->AddSlot()[SNew(STextBlock).Text_Lambda([this] {
+        [Button(TEXT("Default camera"), [this] { ChooseView(false); }, TEXT("Use the authored, envelope-safe camera."))];
+        Cameras->AddSlot().AutoWidth()[Button(TEXT("Wide camera"), [this] { ChooseView(true); }, TEXT("Pull back along the same view axis."))];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Cameras];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).Text_Lambda([this] {
             return Label(Owner->IsWideView() ? TEXT("Camera: Wide") : TEXT("Camera: Default")); })];
         auto Presets = SNew(SHorizontalBox);
         for (int32 Index = 0; Index < 4; ++Index)
         {
             const auto Quality = static_cast<EBoingQuality>(Index);
             Presets->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
-            [Button(FBoingRenderProfile::Name(Quality), [this, Quality] { Change([Quality](auto& S) { S.Quality = Quality; }); })];
+            [ActionButton(Label(FBoingRenderProfile::Name(Quality)),
+                [this, Quality] { Change([Quality](auto& S) { S.Quality = Quality; }); }, QualityHelp(Quality))];
         }
-        Body->AddSlot().Padding(0, 4)[Presets];
-        Body->AddSlot()[SNew(STextBlock).Text_Lambda([this] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Presets];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).Text_Lambda([this] {
             return FText::FromString(FString::Printf(TEXT("Preset: %s"), FBoingRenderProfile::Name(Owner->GetPreferences().Quality))); })];
-        Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows);
-        Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection);
-        Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics);
+        Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows,
+            TEXT("Toggle shadow casting for the room lights authored to cast shadows."));
+        Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection,
+            TEXT("Show the analytical image of the ball in the floor. This does not change its cast shadow."));
+        Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics,
+            TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
 
         Section(TEXT("Audio"));
         AudioOption(TEXT("Audio enabled"), &Boing::AudioOptions::Enabled);
@@ -151,14 +160,14 @@ public:
         AudioOption(TEXT("Invisible front boundary sound"), &Boing::AudioOptions::Front);
         Slider(TEXT("Master volume"), 0, 1, DraftMaster);
         Slider(TEXT("Bounce volume"), 0, 1, DraftBounce);
-        Body->AddSlot().Padding(0, 4)[Button(TEXT("Apply audio levels"), [this] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply audio levels"), [this] {
             Change([this](auto& S) { S.Audio.Master = DraftMaster; S.Audio.Bounce = DraftBounce; });
         })];
-        Body->AddSlot().Padding(0, 4)[Button(TEXT("Test sound"), [this] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Test sound"), [this] {
             Feedback = Label(Owner->TestAudio() ? TEXT("Playing floor sound.")
                 : TEXT("Sound unavailable. Check audio enablement, mute and levels."));
         })];
-        Body->AddSlot().Padding(0, 4)[Button(TEXT("Restore audio defaults"), [this] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Restore audio defaults"), [this] {
             Change([](auto& S) { S.Audio = {}; });
             DraftMaster = Owner->GetPreferences().Audio.Master;
             DraftBounce = Owner->GetPreferences().Audio.Bounce;
@@ -166,8 +175,8 @@ public:
 
         Section(TEXT("Interface"));
         Slider(TEXT("Scale"), 0.75, 1.50, DraftScale);
-        Slider(TEXT("Opacity"), 0.65, 1, DraftOpacity);
-        Body->AddSlot().Padding(0, 4)
+        Slider(TEXT("Opacity"), 0.65f, 1, DraftOpacity);
+        Body->AddSlot().AutoHeight().Padding(0, 4)
         [Button(TEXT("Apply interface settings"), [this] {
             Change([this](auto& S) { S.Scale = DraftScale; S.Opacity = DraftOpacity; });
         })];
@@ -177,42 +186,37 @@ public:
             TEXT("Diagnostics"), TEXT("Close"), TEXT("Mute")})
         {
             auto Row = SNew(SHorizontalBox);
-            Row->AddSlot().FillWidth(1)[SNew(STextBlock).Text(Label(Name))];
+            Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Name))];
             TSharedPtr<SEditableTextBox> Input;
-            Row->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(110)[SAssignNew(Input, SEditableTextBox)]];
+            Row->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(110).MinDesiredHeight(34)
+                [SAssignNew(Input, SEditableTextBox).Padding(FMargin(6, 6))]];
             KeyFields.Add(Input);
-            Body->AddSlot().Padding(0, 3)[Row];
+            Body->AddSlot().AutoHeight().Padding(0, 3)[Row];
         }
-        Body->AddSlot().Padding(0, 4)[Button(TEXT("Apply shortcuts"), [this] {
-            Change([this](auto& S) {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply shortcuts"), [this] {
+            if (Change([this](auto& S) {
                 for (int32 Index = 0; Index < KeyFields.Num(); ++Index)
                 {
                     const FString Key = KeyFields[Index]->GetText().ToString().TrimStartAndEnd();
                     S.Keys[Index] = Key.Len() <= 64 ? FKey(FName(*Key)) : FKey{};
                 }
-            });
+            }))
+                for (int32 Index = 0; Index < KeyFields.Num(); ++Index)
+                    FieldBaseline[PhysicsFields.Num() + Index] = KeyFields[Index]->GetText().ToString();
         })];
 
-        Section(TEXT("About"));
+        BuildPresets();
+        Section(TEXT("About and application"));
         // The panel width is fixed in Slate units. Reserve the wrapped height during prepass.
         Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).WrapTextAt(320.0f)];
-        Body->AddSlot().Padding(0, 6)[Button(TEXT("Restore defaults"), [this] {
-            if (Owner->ApplyPreferences(FBoingDemoSettings::Defaults(), true))
-            {
-                Owner->SetWideView(false);
-                RefreshFields();
-                Feedback = Label(TEXT("Defaults restored."));
-            }
-            else
-            {
-                Feedback = Label(TEXT("Could not save defaults."));
-            }
+        Body->AddSlot().AutoHeight().Padding(0, 6)[Button(TEXT("Restore defaults"), [this] {
+            LoadPreset(FBoingPresetLibrary::FactoryId(TEXT("demonstration")));
         })];
         // PIE belongs to the editor. Only an independent game process may exit here.
         if (!GIsEditor)
         {
-            Body->AddSlot().Padding(0, 6)[Button(TEXT("Exit Amiga Boing"), [] {
-                FPlatformMisc::RequestExit(false, TEXT("Boing controls exit"));
+            Body->AddSlot().AutoHeight().Padding(0, 6)[Button(TEXT("Exit Amiga Boing"), [this] {
+                if (PermitExit()) FPlatformMisc::RequestExit(false, TEXT("Boing controls exit"));
             })];
         }
         ChildSlot
@@ -233,7 +237,7 @@ public:
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
                     [Button(TEXT("Close controls"), [this] { SetOpen(false); })]
                     + SVerticalBox::Slot().FillHeight(1)
-                    [SNew(SScrollBox) + SScrollBox::Slot()[Body.ToSharedRef()]]
+                    [SNew(SScrollBox) + SScrollBox::Slot()[Sections.ToSharedRef()]]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
                     [SNew(STextBlock).Text_Lambda([this] { return Feedback; })
                         .ColorAndOpacity(FSlateColor(FLinearColor(0.55f, 0.82f, 1))).AutoWrapText(true)]
@@ -241,6 +245,8 @@ public:
             ]
         ];
         RefreshFields();
+        LoadedWorking = Owner->GetPresets().Working;
+        Feedback = FText::FromString(Owner->GetPresets().Message);
         SetVisibility(EVisibility::Collapsed);
     }
 
@@ -251,6 +257,8 @@ public:
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : KeyFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
+        for (const auto& FieldWidget : {PresetName, PresetPath})
+            if (FieldWidget && (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants())) return true;
         return false;
     }
 
@@ -280,6 +288,24 @@ public:
     bool SupportsKeyboardFocus() const override { return true; }
     /** Return the currently active visibility state. */
     bool IsOpen() const { return bOpen; }
+    /** Native Windows Close and Alt+F4 share the game's Exit decision. */
+    bool PermitExit()
+    {
+        if (bReviewingClose) return false;
+        const bool bDraft = HasDraft();
+        const bool bNamed = !ActivePresetId.IsEmpty() && WorkingChanged();
+        if (!bDraft && !bNamed) return true;
+        TGuardValue<bool> Guard(bReviewingClose, true);
+        using Boing::PresetDialogs::EDraftChoice;
+        const auto Decision = Boing::PresetDialogs::ReviewDraft(DialogParent(), bDraft, bNamed, true);
+        if (Decision == EDraftChoice::Apply)
+        {
+            if (ApplyDraft()) return true;
+            SetOpen(true);
+        }
+        if (Decision == EDraftChoice::Discard) return true;
+        return false;
+    }
     /** Apply only the manual factor here. Unreal's game layer applies the viewport DPI. */
     float ManualScale() const { return Owner->GetPreferences().Scale; }
 
@@ -303,7 +329,7 @@ public:
     /** Toggle one persisted audio option using the same route as other settings. */
     void AudioOption(const TCHAR* Text, bool Boing::AudioOptions::* Member)
     {
-        Body->AddSlot().Padding(0, 3)
+        Body->AddSlot().AutoHeight().Padding(0, 3)
         [
             SNew(SCheckBox)
             .IsChecked_Lambda([this, Member] {
@@ -317,56 +343,379 @@ public:
     }
 
 private:
-    /** Create a standard action button with a handled Slate reply. */
-    TSharedRef<SButton> Button(const TCHAR* Text, TFunction<void()> Action)
+    /** Use a common 34-unit minimum and center the complete glyph box. */
+    TSharedRef<SWidget> ActionButton(TAttribute<FText> Text, TFunction<void()> Action,
+        FText Help = FText::GetEmpty(), TAttribute<bool> Enabled = true)
     {
-        return SNew(SButton).Text(Label(Text)).OnClicked_Lambda([Action = MoveTemp(Action)] {
-            Action();
-            return FReply::Handled();
-        });
+        return SNew(SBox).MinDesiredHeight(34)
+            [SNew(SButton).ContentPadding(FMargin(8, 6)).VAlign(VAlign_Center).HAlign(HAlign_Center)
+                .IsEnabled(Enabled).ToolTipText(Help).OnClicked_Lambda([Action = MoveTemp(Action)] {
+                    Action(); return FReply::Handled();
+                })[SNew(STextBlock).Text(Text)]];
     }
 
-    /** Append a group label using the installed Slate typeface. */
-    void Section(const TCHAR* Text, int32 Size = 14)
+    /** Build a static-caption action through the same sizing policy. */
+    TSharedRef<SWidget> Button(const TCHAR* Text, TFunction<void()> Action, const TCHAR* Help = TEXT(""))
     {
-        if (!Body) Body = SNew(SVerticalBox);
-        Body->AddSlot().AutoHeight().Padding(0, 12, 0, 4)
-        [SNew(STextBlock).Text(Label(Text)).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), Size))];
+        return ActionButton(Label(Text), MoveTemp(Action), Label(Help));
+    }
+
+    /** Start one independently collapsible category. */
+    void Section(const TCHAR* Text, bool bCollapsed = true)
+    {
+        Body = SNew(SVerticalBox);
+        Sections->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
+        [SNew(SExpandableArea).AreaTitle(Label(Text)).InitiallyCollapsed(bCollapsed)
+            .HeaderPadding(FMargin(7, 8)).Padding(FMargin(6, 4))
+            .BodyContent()[Body.ToSharedRef()]];
+    }
+
+    /** Describe the exact mapped Lumen values, or the authored Ultra restore. */
+    static FText QualityHelp(EBoingQuality Quality)
+    {
+        if (Quality == EBoingQuality::Ultra)
+            return Label(TEXT("Restore the authored Modern Original Lumen values and override flags."));
+        const auto Profile = FBoingRenderProfile::For(Quality);
+        return FText::FromString(FString::Printf(TEXT("Lumen Final Gather %.2f, Lumen Reflections %.2f. Other quality settings are unchanged."),
+            Profile.Gather, Profile.Reflections));
+    }
+
+    /** Preserve camera selection in the applied working configuration. */
+    void ChooseView(bool bWide)
+    {
+        if (!Owner->ApplyPreferences(Owner->GetPreferences(), false, bWide))
+            Feedback = FText::FromString(Owner->GetPresets().Message);
+    }
+
+    /** Determine whether loading a preset would replace an uncommitted edit. */
+    bool HasDraft() const
+    {
+        const auto& Current = Owner->GetPreferences();
+        if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
+            || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
+            return true;
+        int32 Index = 0;
+        for (const auto& FieldWidget : PhysicsFields)
+            if (FieldWidget->GetText().ToString() != FieldBaseline[Index++]) return true;
+        for (const auto& FieldWidget : KeyFields)
+            if (FieldWidget->GetText().ToString() != FieldBaseline[Index++]) return true;
+        return false;
+    }
+
+    /** Parent the modal to the game window even when the controls are collapsed. */
+    TSharedRef<SWidget> DialogParent()
+    {
+        if (const auto* Viewport = Owner->GetWorld()->GetGameViewport(); Viewport && Viewport->GetWindow())
+            return Viewport->GetWindow().ToSharedRef();
+        return AsShared();
+    }
+
+    /** Separate applied working edits from the draft fields that have never been committed. */
+    bool WorkingChanged() const
+    {
+        const auto& Value = Owner->GetPresets().Working;
+        return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode();
+    }
+
+    /** Apply every edited field through one validated preference transaction. */
+    bool ApplyDraft()
+    {
+        if (!HasDraft()) return true;
+        FBoingDemoSettings Next = Owner->GetPreferences();
+        bool bPhysics = RotationBox->IsChecked() != Next.Physics.Rotation;
+        for (int32 Index = 0; Index < PhysicsFields.Num(); ++Index)
+            bPhysics |= PhysicsFields[Index]->GetText().ToString() != FieldBaseline[Index];
+        if (bPhysics && !ReadPhysics(Next.Physics)) return false;
+        for (int32 Index = 0; Index < KeyFields.Num(); ++Index)
+        {
+            const FString Key = KeyFields[Index]->GetText().ToString().TrimStartAndEnd();
+            Next.Keys[Index] = Key.Len() <= 64 ? FKey(FName(*Key)) : FKey{};
+        }
+        Next.Scale = DraftScale;
+        Next.Opacity = DraftOpacity;
+        Next.Audio.Master = DraftMaster;
+        Next.Audio.Bounce = DraftBounce;
+        if (!Owner->ApplyPreferences(Next, bPhysics))
+        {
+            Feedback = Next.IsValid() ? FText::FromString(Owner->GetPresets().Message)
+                : Label(TEXT("Cannot apply. Check the physics, levels, interface values and unique shortcuts."));
+            return false;
+        }
+        RefreshFields();
+        Feedback = Label(TEXT("Drafts applied to working configuration."));
+        return true;
+    }
+
+    /** Remember only the exact operation the user was asked to confirm. */
+    bool Confirm(const FString& Operation, const TCHAR* Explanation)
+    {
+        if (Pending == Operation)
+        {
+            Pending.Reset();
+            return true;
+        }
+        Pending = Operation;
+        Feedback = Label(Explanation);
+        return false;
+    }
+
+    /** Apply an already validated preset through the world subsystem. */
+    void LoadPreset(const FString& Id)
+    {
+        auto& Library = Owner->GetPresets();
+        FBoingPresetRecord Record;
+        FBoingPresetValue Value;
+        if (!Library.Find(Id, Record) || !Library.Resolve(Id, Value))
+        {
+            Feedback = Label(TEXT("Choose an available preset."));
+            return;
+        }
+        const bool bDraft = HasDraft();
+        const bool bChanged = WorkingChanged();
+        if (FBoingPresetLibrary::NeedsConfirmation(bDraft, bChanged, false))
+        {
+            using Boing::PresetDialogs::EDraftChoice;
+            const auto Decision = Boing::PresetDialogs::ReviewDraft(DialogParent(), bDraft, bChanged, false);
+            if (Decision == EDraftChoice::Cancel) return;
+            if (Decision == EDraftChoice::Apply)
+            {
+                if (ApplyDraft()) Feedback = Label(TEXT("Working configuration retained. Save a named snapshot to reuse it."));
+                return;
+            }
+        }
+        const bool bReset = Record.Category == TEXT("demonstration") || Record.Category == TEXT("physics");
+        if (Owner->ApplyPreferences(Value.Settings, bReset, Value.bWide))
+        {
+            // A component load can leave edits from other categories in the working configuration.
+            if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
+            if (Record.Category == TEXT("demonstration") || !bChanged)
+                ActivePresetId = Id == FBoingPresetLibrary::FactoryId(Record.Category) ? FString() : Id;
+            RefreshFields();
+            Feedback = FText::FromString(TEXT("Loaded ") + Record.Name);
+        }
+        else Feedback = Label(TEXT("Could not apply and save this preset."));
+        Pending.Reset();
+    }
+
+    /** Rebuild the name selector using IDs so renaming leaves selection stable. */
+    void RefreshPresets()
+    {
+        PresetIds.Reset();
+        PresetIds.Add(MakeShared<FString>(FBoingPresetLibrary::FactoryId(PresetCategory)));
+        for (const auto& Item : Owner->GetPresets().Records)
+            if (Item.Category == PresetCategory) PresetIds.Add(MakeShared<FString>(Item.Id));
+        const auto* Match = PresetIds.FindByPredicate([this](const auto& Id) { return *Id == PresetId; });
+        auto Selection = Match ? *Match : PresetIds[0];
+        PresetId = *Selection;
+        if (PresetPicker)
+        {
+            PresetPicker->RefreshOptions();
+            PresetPicker->SetSelectedItem(Selection);
+        }
+    }
+
+    /** Show display names while the selection stores the immutable ID. */
+    FText PresetCaption(const FString& Id) const
+    {
+        FBoingPresetRecord Record;
+        const auto& Library = Owner->GetPresets();
+        if (!Library.Find(Id, Record)) return Label(TEXT("Choose a preset"));
+        FString Name = Record.Name;
+        if (Id == Library.DefaultId(PresetCategory)) Name += TEXT(" (default)");
+        if (!Record.Links.IsEmpty()) Name += TEXT(" (linked)");
+        return FText::FromString(Name);
+    }
+
+    /** Report the transaction result and refresh selectors after changes. */
+    void PresetFeedback()
+    {
+        Feedback = FText::FromString(Owner->GetPresets().Message);
+        Pending.Reset();
+        RefreshPresets();
+    }
+
+    /** Compose category, record and file operations for supported alpha.1 values. */
+    void BuildPresets()
+    {
+        Section(TEXT("Presets"));
+        for (const auto& Category : FBoingPresetLibrary::RuntimeCategories())
+            PresetCategories.Add(MakeShared<FString>(Category));
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SNew(SComboBox<TSharedPtr<FString>>).OptionsSource(&PresetCategories).ContentPadding(FMargin(8, 6))
+                .InitiallySelectedItem(PresetCategories.Last())
+                .OnGenerateWidget_Lambda([](TSharedPtr<FString> Category) -> TSharedRef<SWidget> {
+                    return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)
+                        [SNew(STextBlock).Text(FText::FromString(*Category))];
+                })
+                .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Category, ESelectInfo::Type) {
+                    if (Category) { PresetCategory = *Category; Pending.Reset(); RefreshPresets(); }
+                })[SNew(STextBlock).Text_Lambda([this] { return FText::FromString(PresetCategory); })]]];
+        RefreshPresets();
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(PresetPicker, SComboBox<TSharedPtr<FString>>).OptionsSource(&PresetIds).ContentPadding(FMargin(8, 6))
+                .InitiallySelectedItem(PresetIds[0])
+                .OnGenerateWidget_Lambda([this](TSharedPtr<FString> Id) -> TSharedRef<SWidget> {
+                    return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)
+                        [SNew(STextBlock).Text(PresetCaption(*Id))];
+                })
+                .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Id, ESelectInfo::Type) {
+                    if (Id) { PresetId = *Id; Pending.Reset(); }
+                })[SNew(STextBlock).Text_Lambda([this] { return PresetCaption(PresetId); })]]];
+        auto LoadRow = SNew(SHorizontalBox);
+        LoadRow->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Button(TEXT("Load"), [this] { LoadPreset(PresetId); })];
+        LoadRow->AddSlot().FillWidth(1)[Button(TEXT("Load default"), [this] {
+            LoadPreset(Owner->GetPresets().DefaultId(PresetCategory));
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[LoadRow];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(PresetName, SEditableTextBox).Padding(FMargin(6, 6)).HintText(Label(TEXT("New preset name")))]];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Save working as new"), [this] {
+            if (HasDraft()) { Feedback = Label(TEXT("Apply the draft fields before saving a preset.")); return; }
+            const FString Id = Owner->GetPresets().Create(PresetCategory, PresetName->GetText().ToString());
+            if (!Id.IsEmpty())
+            {
+                PresetId = Id;
+                if (PresetCategory == TEXT("demonstration"))
+                {
+                    LoadedWorking = Owner->GetPresets().Working;
+                    ActivePresetId = Id;
+                }
+            }
+            PresetFeedback();
+        })];
+        auto Composition = SNew(SVerticalBox).Visibility_Lambda([this] {
+            return PresetCategory == TEXT("demonstration") ? EVisibility::Visible : EVisibility::Collapsed;
+        });
+        Composition->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Create linked"), [this] { ComposePreset(false); })];
+        Composition->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Edit linked components"), [this] { ComposePreset(true); })];
+        Composition->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Save linked demonstration settings"), [this] {
+            if (HasDraft()) { Feedback = Label(TEXT("Apply draft fields first.")); return; }
+            if (Owner->GetPresets().UpdateLinkedSettings(PresetId))
+                Owner->GetPresets().Message = TEXT("Saved playback rate, interface and keyboard settings. Component links are unchanged.");
+            PresetFeedback();
+        }, TEXT("Save playback rate, interface settings and shortcuts. Linked categories keep their selected presets."))];
+        Composition->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Make independent"), [this] {
+            if (Boing::PresetDialogs::Confirm(DialogParent(), TEXT("Make demonstration independent"),
+                TEXT("Save the effective values of this linked demonstration and sever its component links? Working edits remain separate.")))
+            {
+                Owner->GetPresets().MakeIndependent(PresetId);
+                PresetFeedback();
+            }
+        })];
+        Body->AddSlot().AutoHeight()[Composition];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Update from working"), [this] {
+            auto& Library = Owner->GetPresets();
+            if (HasDraft()) { Feedback = Label(TEXT("Apply the draft fields before updating a preset.")); return; }
+            if (Library.References(PresetId) && !Confirm(TEXT("update:") + PresetId,
+                TEXT("Linked demonstrations use this preset. Click Update again to apply the shared change."))) return;
+            if (Library.Update(PresetId, true))
+            {
+                FBoingPresetRecord Updated;
+                if (Library.Find(PresetId, Updated) && Updated.Category == TEXT("demonstration") && Updated.Links.IsEmpty())
+                {
+                    LoadedWorking = Library.Working;
+                    ActivePresetId = PresetId;
+                }
+            }
+            PresetFeedback();
+        })];
+        auto RenameRow = SNew(SHorizontalBox);
+        RenameRow->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Button(TEXT("Duplicate"), [this] {
+            const FString Id = Owner->GetPresets().Duplicate(PresetId, PresetName->GetText().ToString());
+            if (!Id.IsEmpty()) PresetId = Id;
+            PresetFeedback();
+        })];
+        RenameRow->AddSlot().FillWidth(1)[Button(TEXT("Rename"), [this] {
+            auto& Library = Owner->GetPresets();
+            const FString Name = PresetName->GetText().ToString();
+            if (Library.References(PresetId) && !Confirm(TEXT("rename:") + PresetId + TEXT(":") + Name,
+                TEXT("This preset is shared by linked demonstrations. Click Rename again to confirm."))) return;
+            Library.Rename(PresetId, Name, true); PresetFeedback();
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[RenameRow];
+        auto DefaultRow = SNew(SHorizontalBox);
+        DefaultRow->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Button(TEXT("Set as default"), [this] {
+            Owner->GetPresets().SetDefault(PresetCategory, PresetId); PresetFeedback();
+        })];
+        DefaultRow->AddSlot().FillWidth(1)[Button(TEXT("Delete"), [this] {
+            if (!Confirm(TEXT("delete:") + PresetId, TEXT("Click Delete again to remove this unused custom preset."))) return;
+            Owner->GetPresets().Remove(PresetId); PresetFeedback();
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[DefaultRow];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(PresetPath, SEditableTextBox).Padding(FMargin(6, 6)).HintText(Label(TEXT("Full .json file path")))]];
+        auto Files = SNew(SHorizontalBox);
+        Files->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Button(TEXT("Export preset"), [this] {
+            Owner->GetPresets().Export(PresetId, PresetPath->GetText().ToString().TrimStartAndEnd()); PresetFeedback();
+        })];
+        Files->AddSlot().FillWidth(1)[Button(TEXT("Import preset"), [this] { ImportPreset(false); })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Files];
+        auto LibraryFiles = SNew(SHorizontalBox);
+        LibraryFiles->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Button(TEXT("Export Library"), [this] {
+            Owner->GetPresets().ExportLibrary(PresetPath->GetText().ToString().TrimStartAndEnd()); PresetFeedback();
+        })];
+        LibraryFiles->AddSlot().FillWidth(1)[Button(TEXT("Import Library"), [this] { ImportPreset(true); })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[LibraryFiles];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Button(TEXT("Export working configuration"), [this] {
+            if (HasDraft()) { Feedback = Label(TEXT("Apply draft fields before exporting working values.")); return; }
+            Owner->GetPresets().ExportWorking(PresetPath->GetText().ToString().TrimStartAndEnd()); PresetFeedback();
+        })];
+    }
+
+    /** Import through the file transaction, leaving current simulation values in place. */
+    void ImportPreset(bool bLibrary)
+    {
+        Owner->GetPresets().Message = TEXT("Import cancelled. No records changed.");
+        Boing::PresetDialogs::Import(DialogParent(), Owner->GetPresets(), PresetPath->GetText().ToString().TrimStartAndEnd(), bLibrary);
+        PresetFeedback();
+    }
+
+    /** Open component selection with stable IDs and the current applied values. */
+    void ComposePreset(bool bEdit)
+    {
+        if (HasDraft()) { Feedback = Label(TEXT("Apply draft fields before composing a demonstration.")); return; }
+        Owner->GetPresets().Message.Reset();
+        const FString Id = Boing::PresetDialogs::Compose(DialogParent(), Owner->GetPresets(), bEdit ? PresetId : FString(),
+            PresetName->GetText().ToString());
+        if (!Id.IsEmpty()) PresetId = Id;
+        PresetFeedback();
     }
 
     /** Install a single labeled numeric field. */
     void Field(const TCHAR* Name)
     {
         auto Row = SNew(SHorizontalBox);
-        Row->AddSlot().FillWidth(1)[SNew(STextBlock).Text(Label(Name))];
+        Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Name))];
         TSharedPtr<SEditableTextBox> Input;
-        Row->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(100)[SAssignNew(Input, SEditableTextBox)]];
+        Row->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(100).MinDesiredHeight(34)
+            [SAssignNew(Input, SEditableTextBox).Padding(FMargin(6, 6))]];
         PhysicsFields.Add(Input);
-        Body->AddSlot().Padding(0, 3)[Row];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Row];
     }
 
     /** Install three ordered numeric inputs for a Cartesian vector. */
     void VectorFields(const TCHAR* Name)
     {
-        Body->AddSlot().Padding(0, 5, 0, 3)[SNew(STextBlock).Text(Label(Name))];
+        Body->AddSlot().AutoHeight().Padding(0, 5, 0, 3)[SNew(STextBlock).Text(Label(Name))];
         auto Row = SNew(SHorizontalBox);
         for (const TCHAR* Axis : {TEXT("X"), TEXT("Y"), TEXT("Z")})
         {
             TSharedPtr<SEditableTextBox> Input;
             Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 3, 0)
             [SNew(STextBlock).Text(Label(Axis))];
-            Row->AddSlot().FillWidth(1).Padding(0, 0, 6, 0)[SAssignNew(Input, SEditableTextBox)];
+            Row->AddSlot().FillWidth(1).Padding(0, 0, 6, 0)[SNew(SBox).MinDesiredHeight(34)
+                [SAssignNew(Input, SEditableTextBox).Padding(FMargin(5, 6))]];
             PhysicsFields.Add(Input);
         }
-        Body->AddSlot().Padding(0, 3)[Row];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Row];
     }
 
     /** Bind a checkbox to an immediate saved preference. */
-    void Option(const TCHAR* Text, bool FBoingDemoSettings::* Member)
+    void Option(const TCHAR* Text, bool FBoingDemoSettings::* Member, const TCHAR* Help)
     {
-        Body->AddSlot().Padding(0, 3)
+        Body->AddSlot().AutoHeight().Padding(0, 3)
         [
-            SNew(SCheckBox)
+            SNew(SCheckBox).ToolTipText(Label(Help))
             .IsChecked_Lambda([this, Member] {
                 return Owner->GetPreferences().*Member ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
             })
@@ -381,9 +730,9 @@ private:
     void Slider(const TCHAR* Name, float Min, float Max, double& Draft)
     {
         double* Value = &Draft;
-        Body->AddSlot().Padding(0, 4)[SNew(STextBlock).Text_Lambda([Name, Value] {
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text_Lambda([Name, Value] {
             return FText::FromString(FString::Printf(TEXT("%s %.2f"), Name, *Value)); })];
-        Body->AddSlot().Padding(0, 3)
+        Body->AddSlot().AutoHeight().Padding(0, 3)
         [
             SNew(SSlider).MinValue(Min).MaxValue(Max).StepSize(0.05f)
             .Value_Lambda([Value] { return static_cast<float>(*Value); })
@@ -392,16 +741,19 @@ private:
     }
 
     /** Commit an immediate preference and tell the user whether it was accepted. */
-    void Change(TFunctionRef<void(FBoingDemoSettings&)> Edit)
+    bool Change(TFunctionRef<void(FBoingDemoSettings&)> Edit)
     {
         FBoingDemoSettings Next = Owner->GetPreferences();
         Edit(Next);
-        Feedback = Label(Owner->ApplyPreferences(Next, false)
-            ? TEXT("Saved.") : TEXT("Invalid setting or settings file unavailable."));
+        Pending.Reset();
+        const bool bSaved = Owner->ApplyPreferences(Next, false);
+        Feedback = bSaved ? Label(TEXT("Working configuration saved."))
+            : FText::FromString(Next.IsValid() ? Owner->GetPresets().Message : TEXT("Invalid setting."));
+        return bSaved;
     }
 
-    /** Parse all eight draft numbers before applying a new run. */
-    void ApplyPhysics()
+    /** Parse all eight draft numbers into the caller's candidate settings. */
+    bool ReadPhysics(Boing::PhysicsOptions& Physics)
     {
         double V[8]{};
         for (int32 Index = 0; Index < PhysicsFields.Num(); ++Index)
@@ -409,12 +761,26 @@ private:
             if (!FDefaultValueHelper::ParseDouble(PhysicsFields[Index]->GetText().ToString(), V[Index]))
             {
                 Feedback = Label(TEXT("Enter finite numbers in all physics fields."));
-                return;
+                return false;
             }
         }
+        Physics = {V[0], V[1], {V[2], V[3], V[4]}, {V[5], V[6], V[7]}, RotationBox->IsChecked()};
+        return true;
+    }
+
+    /** Apply physics as a single saved change and reset the demonstration. */
+    void ApplyPhysics()
+    {
         auto Next = Owner->GetPreferences();
-        Next.Physics = {V[0], V[1], {V[2], V[3], V[4]}, {V[5], V[6], V[7]}, RotationBox->IsChecked()};
-        Feedback = Label(Owner->ApplyPreferences(Next, true) ? TEXT("Physics saved and simulation reset.")
+        if (!ReadPhysics(Next.Physics)) return;
+        Pending.Reset();
+        if (Owner->ApplyPreferences(Next, true))
+        {
+            for (int32 Index = 0; Index < PhysicsFields.Num(); ++Index)
+                FieldBaseline[Index] = PhysicsFields[Index]->GetText().ToString();
+            Feedback = Label(TEXT("Physics saved and simulation reset."));
+        }
+        else Feedback = FText::FromString(Next.IsValid() ? Owner->GetPresets().Message
             : TEXT("Use gravity 0–5000, restitution 0–1, speed ±5000 cm/s and spin ±20 rad/s per axis."));
     }
 
@@ -425,13 +791,16 @@ private:
         const auto P = S.Physics;
         const double Values[] = {P.Gravity, P.Restitution, P.InitialVelocity.X, P.InitialVelocity.Y,
             P.InitialVelocity.Z, P.AngularVelocity.X, P.AngularVelocity.Y, P.AngularVelocity.Z};
+        FieldBaseline.Reset();
         for (int32 Index = 0; Index < PhysicsFields.Num(); ++Index)
         {
-            PhysicsFields[Index]->SetText(FText::FromString(FString::SanitizeFloat(Values[Index])));
+            FieldBaseline.Add(FString::SanitizeFloat(Values[Index]));
+            PhysicsFields[Index]->SetText(FText::FromString(FieldBaseline.Last()));
         }
         for (int32 Index = 0; Index < KeyFields.Num(); ++Index)
         {
             KeyFields[Index]->SetText(FText::FromName(S.Keys[Index].GetFName()));
+            FieldBaseline.Add(KeyFields[Index]->GetText().ToString());
         }
         RotationBox->SetIsChecked(P.Rotation ? ECheckBoxState::Checked : ECheckBoxState::Unchecked);
         DraftScale = S.Scale;
@@ -442,9 +811,16 @@ private:
 
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;
-    TSharedPtr<SVerticalBox> Body;
+    TSharedPtr<SVerticalBox> Body, Sections;
     TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields;
     TSharedPtr<SCheckBox> RotationBox;
+    TArray<FString> FieldBaseline;
+    TArray<TSharedPtr<FString>> PresetCategories, PresetIds;
+    TSharedPtr<SComboBox<TSharedPtr<FString>>> PresetPicker;
+    TSharedPtr<SEditableTextBox> PresetName, PresetPath;
+    FString PresetCategory = TEXT("demonstration"), PresetId, Pending, ActivePresetId;
+    FBoingPresetValue LoadedWorking;
+    bool bReviewingClose = false;
     FText Feedback;
     double DraftScale = 1, DraftOpacity = 1, DraftMaster = 1, DraftBounce = 1;
     bool bOpen = false;
@@ -487,6 +863,15 @@ FBoingControls::FBoingControls(UBoingWorldSubsystem& Owner, APlayerController& P
 {
     auto* Viewport = Player.GetWorld()->GetGameViewport();
     Panel = SNew(SBoingPanel, &Owner, &Player);
+    // PIE belongs to the editor. Bind only the independent game's native close route.
+    if (!GIsEditor && !Viewport->OnWindowCloseRequested().IsBound())
+    {
+        CloseViewport = Viewport;
+        Viewport->OnWindowCloseRequested().BindLambda([WeakPanel = TWeakPtr<SBoingPanel>(Panel)] {
+            const auto Live = WeakPanel.Pin();
+            return !Live || Live->PermitExit();
+        });
+    }
     Root = SNew(SOverlay)
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14)
         [SNew(SDPIScaler).DPIScale_Lambda([Panel = Panel] { return Panel->ManualScale(); })[Panel.ToSharedRef()]]
@@ -508,6 +893,7 @@ FBoingControls::FBoingControls(UBoingWorldSubsystem& Owner, APlayerController& P
 
 FBoingControls::~FBoingControls()
 {
+    if (auto* Viewport = CloseViewport.Get()) Viewport->OnWindowCloseRequested().Unbind();
     if (FSlateApplication::IsInitialized() && Keyboard)
     {
         FSlateApplication::Get().UnregisterInputPreProcessor(Keyboard);

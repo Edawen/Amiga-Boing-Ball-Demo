@@ -1,0 +1,151 @@
+﻿// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
+// Copyright 2026 Edward Teach Computing. All rights reserved.
+// Native value types and transaction boundary for the Boing preset library.
+#pragma once
+
+#include "BoingDemoSettings.h"
+
+class FJsonObject;
+
+/** The editable demonstration values the existing runtime can apply in alpha.1. */
+struct FBoingPresetValue
+{
+    FBoingDemoSettings Settings;
+    bool bWide = false;
+};
+
+/** An independently identified component or complete demonstration. */
+struct FBoingPresetRecord
+{
+    FString Id;
+    FString Category;
+    FString Name;
+    FBoingPresetValue Value;
+    TMap<FString, FString> Links;
+};
+
+/** Bundle imports one closure. Merge and Restore consume a complete library. */
+enum class EBoingImportMode { Bundle, Merge, Restore };
+
+/** A choice belongs to one incoming ID. Cancel aborts the entire transaction. */
+enum class EBoingConflictChoice { KeepExisting, Replace, ImportAsNew, Cancel };
+
+/** Identity collision and the local demonstrations that can observe a replacement. */
+struct FBoingImportConflict
+{
+    FString IncomingId, ExistingId, IncomingName, ExistingName, Category;
+    TArray<FString> Dependents;
+    bool bCanUseExisting = false;
+};
+
+/** An inspected, immutable source document bound to the local library at preview time. */
+struct FBoingImportPreview
+{
+    EBoingImportMode Mode = EBoingImportMode::Bundle;
+    int32 IncomingCount = 0;
+    int32 ExistingCount = 0;
+    TArray<FBoingImportConflict> Conflicts;
+
+private:
+    friend class FBoingPresetLibrary;
+    EBoingImportMode InspectedMode = EBoingImportMode::Bundle;
+    FString Source, Local, Destination;
+};
+
+/** Per-world library. Public mutations commit a fully validated replacement or leave state intact. */
+class FBoingPresetLibrary
+{
+public:
+    /** Current applied values, separate from every saved preset. */
+    FBoingPresetValue Working;
+    /** User records only. Factory records are synthesized by Find. */
+    TArray<FBoingPresetRecord> Records;
+    /** Reason the last operation was rejected or recovery notice from Open. */
+    FString Message;
+
+    /** Reserve stable factory IDs outside the user GUID namespace. */
+    static FString FactoryId(const FString& Category);
+    /** Categories in the document schema, including reserved future values. */
+    static const TArray<FString>& Categories();
+    /** Categories the current demonstration can apply. */
+    static const TArray<FString>& RuntimeCategories();
+    /** Resolve a library path beside the existing settings. */
+    static FString UserPath();
+    /** Require confirmation when load would discard typed or applied changes. */
+    static bool NeedsConfirmation(bool bDraft, bool bChanged, bool bConfirmed);
+
+    /** Open the current library, recover its backup, or import legacy settings once. */
+    void Open(const FString& File, const FString& Legacy);
+    /** Persist a new working value without changing any named preset. */
+    bool SaveWorking(const FBoingPresetValue& Value);
+    /** Find a custom or protected factory record by stable ID. */
+    bool Find(const FString& Id, FBoingPresetRecord& Out) const;
+    /** Read the selected default with factory fallback. */
+    FString DefaultId(const FString& Category) const;
+    /** Assign a validated default of the same category. */
+    bool SetDefault(const FString& Category, const FString& Id);
+    /** Compose values into the current working state without committing them. */
+    bool Resolve(const FString& Id, FBoingPresetValue& Out) const;
+    /** Count linked demonstrations that will observe a component edit. */
+    int32 References(const FString& Id) const;
+    /** Build explicit starting selections using protected factories, independent of user defaults. */
+    static TMap<FString, FString> FactoryLinks();
+    /** Identify explicitly selected components whose effective values differ from working. */
+    TArray<FString> DifferentComponents(const TMap<FString, FString>& Links) const;
+    /** Save working values or compose a demonstration with explicitly selected component IDs. */
+    FString Create(const FString& Category, const FString& Name, const TMap<FString, FString>& Links = {});
+    /** Reassign a linked demonstration without editing its components or local settings. */
+    bool EditLinks(const FString& Id, const TMap<FString, FString>& Links);
+    /** Save only the settings owned locally by a linked demonstration. */
+    bool UpdateLinkedSettings(const FString& Id);
+    /** Freeze the effective values of the selected linked record and sever its links. */
+    bool MakeIndependent(const FString& Id);
+    /** Copy an existing record under a fresh ID and name. */
+    FString Duplicate(const FString& Id, const FString& Name);
+    /** Replace a custom record's value from the working configuration. */
+    bool Update(const FString& Id, bool bConfirmShared);
+    /** Change only a custom record's display name. */
+    bool Rename(const FString& Id, const FString& Name, bool bConfirmShared = false);
+    /** Remove an unreferenced custom record and fall back from a deleted default. */
+    bool Remove(const FString& Id);
+    /** Export a record plus its custom dependency closure to a new path. */
+    bool Export(const FString& Id, const FString& File);
+    /** Export custom records and defaults without including the local working state. */
+    bool ExportLibrary(const FString& File);
+    /** Export the local working state as one independent portable demonstration. */
+    bool ExportWorking(const FString& File);
+    /** Inspect the document and describe every conflict, without writing the library. */
+    bool PreviewImport(const FString& File, EBoingImportMode Mode, FBoingImportPreview& Out);
+    /** Apply all decisions as one validated transaction against the inspected revision. */
+    bool ApplyImport(const FBoingImportPreview& Preview, const TMap<FString, EBoingConflictChoice>& Choices);
+
+private:
+    /** Decode known library or bundle schema and validate the complete graph. */
+    bool Decode(const FString& Text, bool bBundle, bool bPortableLibrary = false);
+    /** Persist current candidate state against the observed previous primary. */
+    bool Commit(FBoingPresetLibrary&& Candidate);
+    /** Validate structure and references after a complete candidate is assembled. */
+    bool Validate() const;
+    /** Capture feedback and let callers propagate a failed transaction. */
+    bool Fail(const TCHAR* Reason);
+    /** Add a custom record only if the entire proposed library remains valid. */
+    FString Add(FBoingPresetRecord Record, const FString& Name);
+    /** Encode the complete document or one export closure. */
+    FString Encode(const FString& Selected = FString(), bool bPortableLibrary = false) const;
+    /** Publish an export to an unused path with the existing atomic file policy. */
+    bool PublishExport(const FString& File, const FString& Document);
+    /** Compose complete linked values using the category's existing projection function. */
+    bool Compose(const TMap<FString, FString>& Links, FBoingPresetValue& Value) const;
+    /** Compute the preview and candidate destination identity from the same rules used on commit. */
+    FBoingImportConflict ConflictFor(const FBoingPresetRecord& Incoming) const;
+    /** Select just one category's fields without replacing unrelated settings. */
+    static void ApplyComponent(const FBoingPresetRecord& Record, FBoingPresetValue& Value);
+
+    TMap<FString, FString> Defaults;
+    FString Path;
+    FString Observed;
+    bool bPresent = false;
+    bool bReadable = false;
+    bool bProtected = false;
+};

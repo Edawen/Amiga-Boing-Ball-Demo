@@ -88,6 +88,9 @@ def project_version(root=ROOT):
 def fingerprint_files(root=ROOT):
     """Return the path-to-digest inventory shared by qualification and source staging."""
     paths = [root / "Demo_Amiga_Boing.uproject", root / "etc-identity.json"]
+    preset_schema = root / "docs/preset-library.schema.json"
+    if preset_schema.is_file():
+        paths.append(preset_schema)
     for folder in ("Source", "Config", "Content/Boing", "Content/__ExternalActors__/Boing",
                    "Content/__ExternalObjects__/Boing", "Audio/Source", "tools"):
         paths.extend(path for path in (root / folder).rglob("*")

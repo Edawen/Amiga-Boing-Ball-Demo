@@ -2,6 +2,34 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v1.1.0-alpha.1 independent review corrections
+
+The corrected Integration profile passed Unreal compilation, strict qualification, all five automation groups and live PIE. PresetReview exercised full-library and working exports, protected IDs, non-default links, dependent naming, Keep Existing, Replace, Import as New, cancellation, default remapping, stale previews and restore. Independent snapshots retained their previous gravity after an edit to the shared component.
+
+In the native game, Export Library produced four named records and the selected physics default. Export Working Configuration produced one independent demonstration. Merge preview named the dependent Linked Review demonstration. The selected decisions added one copied record and retained four records on full restore. The linked editor changed Stage Physics to Alternate Physics and the loaded demonstration used 700 cm/s², while User Default Physics remained assigned.
+
+Native Windows Close and Alt+F4 opened the same confirmation; Cancel left the pending field and current simulation active. Applying at the demonstration load prompt saved the 707 cm/s² working value and kept that configuration open. Discard Changes on a component load produced 360 cm/s². Cancel preserved the current values at the factory confirmation, and Discard Changes restored the 980 cm/s² factory state. Exit cancelled once, then discarded an unapplied edit and closed with 980 cm/s² still saved. Native Windows Close at 4K applied 900 cm/s² and exited with code zero.
+
+The new captures retain the 34-unit control layout at native 1080p and 4K and at manual scales 0.75, 1 and 1.5. Independent Floor Reflection toggling affected 1,676 floor pixels by over eight RGB codes, compared with five pixels in an enabled repeat.
+
+The first Release attempt exposed a stale preservation allowlist for the control header that now holds the native close delegate. The failed report and interrupted soak are retained. The revised check allowed that header and verified 14 prior archives, three v1.0.0 receipt and summary files, protected runtime inputs and all 440 MCP fixtures. The replacement Release run matched 72,000 states and 897 ordered contacts under GCC and MSVC.
+
+The corrected Release visual comparisons measured 0.312 and 0.274 mean RGB codes at 1080p and 4K, respectively. Both whole-frame P99 values were two codes. The performance check passed with fixed-1080p warning values of 9.319 ms P95 and 9.867 ms P99. Fixed 4K measured 10.692 ms median and 11.585 ms P99. Windows loopback matched 16 analytical contacts at a median submission-to-recording offset of 54.70 ms.
+
+The fresh `v110-alpha1-corrected-release` profile passed 13 of 13 checks. Its soak covered 1,833.654 wall seconds and 1,803.892 simulated seconds. The six boundary counts were 370, 370, 203, 204, 776 and 777 in negative X, positive X, negative Y, positive Y, floor and ceiling order. The run recorded zero out-of-bounds samples, zero dropped simulation time and no audio buffer warnings. The 31 process samples measured a settled working set of 3.41–3.46 GiB, private commit of 5.64–5.68 GiB and dedicated WDDM allocations of 2.315–2.317 GiB.
+
+## v1.1.0-alpha.1 first candidate
+
+Offline qualification passed the 35 Python regressions, the GCC solver, playback and collision-audio suites, and exact comparison of 72,000 states and 897 collisions. The preservation gate checked all 13 prior archive files, three v1.0.0 receipt and summary files, the accepted runtime inputs outside the alpha.1 edit scope and all 440 MCP fixtures. Unreal 5.8.4 compiled the Development Editor target. Integration passed strict qualification, four native automation groups and live PIE covering camera fit, playback, pause, audio preview and settings migration.
+
+On native 1080p and 4K Windows game clients, the 34-unit action and entry layout retained complete descenders at manual scales 0.75, 1 and 1.5. The first draft layout still clipped short buttons because several rows split available space. Switching those rows to content-driven height corrected the observed clipping. The native walkthrough applied opacity 0.825, remapped reset to F5, and returned the ball from 132.80 pixels away to within 0.011 pixels of its reference centroid. Creating a demonstration, setting it as default and confirming a later load worked through the live F1 panel. The first Load action retained the modified working quality and displayed the warning.
+
+The rendering walkthrough observed independent shadow and reflection toggles and cycled Low, Medium, High and Ultra. At a paused near-floor pose, switching off Floor Reflection changed 1,643 measured floor pixels by more than eight RGB codes in at least one channel. Comparing the enabled frame with a re-enabled repeat gave five such pixels. The floor tooltip explains the reflected sphere image and its distinction from the cast shadow. The authored shadow, reflection and Lumen behavior remains the same as v1.0.0.
+
+Release fixed-pose captures had full-scene mean differences of 0.300 and 0.261 RGB codes at 1080p and 4K, with no region over two codes at P99. The performance gate passed and retained the fixed-1080p P99 warning at 9.457 ms. Fixed 4K measured 10.671 ms median and 11.599 ms P99. Windows loopback matched 16 analytical contacts, with a median submission-to-capture offset of 54.36 ms and a range of 50.03–61.03 ms. The measurement includes the Windows output and recording path.
+
+The fresh `v110-alpha1-release` report passed all 13 checks. The native suites and exact state and collision comparison passed with both GCC and MSVC. The standalone Unreal soak measured 1,833.378 wall seconds and 1,804.233 simulated seconds. All six boundaries registered impacts. It recorded zero out-of-bounds samples, zero dropped time and no audio-buffer warnings. The 31 resource samples included settled working sets of about 3.42–3.46 GiB and approximately 2.32 GiB of process-dedicated GPU memory.
+
 ## v1.0.0 production review
 
 The Win64 Shipping target compiled with UE 5.8.4 from clean portable source inputs. UAT completed the Win64 cook, stage, Pak and IoStore archive. The extracted Shipping game ran from a separate install directory at native 1920 × 1080 windowed and 3840 × 2160 fullscreen on Windows 11 Pro x64 build 26200, using an RTX 4090 and driver 610.88. The native game reported 192 Windows DPI. The reviewed viewport remained usable with the panel visible and hidden, and the walkthrough resized it to 1600 × 900. About showed version 1.0.0 and the Edward Teach Computing copyright.
@@ -17,6 +45,14 @@ At native 1080p and 4K, the fixed-pose captures differed from the accepted refer
 Fixed 4K frame time measured 10.647 ms median and 11.539 ms P99. Median GPU time was 9.754 ms. Fixed 1080p measured 8.334 ms median and 9.877 ms P99. The latter was 18.2% above the reference and 0.372 ms above the later v0.9.0 observation. The qualification warning persisted and the performance gate passed. The historical moving 1080p limitation remains documented.
 
 The fresh `v100-release` run passed all 13 checks. Its continuous Unreal game soak measured 1,838.210 wall seconds and 1,804.892 simulated seconds. Boundary totals were 370, 370, 203, 204, 777 and 777 in −X, +X, −Y, +Y, floor and ceiling order. It recorded zero out-of-bounds samples, zero dropped simulation time and no audio-buffer warnings. The 31 resource samples included settled working set of 3.41–3.43 GiB and process-specific WDDM dedicated allocations of 2.32 GiB. The Release run did not adopt a historical soak.
+
+The verified Windows bootstrapper launched the exact extracted Shipping executable. On the completed desktop probe the checkerboard centroid moved 0.02 px while paused and 235.38 px after resume. Test Sound loopback peaks were 3,109 PCM counts at the default volume, one count while muted and 1,102 at a master-volume setting of 0.283. The game closed with exit code zero.
+
+The Windows Sandbox guest identified Windows 11 Enterprise x64 build 26100, found no development tools, and reported a virtual RTX 4090 adapter (10.0.26100.1150) and a 3840 × 2160 Remote Display Adapter (10.0.26100.9711). CIM listed no audio endpoint. Two attempts returned `0x80370106`. In recovered sessions the signed Microsoft Visual C++ x64 14.52.37029 installer stalled, including from guest-local storage while applying `vcRuntimeMinimum_x64.msi`. The prerequisite failure prevented a clean standard-user Shipping launch, DirectX capability measurement and guest audio and DPI verification.
+
+The exact source ZIP passed a separate Linux extraction, which reproduced the distribution fingerprint and reconstructed the development fingerprint. A fresh Windows extraction compiled the Development Editor target and passed both Quick checks. Unreal opened `L_Boing` by default. The owned PIE session displayed the F1 control panel, showed a 400.29 px checkerboard displacement in successive running captures, and recorded 48 kHz stereo loopback with a peak of 3,259 PCM counts. PIE stopped and the editor exited with code zero. In the Release audio evidence, matched +X wall events had left/right peak ratios of 1.34–1.53, while −X wall events measured 0.69–0.72.
+
+In a separate Shipping run, switching the Windows default output from the Klipsch speakers to the NVIDIA monitor endpoint and back produced loopback peaks of 3,258, 3,232 and 4,172 PCM counts. The same game process stayed active, closed with exit code zero and left the original default output selected. This exercise covers that device pair on the workstation.
 
 ## v0.9.0 release preparation
 

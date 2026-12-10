@@ -20,11 +20,13 @@ import time
 from tools import boing_qualification_checks as refs
 from tools import boing_qualification_soak as soak_checks
 from tools.measure_boing_performance import summarize
-from tools.qualify_boing import Blocked, ROOT, digest, json_write
+from tools.qualify_boing import Blocked, ROOT, digest, json_write, project_version
 
 
 PROJECT = "/Game/Boing/Maps/L_Boing"
 PREFERENCES = ROOT / "Saved/Config/BoingDemo.json"
+LIBRARY = PREFERENCES.with_name("BoingPresets.json")
+LIBRARY_BACKUP = LIBRARY.with_suffix(".json.bak")
 LOG = ROOT / "Saved/Logs/Demo_Amiga_Boing.log"
 APP = "EditorToolset.EditorAppToolset"
 AUTOMATION_NAMES = ("AudioSettings", "Preferences", "PresentationPolicy")
@@ -231,7 +233,7 @@ def verify_editor_owner(run, label):
 
 
 @contextmanager
-def owned_pie(run, label, preferences=None):
+def owned_pie(run, label, preferences=None, *, preset_library=None):
     """Start and stop only the PIE session owned by this qualification probe."""
     lock = ROOT / "Saved/Qualification/editor.lock"
     lock.parent.mkdir(parents=True, exist_ok=True)
@@ -241,8 +243,7 @@ def owned_pie(run, label, preferences=None):
         raise Blocked(f"Another qualification owns the editor: {lock}") from error
     client = None
     started = False
-    backup = None
-    altered = False
+    backups = {}
     try:
         with os.fdopen(descriptor, "w") as stream:
             stream.write(f"{os.getpid()} {run.path}\n")
@@ -254,12 +255,17 @@ def owned_pie(run, label, preferences=None):
         if client.app("IsPIERunning"):
             raise Blocked("The native editor already has an active PIE session")
         if preferences is not None:
-            backup = PREFERENCES.read_bytes() if PREFERENCES.exists() else None
-            saved = run.path / (label + "-preferences-before.json")
-            saved.write_bytes(backup if backup is not None else b"null\n")
+            for path, suffix in ((PREFERENCES, ""), (LIBRARY, "-library"), (LIBRARY_BACKUP, "-library-backup")):
+                backup = path.read_bytes() if path.exists() else None
+                backups[path] = backup
+                saved = run.path / (label + suffix + "-preferences-before.json")
+                saved.write_bytes(backup if backup is not None else b"null\n")
             PREFERENCES.parent.mkdir(parents=True, exist_ok=True)
             json_write(PREFERENCES, preferences)
-            altered = True
+            LIBRARY.unlink(missing_ok=True)
+            LIBRARY_BACKUP.unlink(missing_ok=True)
+            if preset_library is not None:
+                json_write(LIBRARY, preset_library)
         started = True
         client.app("StartPIE", options={"bSimulate": False, "playMode": "PlayMode_InEditorFloating",
                                        "warmupSeconds": 0.5})
@@ -272,11 +278,11 @@ def owned_pie(run, label, preferences=None):
         finally:
             if client:
                 client.close()
-            if altered:
+            for path, backup in backups.items():
                 if backup is None:
-                    PREFERENCES.unlink(missing_ok=True)
+                    path.unlink(missing_ok=True)
                 else:
-                    PREFERENCES.write_bytes(backup)
+                    path.write_bytes(backup)
             lock.unlink()
 
 
@@ -297,6 +303,9 @@ def automation(run):
     remote_python(run, "automation-request",
         "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
         "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing.Controls')")
+    expected = set(AUTOMATION_NAMES)
+    if project_version() == "1.1.0-alpha.1":
+        expected.update(("PresetLibrary", "PresetReview"))
 
     def results():
         """Read only new native automation results from this requested run."""
@@ -305,11 +314,11 @@ def automation(run):
             text = stream.read().decode("utf-8", errors="replace")
         matches = dict((name, outcome) for outcome, name in re.findall(
             r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.Controls\.(\w+)\}", text))
-        return matches if set(AUTOMATION_NAMES) <= matches.keys() else None
+        return matches if expected <= matches.keys() else None
 
     observed = wait_for(results, run.timeout, "Unreal automation did not produce all expected results")
     json_write(run.path / "automation.json", observed)
-    if any(observed[name] != "Success" for name in AUTOMATION_NAMES):
+    if any(observed[name] != "Success" for name in expected):
         raise ValueError(f"Unreal automation did not pass: {observed}")
     return observed
 
@@ -342,10 +351,13 @@ def runtime(run):
     with owned_pie(run, "runtime-controls", legacy):
         editor_script(run, "runtime-controls-script", "boing_qualification_runtime.py", output)
         report = _async_result(output, "result.json", 45)
-        modified = json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
+        library = json.loads(LIBRARY.read_text(encoding="utf-8-sig")) if LIBRARY.exists() else None
+        modified = library["working"]["settings"] if library else json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
         if modified["version"] != 2 or not modified["audio"]["muted"]:
             raise ValueError("Legacy settings did not migrate or persist the mute action")
-    with owned_pie(run, "runtime-restart", modified):
+        if project_version() == "1.1.0-alpha.1" and not library:
+            raise ValueError("Preset library migration was not observed")
+    with owned_pie(run, "runtime-restart", legacy if library else modified, preset_library=library):
         result = remote_python(run, "runtime-restart-policy",
             "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world(); "
             "o,=[x for x in unreal.ObjectIterator(unreal.BoingWorldSubsystem) if x.get_outer()==w]; "
