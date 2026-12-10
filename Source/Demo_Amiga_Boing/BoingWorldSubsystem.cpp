@@ -8,6 +8,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "CineCameraComponent.h"
 #include "Camera/CameraTypes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -191,6 +192,7 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     Preferences = Presets.Working.Settings;
     auto Initial = Presets.Working;
     CustomScene.Bind(InWorld);
+    BindCamera();
     if (!Presets.PrepareWorking(Initial) || !CanFrame(Initial) || !StageScene(Initial))
     {
         UE_LOG(LogBoingSimulation, Warning, TEXT("Saved scene could not start; using Modern Original for this session."));
@@ -221,7 +223,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     PresentedSamples = 0;
     OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
-    bWideView = Presets.Working.bWide;
+    LiveCamera = Presets.Working.EffectiveCamera();
+    bWideView = LiveCamera.Mode == EBoingCameraMode::Wide;
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
     CustomScene.Commit();
@@ -297,6 +300,17 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         }
     }
     const bool bMulti = !MultiBalls.IsEmpty();
+    if (bAdvancedCamera)
+    {
+        const double Aspect = CameraAspect();
+        const auto Follow = FollowPosition();
+        if (Aspect != LastCameraAspect || Follow != LastFollowPosition)
+        {
+            const uint64 Started = FPlatformTime::Cycles64();
+            bCameraViewValid = PresentCamera(LiveCamera, Aspect, Follow);
+            LastCameraUpdateMicroseconds = FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - Started) * 1000;
+        }
+    }
     const double Previous = GetSimulationSeconds();
     bool bAdvanced;
     {
@@ -399,15 +413,127 @@ void UBoingWorldSubsystem::PresentStructure(const FBoingBallDefinition& Definiti
     if (FloorReflection) FloorReflection->SetScalarParameterValue(TEXT("Radius"), Definition.Diameter / 2);
 }
 
+void UBoingWorldSubsystem::BindCamera()
+{
+    for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
+    {
+        if (It->GetLevel() != GetWorld()->PersistentLevel || !It->GetCameraComponent()) continue;
+        if (DemonstrationCamera.IsValid())
+        {
+            DemonstrationCamera.Reset();
+            return;
+        }
+        DemonstrationCamera = *It;
+    }
+    if (auto* Camera = DemonstrationCamera.Get())
+    {
+        AuthoredCameraLocation = Camera->GetActorLocation();
+        UCameraComponent* Lens = Camera->GetCameraComponent();
+        Lens->GetCameraView(0, AuthoredCameraView);
+        if (const auto* Cinema = Cast<UCineCameraComponent>(Lens))
+        {
+            AuthoredCropAspect = Cinema->CropSettings.AspectRatio;
+            AuthoredFocalLength = Cinema->CurrentFocalLength;
+        }
+    }
+}
+
+double UBoingWorldSubsystem::CameraAspect() const
+{
+    if (const auto* Client = GetWorld()->GetGameViewport(); Client && Client->Viewport)
+    {
+        const FIntPoint Size = Client->Viewport->GetSizeXY();
+        if (Size.X > 0 && Size.Y > 0) return FMath::Clamp(static_cast<double>(Size.X) / Size.Y, 0.1, 10.0);
+    }
+    return AuthoredCameraView.AspectRatio;
+}
+
+TOptional<FVector> UBoingWorldSubsystem::FollowPosition() const
+{
+    if (LiveCamera.Mode != EBoingCameraMode::FollowBall || LiveCamera.FollowId == 0) return {};
+    if (MultiBalls.IsEmpty())
+    {
+        if (LiveCamera.FollowId != 1) return {};
+        const auto& P = Simulation.GetState().Position;
+        return FVector(P.X, P.Y, P.Z);
+    }
+    for (const auto& State : Multi.GetState().Balls)
+        if (State.Id == LiveCamera.FollowId) return FVector(State.Position.X, State.Position.Y, State.Position.Z);
+    return {};
+}
+
+bool UBoingWorldSubsystem::PresentCamera(const FBoingCameraProfile& Profile, double Aspect, TOptional<FVector> Follow)
+{
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingCameraPresentation);
+    auto* Camera = DemonstrationCamera.Get();
+    if (!Camera) return false;
+    const auto View = Boing::Cameras::Plan(Profile, AuthoredCameraView, RoomSize, MinimumCameraRadius,
+        MaximumCameraRadius, Aspect, Follow);
+    if (!View) return false;
+    auto* Lens = Camera->GetCameraComponent();
+    Lens->SetProjectionMode(View->ProjectionMode);
+    // Cine Camera recomputes the camera aspect from its crop before constructing each view.
+    // Install the crop before setting FOV, since focal length depends on the cropped sensor width.
+    if (auto* Cinema = Cast<UCineCameraComponent>(Lens))
+    {
+        if (Cinema->CropSettings.AspectRatio != View->AspectRatio)
+        {
+            FPlateCropSettings Crop;
+            Crop.AspectRatio = View->AspectRatio;
+            Cinema->SetCropSettings(Crop);
+        }
+    }
+    else
+    {
+        Lens->SetAspectRatio(View->AspectRatio);
+    }
+    Lens->SetFieldOfView(View->FOV);
+    Lens->SetConstraintAspectRatio(View->bConstrainAspectRatio);
+    Lens->SetOrthoWidth(View->OrthoWidth);
+    Lens->SetAutoCalculateOrthoPlanes(View->bAutoCalculateOrthoPlanes);
+    Lens->bUpdateOrthoPlanes = View->bUpdateOrthoPlanes;
+    Lens->SetOrthoNearClipPlane(View->OrthoNearClipPlane);
+    Lens->SetOrthoFarClipPlane(View->OrthoFarClipPlane);
+    Camera->SetActorLocationAndRotation(View->Location, View->Rotation);
+    const auto Hidden = Boing::Cameras::OccludedSurfaces(View->Location, RoomSize);
+    bool bChanged = false;
+    for (int32 Index = 0; Index < 5; ++Index) bChanged |= Hidden[Index] != Cutaway[Index];
+    if (bChanged)
+    {
+        Cutaway = Hidden;
+        CustomScene.SetCameraCutaway(Cutaway);
+    }
+    LastCameraAspect = Aspect;
+    LastFollowPosition = Follow;
+    return true;
+}
+
+bool UBoingWorldSubsystem::MoveCamera(EBoingCameraGesture Gesture, double X, double Y)
+{
+    if (!bAdvancedCamera) return false;
+    auto Candidate = LiveCamera;
+    if (!Boing::Cameras::ApplyDrag(Candidate, X, Y, Gesture)
+        || !PresentCamera(Candidate, CameraAspect(), FollowPosition())) return false;
+    LiveCamera = Candidate;
+    return true;
+}
+
+FTransform UBoingWorldSubsystem::GetDemonstrationView() const
+{
+    const auto* Camera = DemonstrationCamera.Get();
+    return Camera ? Camera->GetActorTransform() : FTransform::Identity;
+}
+
 void UBoingWorldSubsystem::FitCamera()
 {
-    if (bCameraBound && DemonstrationCamera.IsValid())
-        DemonstrationCamera->SetActorLocation(AuthoredCameraLocation);
+    auto* Camera = DemonstrationCamera.Get();
+    if (!Camera) return;
+    double Smallest = Presets.Working.Ball.Diameter / 2;
     double Radius = Presets.Working.Ball.Diameter / 2;
     Boing::CenterBounds Bounds = Simulation.GetBounds();
     if (!MultiBalls.IsEmpty())
     {
-        double Smallest = MultiBalls[0].Radius;
+        Smallest = MultiBalls[0].Radius;
         Radius = Smallest;
         for (const auto& Item : MultiBalls)
         {
@@ -418,6 +544,41 @@ void UBoingWorldSubsystem::FitCamera()
         Bounds = {{-RoomSize.X / 2 + Smallest, -RoomSize.Y / 2 + Smallest, Smallest},
             {RoomSize.X / 2 - Smallest, RoomSize.Y / 2 - Smallest, RoomSize.Z - Smallest}};
     }
+    MinimumCameraRadius = Smallest;
+    MaximumCameraRadius = Radius;
+    bAdvancedCamera = !Boing::Cameras::UsesAuthoredView(LiveCamera);
+    if (bAdvancedCamera)
+    {
+        bCameraViewValid = PresentCamera(LiveCamera, CameraAspect(), FollowPosition());
+        return;
+    }
+    // Reinstall the exact authored lens and pose before using the historical movement fit.
+    auto* Lens = Camera->GetCameraComponent();
+    Lens->SetProjectionMode(AuthoredCameraView.ProjectionMode);
+    if (auto* Cinema = Cast<UCineCameraComponent>(Lens))
+    {
+        if (Cinema->CropSettings.AspectRatio != AuthoredCropAspect)
+        {
+            FPlateCropSettings Crop;
+            Crop.AspectRatio = AuthoredCropAspect;
+            Cinema->SetCropSettings(Crop);
+        }
+        Cinema->SetCurrentFocalLength(AuthoredFocalLength);
+    }
+    else
+    {
+        Lens->SetFieldOfView(AuthoredCameraView.FOV);
+        Lens->SetAspectRatio(AuthoredCameraView.AspectRatio);
+    }
+    Lens->SetConstraintAspectRatio(AuthoredCameraView.bConstrainAspectRatio);
+    Lens->SetOrthoWidth(AuthoredCameraView.OrthoWidth);
+    Lens->SetAutoCalculateOrthoPlanes(AuthoredCameraView.bAutoCalculateOrthoPlanes);
+    Lens->bUpdateOrthoPlanes = AuthoredCameraView.bUpdateOrthoPlanes;
+    Lens->SetOrthoNearClipPlane(AuthoredCameraView.OrthoNearClipPlane);
+    Lens->SetOrthoFarClipPlane(AuthoredCameraView.OrthoFarClipPlane);
+    Camera->SetActorLocationAndRotation(AuthoredCameraLocation, AuthoredCameraView.Rotation);
+    for (int32 Index = 0; Index < 5; ++Index) Cutaway[Index] = false;
+    CustomScene.SetCameraCutaway(Cutaway);
     DemonstrationCamera = FrameMovement(*GetWorld(), Bounds, Radius, RoomSize, AuthoredCameraLocation);
     if (DemonstrationCamera.IsValid())
     {
@@ -432,7 +593,12 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
     auto Next = Presets.Working;
     Next.Settings = Value;
     if (!bReset) Next.Settings.Physics = Preferences.Physics;
-    Next.bWide = Wide.Get(bWideView);
+    if (Wide.IsSet())
+    {
+        Next.Camera = {};
+        Next.Camera.Mode = *Wide ? EBoingCameraMode::Wide : EBoingCameraMode::Original;
+        Next.bWide = *Wide;
+    }
     return ApplyConfiguration(Next, bReset);
 }
 
@@ -450,17 +616,8 @@ bool UBoingWorldSubsystem::ApplyBallSetPreset(const FString& PresetId)
 
 bool UBoingWorldSubsystem::CanFrame(const FBoingPresetValue& Value) const
 {
-    const ACameraActor* Camera = nullptr;
-    for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
-        if (It->GetLevel() == GetWorld()->PersistentLevel)
-        {
-            if (Camera) return false;
-            Camera = *It;
-        }
-    if (!Camera || !Camera->GetCameraComponent()) return false;
-    FMinimalViewInfo View;
-    Camera->GetCameraComponent()->GetCameraView(0, View);
-    if (bCameraBound) View.Location += AuthoredCameraLocation - Camera->GetActorLocation();
+    if (!DemonstrationCamera.IsValid()) return false;
+    const FMinimalViewInfo& View = AuthoredCameraView;
 
     double Smallest = Value.Ball.Diameter / 2;
     double Largest = Smallest;
@@ -474,6 +631,9 @@ bool UBoingWorldSubsystem::CanFrame(const FBoingPresetValue& Value) const
         }
     }
     const auto& Size = Value.Room.Size;
+    const auto Profile = Value.EffectiveCamera();
+    if (!Boing::Cameras::UsesAuthoredView(Profile))
+        return Boing::Cameras::Plan(Profile, View, Size, Smallest, Largest, CameraAspect()).IsSet();
     const FVector Minimum{-Size.X / 2 + Smallest, -Size.Y / 2 + Smallest, Smallest};
     const FVector Maximum{Size.X / 2 - Smallest, Size.Y / 2 - Smallest, Size.Z - Smallest};
     const auto Retreat = Boing::RequiredCameraRetreat(View, Minimum, Maximum, Largest);
@@ -500,7 +660,15 @@ void UBoingWorldSubsystem::ReportRoomState() const
 bool UBoingWorldSubsystem::ApplyScenePreset(const FString& PresetId)
 {
     FBoingPresetValue Value;
-    return Presets.Resolve(PresetId, Value) && ApplyConfiguration(Value, false);
+    FBoingPresetRecord Record;
+    if (!Presets.Find(PresetId, Record) || !Presets.Resolve(PresetId, Value)) return false;
+    return ApplyConfiguration(Value, Record.Category == TEXT("demonstration"), Record.Category == TEXT("camera")
+        || Record.Category == TEXT("demonstration"));
+}
+
+bool UBoingWorldSubsystem::ExportWorkingDemonstration(const FString& Path)
+{
+    return Ball.IsValid() && Presets.ExportWorking(Path);
 }
 
 bool UBoingWorldSubsystem::PreviewScene(FBoingPresetValue Value)
@@ -519,7 +687,7 @@ void UBoingWorldSubsystem::DiscardScenePreview()
     else ApplyMultiRendering();
 }
 
-bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset)
+bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset, bool bReapplyCamera)
 {
     auto NextValue = Value;
     const auto& Next = NextValue.Settings;
@@ -532,6 +700,8 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         Presets.Message = TEXT("Configuration rejected. Check values, referenced presets and nonoverlapping placement in the room.");
         return false;
     }
+    const auto Camera = NextValue.EffectiveCamera();
+    const bool bCameraChanged = bReapplyCamera || Camera != Presets.Working.EffectiveCamera();
     const bool bRoomResize = NextValue.Room.Size != RoomSize;
     const bool bSceneChange = bRoomResize || NextValue.Surfaces != Presets.Working.Surfaces
         || NextValue.Lighting != Presets.Working.Lighting;
@@ -592,8 +762,11 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         Simulation.SetPaused(bPaused);
         if (bReset) PresentStructure(NextValue.Ball);
     }
-    bWideView = NextValue.bWide;
-    if (!bResize) SetWideView(bWideView);
+    if (bCameraChanged)
+    {
+        LiveCamera = Camera;
+        bWideView = Camera.Mode == EBoingCameraMode::Wide;
+    }
     if (Preferences.bDiagnostics != Next.bDiagnostics)
     {
         DiagnosticsStart = 0;
@@ -618,7 +791,7 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
             MaxPresentationError = 0;
             Audio->Reset();
             ApplyMultiPose();
-            ReportMultiSample(TEXT("reset"));
+
         }
     }
     else
@@ -626,7 +799,8 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         PreviewAppearance(NextValue.Material);
         if (bReset && !ResetPlayback()) return false;
     }
-    if (bResize) FitCamera();
+    if (bResize || bCameraChanged) FitCamera();
+    if (bWillBeMulti && bReset) ReportMultiSample(TEXT("reset"));
     return true;
 }
 
@@ -725,6 +899,14 @@ bool UBoingWorldSubsystem::SetWideView(bool bEnabled)
 {
     if (auto* Camera = DemonstrationCamera.Get())
     {
+        if (bAdvancedCamera)
+        {
+            LiveCamera = {};
+            LiveCamera.Mode = bEnabled ? EBoingCameraMode::Wide : EBoingCameraMode::Original;
+            bWideView = bEnabled;
+            FitCamera();
+            return true;
+        }
         // A retreat along the same optical axis increases clearance to every frustum plane.
         Camera->SetActorLocation(FittedLocation - Camera->GetActorForwardVector() * (bEnabled ? 475 : 0));
         bWideView = bEnabled;
@@ -927,6 +1109,11 @@ void UBoingWorldSubsystem::ApplyMultiPose()
 
 void UBoingWorldSubsystem::ReportMultiSample(const TCHAR* Phase) const
 {
+    if (bAdvancedCamera)
+        UE_LOG(LogBoingSimulation, Display, TEXT("camera_mode=%d valid=%d update_us=%.3f"),
+            static_cast<int32>(LiveCamera.Mode), bCameraViewValid && !GetDemonstrationView().ContainsNaN(),
+            LastCameraUpdateMicroseconds);
+
     std::array<uint64, 6> Bounds{};
     uint64 TotalPairs = 0;
     for (const auto& State : Multi.GetState().Balls)

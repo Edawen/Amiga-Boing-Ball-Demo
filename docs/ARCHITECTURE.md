@@ -16,6 +16,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 | `ABoingGameMode` | Pawn-free startup for the Boing demonstration |
 | `UBoingWorldSubsystem` | Gameplay world lifecycle, pose presentation, camera fit, and runtime evidence |
 | `Boing::Playback` | Pause, rate, reset and fixed-step scheduling around the qualified solver |
+| Camera profile and scene presentation | [Advanced projection, stable-ID following and room cutaways](CAMERA_ARCHITECTURE.md) |
 | `FBoingDemoSettings` | Validated versioned user preferences and key mapping |
 | `FBoingPresetLibrary` | Named component records, working configuration, linked demonstration resolution, migration and atomic library persistence |
 | `FBoingRendering` | World-local light, floor reflection and Lumen profile changes |

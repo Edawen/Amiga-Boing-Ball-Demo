@@ -161,7 +161,7 @@ def finish(success):
 
 def tick(_dt):
     """Wait for exact resolution, collect one independent CSV, and move to the next trial."""
-    global due, trial, phase, attempts, started, before, evidence, started_frame
+    global due, trial, phase, attempts, started, before, evidence, started_frame, capture_end_frame
     try:
         now = time.monotonic()
         if now < due:
@@ -187,6 +187,10 @@ def tick(_dt):
                 assert isinstance(value, (float, int))
                 if value != system.get_console_variable_float_value(name):
                     cmd(f"{name} {value}")
+            if trial.get("scene"):
+                assert bridge.apply_scene_preset(trial["scene"]), trial["scene"]
+            if trial.get("camera"):
+                assert bridge.apply_scene_preset(trial["camera"]), trial["camera"]
             reset_pause(True)
             if trial.get("preset"):
                 apply_preset(trial["preset"])
@@ -215,9 +219,13 @@ def tick(_dt):
             if trial.get("moving") and bridge.get_simulation_seconds() < 0.5:
                 return
             evidence = {**trial, "state": read_values(), "start_sim_s": bridge.get_simulation_seconds()}
+            if trial.get("expected_balls"):
+                evidence["active_balls"] = bridge.get_active_ball_count()
+                assert evidence["active_balls"] == trial["expected_balls"], trial["name"]
+                assert not unreal.GameplayStatics.get_all_actors_of_class(world, unreal.Pawn), "Unexpected pawn"
             assert evidence["state"]["console"]["t.MaxFPS"] == trial["cap"]
             assert evidence["state"]["panel"] == (trial.get("ui") in {"controls", "audio"}), "Panel state mismatch"
-            assert evidence["state"]["preferences"]["diagnostics"] == (trial.get("ui") == "diagnostics"), "Overlay state mismatch"
+            assert evidence["state"]["preferences"]["diagnostics"] == trial.get("factory_diagnostics", trial.get("ui") == "diagnostics"), "Overlay state mismatch"
             assert evidence["state"]["preferences"]["audio"]["muted"] == trial.get("mute", False), "Mute state mismatch"
             for name, value in trial.get("diagnostic_overrides", {}).items():
                 assert evidence["state"]["console"][name] == value, name
@@ -236,6 +244,9 @@ def tick(_dt):
             before = set(csvroot.glob("*.csv"))
             count = trial.get("frames", 300)
             started = now
+            # The profiler starts at a frame boundary. Keep filesystem discovery outside
+            # the sample even when this workstation retains many previous CSV captures.
+            capture_end_frame = system.get_frame_count() + count + 3
             cmd(f"csvprofile frames={count}")
             phase = 3
             return
@@ -245,6 +256,8 @@ def tick(_dt):
             return
         if now - started > 40:
             raise TimeoutError("CSV profile did not finish")
+        if system.get_frame_count() < capture_end_frame:
+            return
         paths = set(csvroot.glob("*.csv")) - before
         if not paths:
             return

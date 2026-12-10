@@ -68,3 +68,9 @@ The packager creates and cleans up a uniquely owned temporary directory under `r
 Use `--verify-only` for a dry run of the staging, ZIP, manifest and extraction checks. The existing candidate remains in place.
 
 Before promotion, the packager extracts the candidate into a fresh directory and checks required files, configuration, exclusions and local Markdown links. For independent review, repeat the extraction and compare all manifest member sizes and digests. Record archive path, member count, byte size and SHA-256. Record extracted-project opening or compilation only if performed.
+
+## v1.1.0-alpha.5 source candidate
+
+Use the Release profile report for the exact revision. Supply the two matching Modern Original screenshots through the usual visual review and the advanced camera review with the alpha5-evidence option. The latter includes the verified cooked Win64 evidence, native 1080p and 4K camera interface evidence, video, composition and reimport captures, and the preserved initial comparison. The verified run supplies both live stability sessions, native factory pairs and the portable Christmas example.
+
+For alpha.5, the existing fixed-1080p gate applies without changes. Promotion remains blocked while that check fails. Once the required Release and review inputs pass, run the packager with verify-only before promoting the same revision. See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).

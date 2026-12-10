@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0-alpha.5
+
+- Correct Classic 4:3 by applying the aspect at the Cine Camera crop and restoring the authored crop and focal length for Original and Wide.
+- Defer qualification CSV discovery until the measured frame window ends, preserving the original capture size and performance gate.
+- Restore the release verifier's exact copyright comparison to the accepted organizational identity.
+- Add reusable perspective and orthographic camera profiles, orbit, pan, dolly, fit, follow and inspection.
+- Add five protected factory demonstrations alongside the accepted Modern Original.
+- Add scoped visual cutaways and schema version 5 with backward-compatible Original and Wide migration.
+
 ## v1.1.0-alpha.4
 
 - Added reusable rectangular rooms, independent world-scaled surface materials and named light arrangements.

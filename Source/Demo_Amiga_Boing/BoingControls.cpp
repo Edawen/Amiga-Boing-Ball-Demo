@@ -3,6 +3,8 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Native local-player Slate controls and keyboard routing for Boing demonstrations.
 #include "BoingControls.h"
+#include "BoingCameraEditor.h"
+#include "Widgets/SNullWidget.h"
 #include <array>
 #include "BoingPresetDialogs.h"
 #include "BoingSceneEditor.h"
@@ -168,14 +170,8 @@ public:
         BuildBallAppearance();
         BuildBallSet();
         Sections->AddSlot().AutoHeight()[SAssignNew(SceneEditor, SBoingSceneEditor).Owner(Owner)];
-        Section(TEXT("View and rendering"));
-        auto Cameras = SNew(SHorizontalBox);
-        Cameras->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
-        [Button(TEXT("Default camera"), [this] { ChooseView(false); }, TEXT("Use the authored, envelope-safe camera."))];
-        Cameras->AddSlot().AutoWidth()[Button(TEXT("Wide camera"), [this] { ChooseView(true); }, TEXT("Pull back along the same view axis."))];
-        Body->AddSlot().AutoHeight().Padding(0, 4)[Cameras];
-        Body->AddSlot().AutoHeight()[SNew(STextBlock).Text_Lambda([this] {
-            return Label(Owner->IsWideView() ? TEXT("Camera: Wide") : TEXT("Camera: Default")); })];
+        Sections->AddSlot().AutoHeight()[SAssignNew(CameraSlot, SBox)];
+        Section(TEXT("Rendering"));
         auto Presets = SNew(SHorizontalBox);
         for (int32 Index = 0; Index < 4; ++Index)
         {
@@ -190,7 +186,7 @@ public:
         Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows,
             TEXT("Toggle shadow casting for the room lights authored to cast shadows."));
         Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection,
-            TEXT("Toggle the analytical floor projection for the original checkerboard ball. Ball Sets and custom surfaces use the scene renderer."));
+            TEXT("Toggle the original analytical projection or the additional clear-coat contribution on custom floors. Ordinary PBR reflections may remain visible."));
         Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics,
             TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
 
@@ -300,6 +296,7 @@ public:
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& Item : AppearanceFields)
             if (Item.Widget->HasKeyboardFocus() || Item.Widget->HasFocusedDescendants()) return true;
+        if (CameraEditor && CameraEditor->IsEditing()) return true;
         for (const auto& FieldWidget : BallSetFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         if (BallSetName->HasKeyboardFocus() || BallSetName->HasFocusedDescendants()
@@ -313,6 +310,7 @@ public:
     void SetOpen(bool Visible)
     {
         bOpen = Visible;
+        MountCameraControls(Visible);
         SetVisibility(bOpen ? EVisibility::Visible : EVisibility::Collapsed);
         if (auto* PC = Player.Get())
         {
@@ -329,6 +327,34 @@ public:
                 PC->SetInputMode(FInputModeGameOnly());
             }
         }
+    }
+
+    /** Build on first use and detach the new widget tree while the panel is hidden.
+     *  Keep the shared widget alive so closing the panel preserves any staged camera edits.
+     */
+    void MountCameraControls(bool bVisible)
+    {
+        if (!bVisible)
+        {
+            CameraSlot->SetContent(SNullWidget::NullWidget);
+            return;
+        }
+        if (!CameraEditor)
+        {
+            SAssignNew(CameraEditor, SBoingCameraEditor).Owner(Owner)
+                .OnLoadPreset(FOnBoingCameraEditorLoadPreset::CreateLambda([this](const FString& Id) { LoadPreset(Id); }))
+                .OnManageDemonstrations(FSimpleDelegate::CreateLambda([this] {
+                    PresetCategory = TEXT("demonstration");
+                    RefreshPresets();
+                    Feedback = Label(TEXT("Create, compose, duplicate or export demonstrations in Presets."));
+                }))
+                .ActiveDemonstrationName_Lambda([this] {
+                    FBoingPresetRecord Record;
+                    return Owner->GetPresets().Find(ActiveDemoId, Record) ? FText::FromString(Record.Name)
+                        : Label(TEXT("Working configuration"));
+                });
+        }
+        CameraSlot->SetContent(CameraEditor.ToSharedRef());
     }
 
     /** Permit focus on the panel without putting focus into a text editor. */
@@ -428,17 +454,10 @@ private:
     }
 
     /** Preserve camera selection in the applied working configuration. */
-    void ChooseView(bool bWide)
-    {
-        if (!Owner->ApplyPreferences(Owner->GetPreferences(), false, bWide))
-            Feedback = FText::FromString(Owner->GetPresets().Message);
-    }
-
-    /** Determine whether loading a preset would replace an uncommitted edit. */
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
-        if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged() || SceneEditor->HasDraft()) return true;
+        if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged() || SceneEditor->HasDraft() || (CameraEditor && CameraEditor->HasDraft())) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
             || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
             return true;
@@ -462,7 +481,7 @@ private:
     bool WorkingChanged() const
     {
         const auto& Value = Owner->GetPresets().Working;
-        return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode()
+        return Value.EffectiveCamera() != LoadedWorking.EffectiveCamera() || Value.Settings.Encode() != LoadedWorking.Settings.Encode()
             || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material
             || Value.BallSet != LoadedWorking.BallSet || Value.Room != LoadedWorking.Room
             || Value.RoomMaterial != LoadedWorking.RoomMaterial || Value.Surfaces != LoadedWorking.Surfaces
@@ -496,6 +515,11 @@ private:
         if (SceneEditor->HasDraft() && !SceneEditor->ReadDraft(Working, Working))
         {
             Feedback = Label(TEXT("Check the room, surface and lighting draft fields."));
+            return false;
+        }
+        if (CameraEditor && !CameraEditor->ReadDraft(Working))
+        {
+            Feedback = Label(TEXT("Check the camera draft fields."));
             return false;
         }
         if (!Owner->ApplyConfiguration(Working, bPhysics || bBall || bSet))
@@ -549,13 +573,15 @@ private:
         const bool bReset = Record.Category == TEXT("demonstration") || Record.Category == TEXT("physics")
             || Record.Category == TEXT("ball") || Record.Category == TEXT("ball-set");
         const bool bLoaded = Record.Category == TEXT("ball-set")
-            ? Owner->ApplyBallSetPreset(Id) : Owner->ApplyConfiguration(Value, bReset);
+            ? Owner->ApplyBallSetPreset(Id) : Owner->ApplyConfiguration(Value, bReset, Record.Category == TEXT("camera")
+                || Record.Category == TEXT("demonstration"));
         if (bLoaded)
         {
             // A component load can leave edits from other categories in the working configuration.
             if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
             if (Record.Category == TEXT("demonstration") || !bChanged)
                 ActivePresetId = FBoingPresetLibrary::FactoryIds(Record.Category).Contains(Id) ? FString() : Id;
+            if (Record.Category == TEXT("demonstration")) ActiveDemoId = Id;
             RefreshFields();
             Feedback = FText::FromString(TEXT("Loaded ") + Record.Name);
         }
@@ -876,6 +902,7 @@ private:
         DraftOpacity = S.Opacity;
         DraftMaster = S.Audio.Master;
         DraftBounce = S.Audio.Bounce;
+        if (CameraEditor) CameraEditor->ResetDraft();
         RefreshAppearance(true);
         RefreshAppearance(false);
         ResetBallSet();
@@ -1561,6 +1588,9 @@ private:
     TWeakObjectPtr<APlayerController> Player;
     TSharedPtr<SVerticalBox> Body, Sections;
     TSharedPtr<SBoingSceneEditor> SceneEditor;
+    TSharedPtr<SBoingCameraEditor> CameraEditor;
+    TSharedPtr<SBox> CameraSlot;
+    FString ActiveDemoId;
     TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields;
     TSharedPtr<SCheckBox> RotationBox;
     TArray<FString> FieldBaseline;
@@ -1601,7 +1631,56 @@ public:
             Event.GetKey(), Surface->IsEditing(), bModified, Event.IsRepeat()));
     }
 
+    /** Capture only accepted orbit or pan gestures directed at the focused game. */
+    bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& Event) override
+    {
+        const FKey Button = Event.GetEffectingButton();
+        if (!CanMoveCamera() || (Button != EKeys::RightMouseButton && Button != EKeys::MiddleMouseButton))
+            return false;
+        DragButton = Button;
+        return true;
+    }
+
+    /** Release our logical drag even if focus was lost before the release. */
+    bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& Event) override
+    {
+        if (DragButton != Event.GetEffectingButton()) return false;
+        DragButton = FKey();
+        return CanMoveCamera();
+    }
+
+    /** Apply pointer displacement exactly once without scaling by frame delta. */
+    bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& Event) override
+    {
+        if (!DragButton.IsValid()) return false;
+        if (!CanMoveCamera() || !Event.IsMouseButtonDown(DragButton))
+        {
+            DragButton = FKey();
+            return false;
+        }
+        const FVector2D Delta = Event.GetCursorDelta();
+        return Owner.MoveCamera(DragButton == EKeys::RightMouseButton ? EBoingCameraGesture::Orbit
+            : EBoingCameraGesture::Pan, Delta.X, Delta.Y);
+    }
+
+    /** Use the wheel for dolly and the shifted wheel for perspective FOV. */
+    bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& Event, const FPointerEvent*) override
+    {
+        return CanMoveCamera() && Owner.MoveCamera(Event.IsShiftDown() ? EBoingCameraGesture::FOV
+            : EBoingCameraGesture::Dolly, 0, -8 * Event.GetWheelDelta());
+    }
+
 private:
+    /** Leave editor widgets, panel input and the original fixed camera alone. */
+    bool CanMoveCamera() const
+    {
+        const auto View = Viewport.Pin();
+        const auto Surface = Panel.Pin();
+        return View && Surface && !Surface->IsOpen() && (View->HasKeyboardFocus() || View->HasFocusedDescendants())
+            && !Boing::Cameras::UsesAuthoredView(Owner.GetLiveCamera());
+    }
+
+    FKey DragButton;
     UBoingWorldSubsystem& Owner;
     TWeakPtr<SBoingPanel> Panel;
     TWeakPtr<SViewport> Viewport;

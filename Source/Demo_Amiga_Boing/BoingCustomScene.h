@@ -56,6 +56,9 @@ public:
     /** Return whether both visible scene categories use the authored gameplay actors. */
     bool UsesAuthoredRoomAndLights() const;
 
+    /** Open camera-facing surfaces in the currently visible room, leaving collision unchanged. */
+    void SetCameraCutaway(const TStaticArray<bool, 5>& Hidden);
+
     /** Report visible custom resources as mesh and light counts for qualification. */
     FIntPoint VisibleResourceCounts() const;
 
@@ -65,6 +68,7 @@ private:
         TWeakObjectPtr<AActor> Actor;
         bool bHidden = false;
         bool bCollision = false;
+        int32 SurfaceIndex = 5; // The backdrop follows the rear wall.
     };
 
     struct FAuthoredLight
@@ -102,6 +106,9 @@ private:
     /** Apply the retained global preferences to the visible scene. */
     void ApplyVisibleOptions() const;
 
+    /** Apply the camera mask to authored or staged presentation meshes only. */
+    void ApplyCameraCutaway() const;
+    TStaticArray<bool, 5> CameraCutaway {InPlace, false};
     TWeakObjectPtr<UWorld> BoundWorld;
     TArray<FAuthoredMesh> AuthoredMeshes;
     TArray<FAuthoredLight> AuthoredLights;

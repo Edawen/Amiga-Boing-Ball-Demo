@@ -48,7 +48,7 @@ public:
     /** Commit valid preferences, optionally resetting the physics run. */
     bool ApplyPreferences(const FBoingDemoSettings& Value, bool bReset, TOptional<bool> Wide = {});
     /** Validate a complete preset before saving or changing the running world. */
-    bool ApplyConfiguration(const FBoingPresetValue& Value, bool bReset);
+    bool ApplyConfiguration(const FBoingPresetValue& Value, bool bReset, bool bReapplyCamera = false);
     /** Preview the appearance without saving a draft or touching the simulation. */
     bool PreviewAppearance(const FBoingBallMaterial& Value);
     /** Preview room surfaces and lighting only; structure remains at its applied dimensions. */
@@ -58,6 +58,9 @@ public:
     /** Resolve and apply a named preset for runtime verification. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool ApplyScenePreset(const FString& PresetId);
+    /** Export current effective values using the same portable snapshot operation as the controls. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool ExportWorkingDemonstration(const FString& Path);
     /** Access the world-owned preset document from the local controls. */
     FBoingPresetLibrary& GetPresets() { return Presets; }
     /** Toggle playback without pausing Unreal's viewport or Slate. */
@@ -80,6 +83,13 @@ public:
     bool SetWideView(bool bEnabled);
     /** Report whether the current camera has the additional retreat. */
     bool IsWideView() const { return bWideView; }
+    /** Return the current view, including unsaved mouse gestures. */
+    const FBoingCameraProfile& GetLiveCamera() const { return LiveCamera; }
+    /** Route a captured viewport pointer delta to the current advanced camera. */
+    bool MoveCamera(EBoingCameraGesture Gesture, double X, double Y);
+    /** Read the active camera transform for live verification. */
+    UFUNCTION(BlueprintPure, Category="Boing")
+    FTransform GetDemonstrationView() const;
     /** Read a low-frequency local diagnostic summary. */
     FText GetDiagnostics() const;
     /** Return simulation time for live verification. */
@@ -163,6 +173,14 @@ private:
     FBoingCustomScene CustomScene;
     /** Apply structural presentation using the original mesh as a scale reference. */
     void PresentStructure(const FBoingBallDefinition& Definition);
+    /** Capture immutable authored lens and transform before any preset is staged. */
+    void BindCamera();
+    /** Read the actual viewport aspect when one is available. */
+    double CameraAspect() const;
+    /** Resolve the selected solver instance without relying on presentation list order. */
+    TOptional<FVector> FollowPosition() const;
+    /** Plan and install an advanced camera without changing the applied configuration. */
+    bool PresentCamera(const FBoingCameraProfile& Profile, double Aspect, TOptional<FVector> Follow);
     /** Update the optical view after radius changes without accumulating camera retreat. */
     void FitCamera();
     /** Lazily create a world-local instance of the cooked custom material. */
@@ -198,6 +216,18 @@ private:
     FQuat AuthoredOrientation = FQuat::Identity;
     FQuat InitialOrientation = FQuat::Identity;
     FVector AuthoredCameraLocation = FVector::ZeroVector;
+    FMinimalViewInfo AuthoredCameraView;
+    float AuthoredCropAspect = 0;
+    float AuthoredFocalLength = 0;
+    FBoingCameraProfile LiveCamera;
+    double LastCameraAspect = 0;
+    TOptional<FVector> LastFollowPosition;
+    TStaticArray<bool, 5> Cutaway {InPlace, false};
+    double MinimumCameraRadius = 121.92;
+    double MaximumCameraRadius = 121.92;
+    bool bAdvancedCamera = false;
+    bool bCameraViewValid = false;
+    double LastCameraUpdateMicroseconds = 0;
     bool bCameraBound = false;
     double NextSample = 30;
     uint64 PresentedSamples = 0;

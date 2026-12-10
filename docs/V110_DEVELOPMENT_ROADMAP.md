@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.3 is independently accepted. Only alpha.4 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.4 is independently accepted. Only alpha.5 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -46,3 +46,12 @@ The alpha.3 milestone preserves both existing camera modes. Its independent nati
 4. Extend the categorized Slate editors and the Release profile. Measure multiple ball and light counts, run both 30-minute soaks and verify the temporary source ZIP.
 
 See the [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.5 execution
+
+1. Validate reusable camera presets and keep the authored camera path for Modern Original.
+2. Compose six protected factory demonstrations through existing preset and scene transactions.
+3. Add camera and demonstration editing with viewport gestures restricted to focused gameplay.
+4. Verify both native resolutions, cooked gameplay, Release and two 30-minute live stability scenarios.
+
+See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).

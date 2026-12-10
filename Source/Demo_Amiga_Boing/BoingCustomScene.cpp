@@ -235,7 +235,13 @@ void FBoingCustomScene::Bind(UWorld& World)
             continue;
         const FName Package = MaterialPackage(It->GetStaticMeshComponent());
         if (Package == Grid || Package == Floor || Package == Surround)
-            AuthoredMeshes.Add({*It, It->IsHidden(), It->GetActorEnableCollision()});
+        {
+            // The authored room has one mesh for each boundary plus a separate backdrop.
+            const FVector Position = It->GetActorLocation();
+            const int32 Index = Package == Surround ? 5 : Package == Floor ? 0
+                : Position.Z > 1200 ? 1 : Position.Y > 600 ? 2 : Position.X < 0 ? 3 : 4;
+            AuthoredMeshes.Add({*It, It->IsHidden(), It->GetActorEnableCollision(), Index});
+        }
         if (Package == Surround)
             AuthoredBackdrop = *It;
     }
@@ -350,6 +356,7 @@ void FBoingCustomScene::Preview()
         ShowAuthored(*Staged);
         Staged->SetVisible(true);
         bPreviewing = true;
+        ApplyCameraCutaway();
         ApplyVisibleOptions();
     }
 }
@@ -377,6 +384,7 @@ void FBoingCustomScene::Discard()
             bPreviewing = false;
             ShowAuthored(Active);
             Active.SetVisible(true);
+            ApplyCameraCutaway();
             ApplyVisibleOptions();
         }
     }
@@ -391,6 +399,26 @@ void FBoingCustomScene::Reset()
     AuthoredLights.Reset();
     AuthoredBackdrop.Reset();
     BoundWorld.Reset();
+}
+
+void FBoingCustomScene::SetCameraCutaway(const TStaticArray<bool, 5>& Hidden)
+{
+    CameraCutaway = Hidden;
+    ApplyCameraCutaway();
+}
+
+void FBoingCustomScene::ApplyCameraCutaway() const
+{
+    const auto& Scene = VisibleScene();
+    const auto Hidden = [this](int32 Index) { return CameraCutaway[Index < 5 ? Index : 2]; };
+    if (Scene.bAuthoredRoom)
+    {
+        for (const auto& Entry : AuthoredMeshes)
+            if (auto* Actor = Entry.Actor.Get()) Actor->SetActorHiddenInGame(Entry.bHidden || Hidden(Entry.SurfaceIndex));
+        return;
+    }
+    for (int32 Index = 0; Index < Scene.RoomActors.Num(); ++Index)
+        if (auto* Actor = Scene.RoomActors[Index].Get()) Actor->SetActorHiddenInGame(Hidden(Index));
 }
 
 void FBoingCustomScene::ApplyRenderOptions(bool bShadows, bool bReflection)

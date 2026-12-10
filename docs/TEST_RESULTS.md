@@ -1,6 +1,106 @@
 # Amiga Boing test results
 
+## v1.1.0-alpha.5 development verification
+
+The candidate's first Release run uses the same matched comparison thresholds as alpha.4. The initial alpha.4 fixed-1080p P99 measured 10.8877 ms and crossed the existing threshold. The unchanged retry measured 10.8242 ms against the 8.3587 ms reference. Both historical measurements remain in the accepted evidence.
+
+The alpha.5 run passed 41 Python tests, the five native programs under both GCC and MSVC, and 20 Unreal automation cases. Both native compilers reproduced all 72,000 original fixed-step states and all 897 contacts exactly. The Development Editor target compiled and the strict editor qualification passed 6 of 6 checks. The preservation probe verified 18 archives and historical candidates, 440 MCP fixtures and 65 accepted runtime inputs. The first alpha.5 comparison recorded fixed 1080p P99 values of 10.7427, 10.9560 and 11.1741 ms. The median of 10.9560 ms exceeded the unchanged gate. The corresponding median game-thread time was 9.43975 ms. Compared with the first retained alpha.4 run, median UI game-thread time rose from 5.48295 to 5.79155 ms, while the median GPU time rose from 3.80735 to 3.82545 ms. These counters identify UI as the largest observed increase. They do not isolate how much came from the new widget tree. The revised build defers camera widget construction until the first F1 open and detaches its tree while the panel is hidden without dropping edits.
+
+The initial camera runtime probe compared Unreal Python transform strings. The revised probe directly measures location in centimeters and quaternion agreement. The initial visual probe encountered an unavailable PlayerController Python method. The revised probe enumerates actual Pawn actors through the engine's supported API. The fixed Modern Original images in the initial run were within the existing threshold at both resolutions, with a whole-scene P99 of 2 RGB codes at each resolution. The partial run recorded a fingerprint mismatch because source edits started before the stopped run finalized. Its measured first-build performance is retained as diagnostic evidence. The run is ineligible for release qualification or soak adoption.
+
+The initial default soak was stopped by closing its owned game window after the performance gate failed. Both full stability tests are required on the revised candidate.
+
+The revised portable Win64 Development client cooked successfully. Its verified runtime SHA-256 is 5cb7616d047345e649aaa1fa2c8321e467cd4c274b04448f3cb5caa6e9af3295. The native desktop tests covered 1920 x 1080 at scale 1.0 and 3840 x 2160 at scale 1.5. The 1080p Follow Ball session simulated 91.966667 seconds, recorded 38 sphere-pair impacts and hit all six room boundaries. The 4K Inspection session simulated 4.433333 seconds and recorded 3 pair impacts. Both ended normally with zero rejected steps, rejected frames, overlaps, bounds violations and dropped simulation time.
+
+At a paused pose, orbit, pan and dolly changed the desktop captures by mean absolute RGB differences of 19.06, 18.52 and 12.18 codes. The 24-second 1080p video decoded with H.264 video and AAC loopback audio. Seven recorded sphere-pair contacts fell inside its captured wall-clock interval. The 4K inspection original is recorded by hash in the cooked runtime report, with a downsampled inspection view for compact review.
+ See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).
+
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
+
+
+The revised runtime probe changed seven cameras without advancing the paused simulation. Returning to Original gave 0.0 cm position error and a quaternion dot product of 1.0. Actual PIE switched from Christmas Ornaments (six balls) to Metallic Showcase (three) and Modern Original (one), with no Pawn actors. The live Christmas export passed JSON schema version 5 validation.
+
+The cooked client imported and loaded the portable Christmas snapshot. Its persisted record matched the export, and each of the six resolved spheres matched its embedded ball and material. The room, surface values, lighting, camera and settings also matched. Gameplay ran for 7.441667 simulated seconds after load with 11 pair impacts and all six boundaries. A live PIE probe completed twelve successive Christmas, Metallic and Modern Original switches with expected transient sphere, room and light counts at each switch. It preserved a Studio lighting snapshot while verifying the protected Christmas record still resolves to its original configuration. The probe also verified Follow Ball movement, settling into a paused view, a one-step target change and stationary envelope fallback after the tracked instance disappeared.
+
+
+### Pre-correction performance disposition
+
+The unchanged gate failed again. The three fixed-1080p trials measured P99 of 11.0056, 10.9793 and 11.7459 ms. Their median trial P99 of 11.0056 ms was 31.666% above the 8.3587 ms reference and 0.1393 ms above the approximately 10.8663 ms failure threshold. The accepted alpha.4 retry measured 10.8242 ms.
+
+| Matched view | Median frame time | P95 | P99 | Median GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p fixed | 9.5854 ms | 10.4302 ms | 11.0056 ms | 3.8084 ms |
+| 1080p moving | 9.8456 ms | 10.5041 ms | 11.8831 ms | 3.9356 ms |
+| 4K fixed | 10.8531 ms | 11.4884 ms | 12.0784 ms | 10.0023 ms |
+
+Each view used three 300-frame trials. The revised Slate prepass median was 1.7393 ms versus 1.7965 ms in the first alpha.5 run. Game-thread UI time nevertheless increased from 5.7916 to 5.8402 ms and fixed-1080p P99 rose by 0.0496 ms. Against the accepted alpha.4 retry, the revised alpha.5 median fixed camera scope differed by 0.0002 ms and the aggregate tickables scope by 0.0016 ms. The available counters do not attribute the broader increase to advanced camera calculation. The lazy Slate tree reduced prepass time in this comparison and did not clear the gate. Raw comparison files from both runs are retained.
+
+An independent workspace comparison against the frozen alpha.4 ZIP confirmed that the performance verdict and benchmark functions are unchanged. The soak runner, audio playback source and both mathematical solvers match the accepted files byte-for-byte.
+
+That pre-correction revision did not qualify. No waiver was granted.
+
+### Original live stability
+
+The revised original demonstration ran continuously for 1,833.973 wall seconds and 1,804.375 simulated seconds. The first stable interval followed a startup wall-clock gap of approximately 29.5 seconds. Subsequent 30-second simulation samples stayed close to wall time. The final boundary totals were 370 left, 370 right, 203 front, 204 back, 776 floor and 777 ceiling. There were zero out-of-bounds samples, zero presentation error, zero dropped simulation seconds and no audio-buffer warnings. The run recorded 31 resource samples and reached a maximum of two simultaneously active voices.
+
+The pre-correction Windows loopback matched 16 original impacts at median 55.159 ms and three sphere-pair impacts at median 60.469 ms. Timing includes audio output and recording. The Release four-ball Follow Ball session stopped after 1,417.369 wall seconds and 1,387.367 simulated seconds. It logged one mixer underrun at 06:24:04 local time on the accepted 512-frame Windows configuration. The release owner reported YouTube playing at the time. The log establishes concurrent timing and does not identify the cause of the underrun. The partial run had all six boundaries, 720 pair impacts, a valid advanced camera, zero overlaps, rejected steps or dropped simulation time, and zero bounds violations. The original failing evidence is retained.
+
+### Same-fingerprint four-ball stability repeat
+
+The separate repeat ran 1,837.420 wall seconds and 1,804.208333 simulated seconds. It used the identical room and Ball Set fixture, compiled runtime, Unreal executable and 512-frame callback setting. It hit all six boundaries and recorded 930 sphere-pair impacts, zero bounds violations, zero overlaps, zero rejected steps or frames, zero dropped time and zero audio-buffer warnings. The voice observation ranged from one to six. All 62 sampled camera states were valid. Positive camera update samples had a median of 20.1 microseconds and maximum of 122.7 microseconds. These are sampled costs.
+
+The 31 resource observations gave settled working set from 3,816,030,208 to 3,845,275,648 bytes, private commit from 6,330,232,832 to 6,375,583,744 bytes, and WDDM process dedicated memory from 2,631,778,304 to 2,635,603,968 bytes. The repeat's hash-bound report is in Saved/Qualification/v110-alpha5-multi-soak-repeat/repeat-verification.json. The pre-correction Release report records 11 PASS and two FAIL. The repeat remains separate from that report. That revision was ineligible for packaging.
+
+
+
+### Alpha.5 performance corrective pass
+
+The preserved original reference is 8.3587 ms fixed-1080p P99. The unchanged gate is approximately 10.8663 ms. Alpha.4 initially measured 10.8877 ms and passed its retry at 10.8242 ms. The first two alpha.5 builds measured 10.9560 and 11.0056 ms. Their original reports and the prior interrupted and successful Follow Ball evidence are retained.
+
+| Controlled fixed-1080p condition | P99 of each trial in ms | Median P99 |
+| --- | --- | ---: |
+| Alpha.4 matched, F1 hidden | 8.3451, 8.4079, 8.7612, 8.3578, 8.3743, 8.7685 | 8.3911 ms |
+| Alpha.5 matched, F1 hidden | 8.5340, 8.6471, 8.4942, 8.3519, 8.3618, 8.5396 | 8.5141 ms |
+| Alpha.4 matched, F1 open | 8.4587, 8.7177, 8.5493, 8.5654, 8.3775, 8.6488 | 8.5574 ms |
+| Alpha.5 matched, F1 open | 8.3950, 8.4597, 9.0332, 9.0271, 8.7332, 8.5482 | 8.6407 ms |
+| Alpha.4 matched, F1 reclosed | 8.3850, 8.3889, 8.3558, 8.3434, 8.6272, 8.8792 | 8.3870 ms |
+| Alpha.5 matched, F1 reclosed | 8.5685, 8.8647, 8.9013, 8.7925, 8.4730, 8.7211 | 8.7568 ms |
+| Alpha.5, 538 items, scan during capture | 12.3895, 11.1478, 12.6120 | 12.3895 ms |
+| Same diagnostic, scan after capture | 9.2140, 9.3232, 8.9664 | 9.2140 ms |
+
+The matched hidden trial ranges overlap, and their median frames both remained 8.3335 ms. The median of the six game-thread UI medians for hidden, open and reclosed F1 was 3.8753, 4.0705 and 3.9049 ms in alpha.4 and 3.8561, 4.0600 and 3.9412 ms in alpha.5. Alpha.5 had a higher reclosed P99, with overlap between the version ranges and a 0.0364 ms difference in that UI median. The broader historical gap did not reproduce in isolated copies. The supplemental corrective-performance.json records all matched and dense trials, scope measurements, the prior failure hashes and the complete final performance matrix. The dense-directory diagnostic isolated 302 discovery calls per trial, costing about 1.91 to 1.95 ms per frame. Post-capture discovery ran once. The traced Slate widget tick accounted for 2.204 ms of the difference, while the Boing world scope remained effectively unchanged. No additional application UI or camera optimization was justified by these results. Preset traversal, validation and serialization were reviewed at their explicit load, save and apply call sites. Fixed cameras do not run the advanced update, masks are installed only on a changed cutaway, and disabled diagnostics avoid formatting the statistics. The profiling did not isolate every submillisecond Slate attribute evaluation.
+
+The old Classic footage failed the new pixel test with zero black matte coverage. The Cine Camera recomputed the generic aspect value from its filmback on every view. The corrected path uses the actual crop before field-of-view calculation and restores the original crop and focal length when returning to Original or Wide. The corrected native PIE captures passed at 1920 x 1080 and 3840 x 2160, and the Classic scene also passed with its native widescreen option. The cooked Win64 Development client independently reproduced both modes at 1920 x 1080. The 4:3 output had complete black coverage in both side samples. Native widescreen had none.
+
+The first corrected Release performance probe passed on the matching hardware with no warnings. The three fixed-1080p trial P99 results were 8.4772, 8.7741 and 9.8169 ms. The median trial P99 was 20.3% lower than the pre-correction 11.0056 ms measurement and 4.97% above the unchanged reference.
+
+| Current Release scenario | Median frame time | P95 | P99 | Median GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p fixed | 8.3335 ms | 8.3481 ms | 8.7741 ms | 3.8341 ms |
+| 1080p moving | 8.3337 ms | 8.9007 ms | 9.2568 ms | 3.9448 ms |
+| 4K fixed | 10.9692 ms | 11.5746 ms | 11.7961 ms | 10.0871 ms |
+
+The corrected revision passed all 13 Release checks. Both live sessions were fresh because the compiled camera change invalidated adoption of the earlier soaks. The Modern Original session ran 1,833.761 wall seconds and 1,804.566667 simulated seconds, with 31 resource samples and boundary counts of -X 370, +X 370, -Y 203, +Y 204, floor 777, ceiling 777. The four-ball Follow Ball session ran 1,832.983 wall seconds and 1,804.025000 simulated seconds. It recorded 930 ball-pair contacts and boundary counts of -X 1829, +X 1792, -Y 1847, +Y 1856, floor 4211, ceiling 762. Both sessions completed with zero bounds violations or dropped simulation time and no audio-buffer warnings. The four-ball run had zero rejected frames, rejected steps or overlaps. Its observed voice count reached 6.
+
+The four-ball run collected 31 resource observations and 62 valid camera samples. The sampled camera median was 20.3 microseconds and the maximum was 165.8 microseconds. Settled process ranges were working set 3,820,126,208 to 3,849,363,456 bytes, private commit 6,322,122,752 to 6,350,540,800 bytes, wddm dedicated 2,632,478,720 to 2,633,674,752 bytes. Camera update costs were sampled at telemetry intervals. Fresh Windows loopback matched 16 original impacts and three pair impacts with respective medians of 57.7167 and 56.2558 ms for the full playback and recording path. The earlier Follow Ball underrun and the separate same-fingerprint successful repeat remain in their historical evidence.
+
+The corrected Win64 Development runtime was checked at native 1080p and 4K with manual scales 1.0 and 1.5. The linked composition dialog and the exact six-ball Christmas snapshot import were reverified. The current 15-second native gameplay segment shows orbit, pan and dolly and contains stereo loopback plus six logged sphere-pair contacts. The later part of the raw recording contains a desktop overlay and stays outside the ZIP. The archived composition detail shows the full native dialog in a standard-size image.
+
+An initial temporary source archive was rejected when its verifier encountered an encoding-corrupted copyright literal. The identity manifest retained its accepted value. The only fingerprinted change after the completed corrective Release run was restoring that literal in the packager. The original 13-pass report and its 611 evidence hashes are retained. The new Release report uses the existing single-soak adoption path for the hash-verified Modern Original run and measures another customized session. The original four-ball result remains independent historical evidence.
+
+The final packaging-revision Release passed 13 of 13, with fresh compilation and gameplay, visual, audible and performance checks. The previous successful performance measurements remain part of the corrective history.
+
+| Final source scenario | Median frame time | P95 | P99 | Median GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p fixed | 8.3335 ms | 8.3374 ms | 8.6728 ms | 3.8274 ms |
+| 1080p moving | 8.3335 ms | 8.6009 ms | 9.0404 ms | 3.9748 ms |
+| 4K fixed | 10.6267 ms | 11.2247 ms | 11.5437 ms | 9.7555 ms |
+
+The three fixed-1080p trial P99 measurements were 8.6510, 8.7363, 8.6728 ms. Their median was 3.76% above the accepted 8.3587 ms reference. The threshold and matching-hardware comparison are unchanged. The report recorded 0 performance warnings.
+
+The final report revalidated the original soak at 1,833.761 wall seconds and 1,804.566667 simulated seconds, preserving each of its four evidence hashes. The new Follow Ball session ran 1,839.551 wall seconds and 1,805.458333 simulated seconds, with 931 unique pair impacts and boundary counts of -X 1833, +X 1793, -Y 1848, +Y 1856, floor 4217, ceiling 764. There were zero bounds violations, rejected frames, rejected steps, overlaps, dropped time or audio-buffer warnings. The sampled active voice count peaked at 6.
+
+The new Follow Ball run had 31 resource observations and 62 valid camera samples. Camera cost was 18.8 microseconds median and 97 maximum sampled. Settled process ranges were working set 3,798,503,424 to 3,831,930,880 bytes, private commit 6,312,419,328 to 6,351,405,056 bytes, wddm dedicated 2,630,672,384 to 2,632,925,184 bytes.
 
 ## v1.1.0-alpha.4 development verification
 

@@ -6,6 +6,7 @@
 
 #include "BoingDemoSettings.h"
 #include "BoingBallSet.h"
+#include "BoingCameraProfile.h"
 #include "BoingSceneDefinition.h"
 
 class FJsonObject;
@@ -14,7 +15,17 @@ class FJsonObject;
 struct FBoingPresetValue
 {
     FBoingDemoSettings Settings;
-    bool bWide = false;
+    bool bWide = false; // Compatibility with schemas 1?4 and historical callers.
+    FBoingCameraProfile Camera;
+
+    /** Map legacy wide-only callers to the authored Wide profile. */
+    FBoingCameraProfile EffectiveCamera() const
+    {
+        auto Result = Camera;
+        if (bWide && Result.Mode == EBoingCameraMode::Original)
+            Result.Mode = EBoingCameraMode::Wide;
+        return Result;
+    }
     FBoingBallDefinition Ball;
     FBoingBallMaterial Material;
     FBoingBallSet BallSet;

@@ -30,9 +30,10 @@ ALPHA1 = "1.1.0-alpha.1"
 ALPHA2 = "1.1.0-alpha.2"
 ALPHA3 = "1.1.0-alpha.3"
 ALPHA4 = "1.1.0-alpha.4"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4)
+ALPHA5 = "1.1.0-alpha.5"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -576,6 +577,12 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/ornament-materials.json"] = root / "docs/examples/ornament-materials.json"
         for name, path in alpha4_visual_evidence(args.alpha4_evidence, report).items():
             inputs[f"docs/evidence/alpha4/{name}"] = path
+    if args.version == ALPHA5:
+        for name in ("docs/preset-library.schema.json", "docs/examples/ornament-materials.json"):
+            inputs[name] = root / name
+        inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
+        for name, path in alpha5_camera_evidence(args.alpha5_evidence, report, source).items():
+            inputs[f"docs/evidence/alpha5/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -733,6 +740,47 @@ def alpha4_visual_evidence(folder, report):
     return outputs
 
 
+def alpha5_camera_evidence(folder, report, run):
+    """Verify native captures, cooked proof and camera video against a qualified revision."""
+    from tools.boing_alpha5_trials import DEMONSTRATIONS
+
+    if folder is None:
+        raise ValueError("Supply current cooked and camera-operation review evidence")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    if (review.get("project_fingerprint") != report["project_fingerprint"] or review.get("status") != "PASS"
+            or not str(review.get("reviewer", "")).strip()):
+        raise ValueError("Camera review is incomplete or describes a different project revision")
+    required = {"camera-operation.mp4", "cooked-build.txt", "cooked-runtime.json", "camera-ui-1080p.png",
+                "camera-ui-2160p.png", "follow-ball.png", "inspection.png", "composition.png", "christmas-import.png",
+                "initial-performance-comparison.json", "initial-1080p-fixed-1.csv",
+                "initial-1080p-fixed-2.csv", "initial-1080p-fixed-3.csv",
+                "corrective-performance.json", "previous-release-report.json", "previous-soak-repeat.json",
+                "classic-cooked-4x3-1080p.png", "classic-cooked-native-1080p.png", "classic-cooked-aspect.json"}
+    if required != review.get("files", {}).keys():
+        raise ValueError("Camera review must inventory every required media and cooked evidence file")
+    verified = {"review.json": review_path}
+    for name, expected in review["files"].items():
+        path = folder / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Missing or revised camera review evidence: {name}")
+        if name.endswith(".png"):
+            verify_png(path, (3840, 2160) if name == "camera-ui-2160p.png" else (1920, 1080))
+        verified[name] = path
+    for name in DEMONSTRATIONS:
+        for label, size in (("1080p", (1920, 1080)), ("2160p", (3840, 2160))):
+            rel = f"visual/demonstrations/{name}-{label}.png"
+            path = run / rel
+            verify_png(path, size)
+            if hashlib.sha256(path.read_bytes()).hexdigest() != report["evidence"][rel]["sha256"]:
+                raise ValueError(f"Native factory screenshot changed: {rel}")
+    for name in ("soak/soak.json", "multi-soak/soak.json", "runtime/Christmas-Ornaments.json",
+                 "visual/demonstrations/classic-aspect.json"):
+        if name not in report["evidence"] or not (run / name).is_file():
+            raise ValueError(f"Required live qualification evidence is unavailable: {name}")
+    return verified
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -768,6 +816,10 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md",
                              "docs/examples/ornament-materials.json", "tools/boing_ball_material.py",
                              "Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"))
+        if version == ALPHA5:
+            alpha5_camera_evidence(stage / "docs/evidence/alpha5", qualification, stage / "docs/evidence/run")
+            required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md",
+                             "docs/examples/Christmas-Ornaments.json", "Content/Boing/Materials/Room/M_BoingRoomSurface.uasset"))
         if version == ALPHA4:
             alpha4_visual_evidence(stage / "docs/evidence/alpha4", qualification)
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA4_ACCEPTANCE_CHECKLIST.md",
@@ -818,7 +870,7 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     identity = json.loads((stage / "etc-identity.json").read_text(encoding="utf-8-sig"))
     if identity != {
         "ETC_ORGANIZATION_NAME": "Edward Teach Computing",
-        "ETC_COPYRIGHT_NOTICE": "Copyright © 2026 Edward Teach Computing. All rights reserved.",
+        "ETC_COPYRIGHT_NOTICE": "Copyright \u00a9 2026 Edward Teach Computing. All rights reserved.",
     }:
         raise ValueError("Extracted organizational identity differs from the accepted release")
     excluded = {
@@ -863,6 +915,7 @@ def main():
     parser.add_argument("--alpha2-evidence", type=Path)
     parser.add_argument("--alpha3-evidence", type=Path)
     parser.add_argument("--alpha4-evidence", type=Path)
+    parser.add_argument("--alpha5-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

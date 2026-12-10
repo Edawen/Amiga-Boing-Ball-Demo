@@ -28,6 +28,7 @@ ACCEPTED = {
     "1.1.0-alpha.1": "02d41d4f01c4414dee1f46692141b40af2fdd7f470578033cef3f080758b465c",
     "1.1.0-alpha.2": "4b8981e226e076263399a1b50a44e624fd9168c19ce154be01a250c11d6babb3",
     "1.1.0-alpha.3": "de4e55b97d388b4122f6652dc575fcd90b2a25939c7132b3f46b458b10c28b9c",
+    "1.1.0-alpha.4": "26d65a21f4e60b2ec9093394f930cc856aa298bcdd65dbebd4cbee560a032dfe",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -120,7 +121,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}
+    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -195,7 +196,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -293,7 +294,14 @@ def alpha1_preservation(run, fixtures, version):
     alpha2 = version == "1.1.0-alpha.2"
     alpha3 = version == "1.1.0-alpha.3"
     alpha4 = version == "1.1.0-alpha.4"
-    baseline = "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    alpha5 = version == "1.1.0-alpha.5"
+    baseline = "1.1.0-alpha.4" if alpha5 else "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if alpha5:
+        edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingCustomScene.h", "BoingCustomScene.cpp",
+                      "BoingBallSetTests.cpp", "BoingRoomLibraryTests.cpp"))
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.4-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Alpha.4 technical acceptance is missing or inconsistent")
     if alpha4:
         edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingBallJson.cpp", "BoingBallSetTests.cpp"))
         receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.3-technical-acceptance-receipt.json"
@@ -333,6 +341,10 @@ def alpha1_preservation(run, fixtures, version):
                 if alpha4:
                     expected = expected.replace('+MapsToCook=', '+DirectoriesToAlwaysCook=(Path="/Game/Boing/Materials/Room")\n+MapsToCook=')
                 match = path.read_text(encoding="utf-8-sig") == expected
+            elif alpha5 and name == "Source/Demo_Amiga_Boing/Demo_Amiga_Boing.Build.cs":
+                accepted = archive.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
+                match = path.read_text(encoding="utf-8-sig") == accepted.replace(
+                    '"Json", "RHI", "EngineSettings"', '"Json", "RHI", "EngineSettings", "CinematicCamera"')
             else:
                 match = digest(path) == row["sha256"]
             if not match:

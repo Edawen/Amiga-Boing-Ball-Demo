@@ -4,6 +4,7 @@
 // Validation, component composition and atomic persistence for Boing presets.
 #include "BoingPresetLibrary.h"
 #include "BoingBallJson.h"
+#include "BoingFactoryDemonstrations.h"
 
 #include "Dom/JsonObject.h"
 #include "HAL/CriticalSection.h"
@@ -26,7 +27,7 @@ const FVector LargestRoom(FBoingRoomDefinition::MaximumSize);
 /** Validate the existing single-ball fields even while a Ball Set is active. */
 bool ValidLegacyValue(const FBoingPresetValue& Value)
 {
-    return Value.Settings.IsValid() && Value.Material.IsValid()
+    return Value.Settings.IsValid() && Value.Material.IsValid() && Value.Camera.IsValid()
         && Value.Ball.Fits(LargestRoom) && Value.Room.IsValid() && Value.RoomMaterial.IsValid()
         && Value.Lighting.IsValid() && Value.Surfaces.Num() == 5
         && !Value.Surfaces.ContainsByPredicate([](const auto& Material) { return !Material.IsValid(); });
@@ -67,6 +68,11 @@ void ProjectSceneFields(FBoingPresetRecord& Item)
     {
         Item.Value.Room = Factory.Room;
         Item.Value.Surfaces = Factory.Surfaces;
+    }
+    if (Item.Category != TEXT("camera"))
+    {
+        Item.Value.Camera = Factory.Camera;
+        Item.Value.bWide = Factory.bWide;
     }
     if (Item.Category != TEXT("room-material")) Item.Value.RoomMaterial = Factory.RoomMaterial;
     if (Item.Category != TEXT("lighting")) Item.Value.Lighting = Factory.Lighting;
@@ -274,7 +280,9 @@ bool DecodeResolved(const FJsonObject& Doc, TArray<FBoingResolvedBall>& Balls)
 TSharedRef<FJsonObject> EncodeValue(const FBoingPresetValue& Value, bool bWorking = false)
 {
     auto Result = MakeShared<FJsonObject>();
-    Result->SetBoolField(TEXT("wide"), Value.bWide);
+    const auto Camera = Value.EffectiveCamera();
+    Result->SetBoolField(TEXT("wide"), Camera.Mode == EBoingCameraMode::Wide);
+    Result->SetObjectField(TEXT("camera"), Boing::Cameras::Encode(Camera));
     Result->SetObjectField(TEXT("settings"), Object(Value.Settings.Encode()));
     Result->SetObjectField(TEXT("ball"), Boing::BallJson::Encode(Value.Ball));
     Result->SetObjectField(TEXT("material"), Boing::BallJson::Encode(Value.Material));
@@ -310,7 +318,7 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
     const TSharedPtr<FJsonObject>* Audio = nullptr;
     double Version = 0, Master, Bounce;
     bool Flag;
-    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion == 4 ? 4 : 0);
+    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion >= 4 ? 4 : 0) + (LibraryVersion >= 5 ? 1 : 0);
     return Parent.TryGetObjectField(Key, Node) && (*Node)->Values.Num() == FieldCount
         && (*Node)->TryGetBoolField(TEXT("wide"), Value.bWide)
         && (*Node)->TryGetObjectField(TEXT("settings"), Settings) && (*Settings)->Values.Num() == 15
@@ -351,7 +359,16 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
                 if (!(*Surfaces)[Index]->TryGetObject(Field) || !DecodeRoomMaterial(**Field, Value.Surfaces[Index])) return false;
             }
             return true;
-        }());
+        }()) && [&] {
+            if (LibraryVersion < 5)
+            {
+                Value.Camera = Value.EffectiveCamera();
+                return true;
+            }
+            const TSharedPtr<FJsonObject>* Camera = nullptr;
+            return (*Node)->TryGetObjectField(TEXT("camera"), Camera) && Boing::Cameras::Decode(**Camera, Value.Camera)
+                && Value.bWide == (Value.Camera.Mode == EBoingCameraMode::Wide);
+        }();
 }
 
 /** Encode a map of category names to stable IDs. */
@@ -436,11 +453,15 @@ const TArray<FString>& FBoingPresetLibrary::Categories()
 FString FBoingPresetLibrary::FactoryId(const FString& Category) { return TEXT("factory:") + Category; }
 TArray<FString> FBoingPresetLibrary::FactoryIds(const FString& Category)
 {
-    if (Category == TEXT("ball-material")) return Boing::BallMaterials::FactoryIds();
-    if (Category == TEXT("ball-set")) return Boing::BallSets::FactoryIds();
-    if (Category == TEXT("room") || Category == TEXT("room-material") || Category == TEXT("lighting"))
-        return Boing::SceneDefinitions::FactoryIds(Category);
-    return {FactoryId(Category)};
+    TArray<FString> Ids;
+    if (Category == TEXT("ball-material")) Ids = Boing::BallMaterials::FactoryIds();
+    else if (Category == TEXT("ball-set")) Ids = Boing::BallSets::FactoryIds();
+    else if (Category == TEXT("camera")) Ids = Boing::Cameras::FactoryIds();
+    else if (Category == TEXT("room") || Category == TEXT("room-material") || Category == TEXT("lighting"))
+        Ids = Boing::SceneDefinitions::FactoryIds(Category);
+    else Ids.Add(FactoryId(Category));
+    Ids.Append(Boing::Demonstrations::FactoryIds(Category));
+    return Ids;
 }
 
 FString FBoingPresetLibrary::UserPath() { return FPaths::GetPath(FBoingDemoSettings::UserPath()) / TEXT("BoingPresets.json"); }
@@ -507,6 +528,15 @@ bool FBoingPresetLibrary::Find(const FString& Id, FBoingPresetRecord& Out) const
         Out.Value.BallSet = MoveTemp(Set);
         return true;
     }
+    FBoingCameraProfile Camera;
+    if (Boing::Cameras::Factory(Id, Name, Camera))
+    {
+        Out = {Id, TEXT("camera"), Name, {}, {}};
+        Out.Value.Camera = Camera;
+        Out.Value.bWide = Camera.Mode == EBoingCameraMode::Wide;
+        return true;
+    }
+    if (Boing::Demonstrations::Factory(Id, Out)) return true;
     using namespace Boing::SceneDefinitions;
     FBoingPresetValue Scene;
     if (FactoryRoom(Id, Name, Scene.Room))
@@ -656,7 +686,11 @@ void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoin
     }
     else if (Record.Category == TEXT("room-material")) Value.RoomMaterial = Record.Value.RoomMaterial;
     else if (Record.Category == TEXT("lighting")) Value.Lighting = Record.Value.Lighting;
-    else if (Record.Category == TEXT("camera")) Value.bWide = Record.Value.bWide;
+    else if (Record.Category == TEXT("camera"))
+    {
+        Value.Camera = Record.Value.EffectiveCamera();
+        Value.bWide = Value.Camera.Mode == EBoingCameraMode::Wide;
+    }
     else if (Record.Category == TEXT("visualization")) Target.bDiagnostics = Source.bDiagnostics;
     else if (Record.Category == TEXT("rendering"))
     {
@@ -769,7 +803,7 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
             || (Category == TEXT("lighting") && Projected.Lighting != Working.Lighting)
             || (Category == TEXT("ball") && Ball != Working.Ball)
             || (Category == TEXT("ball-material") && Projected.Material != Working.Material)
-            || (Category != TEXT("ball") && (Projected.bWide != Working.bWide
+            || (Category != TEXT("ball") && (Projected.EffectiveCamera() != Working.EffectiveCamera()
                 || Projected.Settings.Encode() != Working.Settings.Encode())))
             Result.Add(Category);
     }
@@ -880,7 +914,7 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
 FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibrary) const
 {
     auto Doc = MakeShared<FJsonObject>();
-    Doc->SetNumberField(TEXT("version"), 4);
+    Doc->SetNumberField(TEXT("version"), 5);
     Doc->SetStringField(TEXT("format"), Selected.IsEmpty()
         ? (bPortableLibrary ? TEXT("library-export") : TEXT("library")) : TEXT("bundle"));
     TArray<TSharedPtr<FJsonValue>> Entries;
@@ -918,7 +952,7 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
     if (!Doc || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : 5)
         || !HasFields(*Doc, EJson::Number, {TEXT("version")})
-        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4)
+        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5)
         || !Doc->TryGetStringField(TEXT("format"), Format)
         || !Format.Equals(bBundle ? TEXT("bundle") : bPortableLibrary ? TEXT("library-export") : TEXT("library"), ESearchCase::CaseSensitive)
         || !Doc->TryGetArrayField(TEXT("records"), Entries) || Entries->Num() > MaxPresets)

@@ -1,0 +1,1089 @@
+{
+	"version": 5,
+	"format": "bundle",
+	"selected": "a8530ad44d9d9e8f32f1b6b1c837a182",
+	"records": [
+		{
+			"id": "a8530ad44d9d9e8f32f1b6b1c837a182",
+			"category": "demonstration",
+			"name": "Working Configuration",
+			"value":
+			{
+				"wide": false,
+				"camera":
+				{
+					"mode": 7,
+					"projection": 0,
+					"inspection": false,
+					"four_three": false,
+					"position_cm": [
+						0,
+						-1400,
+						600
+					],
+					"angles_deg": [
+						-12,
+						90,
+						0
+					],
+					"target_cm": [
+						0,
+						0,
+						0
+					],
+					"pan_cm": [
+						0,
+						0,
+						0
+					],
+					"distance_cm": 10,
+					"fov_deg": 55,
+					"ortho_width_cm": 10,
+					"near_clip_cm": 10,
+					"sensitivity": 1,
+					"follow_id": "0"
+				},
+				"settings":
+				{
+					"version": 2,
+					"audio":
+					{
+						"master": 0.65000000000000002,
+						"bounce": 0.45000000000000001,
+						"enabled": true,
+						"muted": false,
+						"spatial": true,
+						"front": false
+					},
+					"gravity": 850,
+					"restitution": 0.88,
+					"initial_velocity": [
+						400,
+						220,
+						1200
+					],
+					"angular_velocity": [
+						0.90000000000000002,
+						1.7,
+						0.45000000000000001
+					],
+					"rotation": true,
+					"playback_speed": 1,
+					"quality": 3,
+					"shadows": true,
+					"reflection": true,
+					"diagnostics": false,
+					"ui_scale": 1,
+					"ui_opacity": 0.95999999999999996,
+					"keys": [
+						"F1",
+						"SpaceBar",
+						"R",
+						"F2",
+						"Escape",
+						"F4"
+					]
+				},
+				"ball":
+				{
+					"diameter_cm": 243.84,
+					"mass_kg": 1,
+					"density_kg_m3": 1000,
+					"use_density": false,
+					"material": "",
+					"position_cm": [
+						0,
+						0,
+						400
+					],
+					"velocity_cm_s": [
+						400,
+						220,
+						1200
+					],
+					"orientation_deg": [
+						0,
+						0,
+						0
+					],
+					"angular_rad_s": [
+						0.90000000000000002,
+						1.7,
+						0.45000000000000001
+					]
+				},
+				"material":
+				{
+					"pattern": 1,
+					"longitude": 12,
+					"latitude": 6,
+					"metallic": 0,
+					"roughness": 0.57999998331069946,
+					"specular": 0.11999999731779099,
+					"emissive": 0,
+					"coat": 0,
+					"coat_roughness": 0.15000000596046448,
+					"cap_degrees": 12,
+					"primary": [
+						0.37999999523162842,
+						0.0060000000521540642,
+						0.0080000003799796104
+					],
+					"secondary": [
+						0.92000001668930054,
+						0.92000001668930054,
+						0.87999999523162842
+					],
+					"north": [
+						1,
+						1,
+						1
+					],
+					"south": [
+						1,
+						1,
+						1
+					],
+					"panels": [
+						[
+							1,
+							0,
+							0
+						],
+						[
+							1,
+							1,
+							0
+						],
+						[
+							0,
+							0.55000001192092896,
+							1
+						],
+						[
+							1,
+							1,
+							1
+						],
+						[
+							0,
+							1,
+							0
+						],
+						[
+							1,
+							0.15000000596046448,
+							0
+						]
+					]
+				},
+				"ball_set":
+				{
+					"placement": "manual",
+					"seed": 0,
+					"last_id": "6",
+					"instances": [
+						{
+							"id": "1",
+							"name": "Ornaments 1",
+							"ball":
+							{
+								"diameter_cm": 160,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									0,
+									-300,
+									330
+								],
+								"velocity_cm_s": [
+									320,
+									340,
+									760
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									0.90000000000000002,
+									1.7,
+									0.45000000000000001
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.47999998927116394,
+									0.0080000003799796104,
+									0.028000000864267349
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						},
+						{
+							"id": "2",
+							"name": "Ornaments 2",
+							"ball":
+							{
+								"diameter_cm": 180,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									0,
+									0,
+									520
+								],
+								"velocity_cm_s": [
+									210,
+									205,
+									796
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									1.2,
+									1.3999999999999999,
+									0.65000000000000002
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.0080000003799796104,
+									0.36000001430511475,
+									0.079999998211860657
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						},
+						{
+							"id": "3",
+							"name": "Ornaments 3",
+							"ball":
+							{
+								"diameter_cm": 200,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									0,
+									300,
+									350
+								],
+								"velocity_cm_s": [
+									100,
+									70,
+									832
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									1.5,
+									1.1000000000000001,
+									0.85000000000000009
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.82999998331069946,
+									0.43999999761581421,
+									0.013000000268220901
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						},
+						{
+							"id": "4",
+							"name": "Ornaments 4",
+							"ball":
+							{
+								"diameter_cm": 220,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									300,
+									-300,
+									500
+								],
+								"velocity_cm_s": [
+									-10,
+									-65,
+									868
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									1.7999999999999998,
+									0.80000000000000004,
+									1.05
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.035000000149011612,
+									0.20000000298023224,
+									0.74000000953674316
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						},
+						{
+							"id": "5",
+							"name": "Ornaments 5",
+							"ball":
+							{
+								"diameter_cm": 240,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									300,
+									0,
+									260
+								],
+								"velocity_cm_s": [
+									-120,
+									-200,
+									904
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									2.1000000000000001,
+									0.5,
+									1.25
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.56000000238418579,
+									0.10999999940395355,
+									0.46000000834465027
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						},
+						{
+							"id": "6",
+							"name": "Ornaments 6",
+							"ball":
+							{
+								"diameter_cm": 260,
+								"mass_kg": 1,
+								"density_kg_m3": 1000,
+								"use_density": false,
+								"material": "",
+								"position_cm": [
+									300,
+									300,
+									530
+								],
+								"velocity_cm_s": [
+									-230,
+									-335,
+									940
+								],
+								"orientation_deg": [
+									0,
+									0,
+									0
+								],
+								"angular_rad_s": [
+									2.3999999999999999,
+									0.19999999999999996,
+									1.45
+								]
+							},
+							"material":
+							{
+								"pattern": 0,
+								"longitude": 12,
+								"latitude": 6,
+								"metallic": 0.31999999284744263,
+								"roughness": 0.20000000298023224,
+								"specular": 0.5,
+								"emissive": 0,
+								"coat": 0.77999997138977051,
+								"coat_roughness": 0.15000000596046448,
+								"cap_degrees": 12,
+								"primary": [
+									0.87000000476837158,
+									0.88999998569488525,
+									0.93000000715255737
+								],
+								"secondary": [
+									0.92000001668930054,
+									0.92000001668930054,
+									0.87999999523162842
+								],
+								"north": [
+									1,
+									1,
+									1
+								],
+								"south": [
+									1,
+									1,
+									1
+								],
+								"panels": [
+									[
+										1,
+										0,
+										0
+									],
+									[
+										1,
+										1,
+										0
+									],
+									[
+										0,
+										0.55000001192092896,
+										1
+									],
+									[
+										1,
+										1,
+										1
+									],
+									[
+										0,
+										1,
+										0
+									],
+									[
+										1,
+										0.15000000596046448,
+										0
+									]
+								]
+							}
+						}
+					]
+				},
+				"room":
+				{
+					"size_cm": [
+						1360,
+						1280,
+						1190
+					],
+					"materials": [
+						"",
+						"",
+						"",
+						"",
+						""
+					],
+					"recommended_ball_set": ""
+				},
+				"room_material":
+				{
+					"pattern": 1,
+					"cell_size_cm": [
+						170,
+						170
+					],
+					"primary": [
+						0.17000000178813934,
+						0.02500000037252903,
+						0.035000000149011612,
+						1
+					],
+					"secondary": [
+						0.10999999940395355,
+						0.15999999642372131,
+						0.12999999523162842,
+						1
+					],
+					"grid_color": [
+						0.15000000596046448,
+						0.15000000596046448,
+						0.15000000596046448,
+						1
+					],
+					"grid_spacing_cm": 60.959999084472656,
+					"grid_width_cm": 4.6329598426818848,
+					"grid_overlay": false,
+					"metallic": 0,
+					"roughness": 0.2800000011920929,
+					"specular": 0.55000001192092896,
+					"reflection": 0.64999997615814209
+				},
+				"lighting":
+				{
+					"authored": false,
+					"lights": [
+						{
+							"id": 1,
+							"name": "Warm key",
+							"type": 2,
+							"enabled": true,
+							"cast_shadows": true,
+							"position_cm": [
+								0,
+								-500,
+								1050
+							],
+							"orientation_deg": [
+								-34,
+								90,
+								0
+							],
+							"color": [
+								1,
+								0.76999998092651367,
+								0.52999997138977051,
+								1
+							],
+							"use_temperature": false,
+							"temperature_k": 6500,
+							"intensity": 6700,
+							"attenuation_radius_cm": 2000,
+							"source_radius_cm": 30,
+							"source_width_cm": 300,
+							"source_height_cm": 240,
+							"inner_cone_deg": 20,
+							"outer_cone_deg": 45
+						},
+						{
+							"id": 2,
+							"name": "Red rim",
+							"type": 0,
+							"enabled": true,
+							"cast_shadows": false,
+							"position_cm": [
+								-430,
+								300,
+								660
+							],
+							"orientation_deg": [
+								0,
+								0,
+								0
+							],
+							"color": [
+								1,
+								0.035000000149011612,
+								0.075000002980232239,
+								1
+							],
+							"use_temperature": false,
+							"temperature_k": 6500,
+							"intensity": 3400,
+							"attenuation_radius_cm": 2000,
+							"source_radius_cm": 30,
+							"source_width_cm": 300,
+							"source_height_cm": 240,
+							"inner_cone_deg": 20,
+							"outer_cone_deg": 45
+						},
+						{
+							"id": 3,
+							"name": "Green rim",
+							"type": 0,
+							"enabled": true,
+							"cast_shadows": false,
+							"position_cm": [
+								430,
+								280,
+								860
+							],
+							"orientation_deg": [
+								0,
+								0,
+								0
+							],
+							"color": [
+								0.035000000149011612,
+								1,
+								0.20000000298023224,
+								1
+							],
+							"use_temperature": false,
+							"temperature_k": 6500,
+							"intensity": 3100,
+							"attenuation_radius_cm": 2000,
+							"source_radius_cm": 30,
+							"source_width_cm": 300,
+							"source_height_cm": 240,
+							"inner_cone_deg": 20,
+							"outer_cone_deg": 45
+						}
+					]
+				},
+				"surfaces": [
+					{
+						"pattern": 1,
+						"cell_size_cm": [
+							170,
+							170
+						],
+						"primary": [
+							0.17000000178813934,
+							0.02500000037252903,
+							0.035000000149011612,
+							1
+						],
+						"secondary": [
+							0.10999999940395355,
+							0.15999999642372131,
+							0.12999999523162842,
+							1
+						],
+						"grid_color": [
+							0.15000000596046448,
+							0.15000000596046448,
+							0.15000000596046448,
+							1
+						],
+						"grid_spacing_cm": 60.959999084472656,
+						"grid_width_cm": 4.6329598426818848,
+						"grid_overlay": false,
+						"metallic": 0,
+						"roughness": 0.2800000011920929,
+						"specular": 0.55000001192092896,
+						"reflection": 0.64999997615814209
+					},
+					{
+						"pattern": 0,
+						"cell_size_cm": [
+							60.960000000000001,
+							60.960000000000001
+						],
+						"primary": [
+							0.032000001519918442,
+							0.094999998807907104,
+							0.061000000685453415,
+							1
+						],
+						"secondary": [
+							0.15000000596046448,
+							0.15000000596046448,
+							0.15000000596046448,
+							1
+						],
+						"grid_color": [
+							0.23000000417232513,
+							0.15999999642372131,
+							0.063000001013278961,
+							1
+						],
+						"grid_spacing_cm": 85,
+						"grid_width_cm": 2,
+						"grid_overlay": false,
+						"metallic": 0,
+						"roughness": 0.81000000238418579,
+						"specular": 0.079999998211860657,
+						"reflection": 0
+					},
+					{
+						"pattern": 0,
+						"cell_size_cm": [
+							60.960000000000001,
+							60.960000000000001
+						],
+						"primary": [
+							0.032000001519918442,
+							0.094999998807907104,
+							0.061000000685453415,
+							1
+						],
+						"secondary": [
+							0.15000000596046448,
+							0.15000000596046448,
+							0.15000000596046448,
+							1
+						],
+						"grid_color": [
+							0.23000000417232513,
+							0.15999999642372131,
+							0.063000001013278961,
+							1
+						],
+						"grid_spacing_cm": 85,
+						"grid_width_cm": 2,
+						"grid_overlay": false,
+						"metallic": 0,
+						"roughness": 0.81000000238418579,
+						"specular": 0.079999998211860657,
+						"reflection": 0
+					},
+					{
+						"pattern": 0,
+						"cell_size_cm": [
+							60.960000000000001,
+							60.960000000000001
+						],
+						"primary": [
+							0.032000001519918442,
+							0.094999998807907104,
+							0.061000000685453415,
+							1
+						],
+						"secondary": [
+							0.15000000596046448,
+							0.15000000596046448,
+							0.15000000596046448,
+							1
+						],
+						"grid_color": [
+							0.23000000417232513,
+							0.15999999642372131,
+							0.063000001013278961,
+							1
+						],
+						"grid_spacing_cm": 85,
+						"grid_width_cm": 2,
+						"grid_overlay": false,
+						"metallic": 0,
+						"roughness": 0.81000000238418579,
+						"specular": 0.079999998211860657,
+						"reflection": 0
+					},
+					{
+						"pattern": 0,
+						"cell_size_cm": [
+							60.960000000000001,
+							60.960000000000001
+						],
+						"primary": [
+							0.032000001519918442,
+							0.094999998807907104,
+							0.061000000685453415,
+							1
+						],
+						"secondary": [
+							0.15000000596046448,
+							0.15000000596046448,
+							0.15000000596046448,
+							1
+						],
+						"grid_color": [
+							0.23000000417232513,
+							0.15999999642372131,
+							0.063000001013278961,
+							1
+						],
+						"grid_spacing_cm": 85,
+						"grid_width_cm": 2,
+						"grid_overlay": false,
+						"metallic": 0,
+						"roughness": 0.81000000238418579,
+						"specular": 0.079999998211860657,
+						"reflection": 0
+					}
+				]
+			},
+			"links":
+			{
+			}
+		}
+	]
+}

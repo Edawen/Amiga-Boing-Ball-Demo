@@ -11,7 +11,7 @@
 | Reusable Ball Sets | alpha.3 | Stable instance IDs, deterministic placement, overrides, transfers and resolved snapshots |
 | Room and surface customization | alpha.4 | Shared geometry and bounds, per-surface assignment and reusable rooms |
 | Configurable lighting and multi-ball reflections | alpha.4 | Authored baseline and measured response for custom arrangements |
-| Cameras, Classic Amiga and themed demonstrations | alpha.5 | Envelope-safe and inspection views, factory protection and portable dependencies |
+| Cameras, Classic Amiga and themed demonstrations | alpha.5 | Envelope-safe and inspection views, stable-ID follow, presentation cutaways, six protected demonstrations and portable dependencies |
 | Educational visualization | alpha.6 | Measured data and clearly labeled prediction |
 | Audio customization | alpha.6 | Original assets, categorized and per-ball impacts, bounded voices |
 | Benchmarking, screenshots and display | alpha.7 | Real metrics, portable outputs, confirmation and rollback |

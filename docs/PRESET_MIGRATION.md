@@ -13,3 +13,7 @@ Version-1 alpha.1 documents continue to gain the authored Ball and Ball Material
 ## Alpha.3 to alpha.4
 
 Version 3 libraries and portable documents load as the exact authored room, surface material and lights. Existing linked demonstrations gain explicit factory Room, Room Material and Lighting components. Ball, Ball Material and Ball Set IDs, overrides, record names and default assignments are preserved. The next ordinary save writes version 4 under the existing atomic backup policy. Loading older version 1 and 2 documents still applies the previous migration steps.
+
+## Alpha.4 to alpha.5
+
+The next atomic save writes version 5. Older false wide flags map to the authored Original profile and true flags map to historical Wide. Custom IDs, defaults, references and snapshots carry forward. Camera gestures outside the applied workflow and the current simulation transforms are transient.

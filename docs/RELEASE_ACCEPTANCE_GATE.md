@@ -1,5 +1,9 @@
 # Release acceptance gate
 
+## Requalifying after a packaging-only change
+
+The development fingerprint covers the packager. After changing it, generate a new Release report. Preserve and verify the original report and compare the fingerprinted inputs and compiled runtime before reusing any existing soak. The documented `--soak-evidence` option revalidates the original demonstration's launch, telemetry and resource records. It runs the customized soak again for alpha.5. Paired adoption through `--adopt-soaks-from` also requires the original report to inventory its measured source identity, Unreal executable and compiled module. An alpha.5 corrective run without that record uses the single-soak option and a fresh customized run.
+
 ## v1.1.0-alpha.1 source candidate
 
 Run the complete Release profile for the exact alpha.1 revision. Review the existing matched fixed views and separately exercise the F1 interface at native 1080p and 4K with manual scales 0.75, 1 and 1.5. The interface review records its project fingerprint, observations and the SHA-256 of the native layout, rendering and working-configuration captures. The [alpha.1 checklist](V110_ALPHA1_ACCEPTANCE_CHECKLIST.md) records the milestone's scope and evidence.

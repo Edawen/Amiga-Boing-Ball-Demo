@@ -4,7 +4,8 @@ The ball runs autonomously. Press **F1** to show or hide the control panel, **F2
 
 - **Playback** controls pause, resume, reset, single-step and rate. Pause before stepping.
 - **Physics** changes are applied together with a reset. See [demonstration controls](DEMONSTRATION_CONTROLS.md) for units and ranges.
-- **Cameras** offers the default and wide views. Both are fitted to the motion envelope.
+- **Camera** offers the original and wide views, room-relative fixed views, Orbit, Automatic Fit, Follow Ball and Inspection. See [camera controls](CAMERA_CONTROLS.md).
+- **Demonstration** loads a complete factory or custom scene. See [factory demonstrations](FACTORY_DEMONSTRATIONS.md) and [preset composition](DEMONSTRATION_PRESETS.md).
 - **Rendering** offers presets, dynamic shadows and floor reflection. Ultra is the authored default.
 - **Audio** offers master and bounce levels, mute, spatial sound, front wall sound and a test sound. See [audio controls](AUDIO_CONTROLS.md).
 - **Interface and shortcuts** lets you apply scale, opacity and key changes. See [input bindings](INPUT_BINDINGS.md).

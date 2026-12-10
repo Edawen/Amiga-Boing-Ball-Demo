@@ -1,6 +1,25 @@
-# v1.1.0-alpha.4 development handoff
+# v1.1.0-alpha.5 development handoff
+
+The [alpha.5 checklist](docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md) tracks advanced cameras, complete demonstrations and current evidence. Educational overlays and audio expansion begin only after separate authorization. Android remains deferred to v2.0.0.
+
+## Alpha.5 corrective pass
+
+Controlled profiling isolated a game-thread timing artifact from per-frame CSV enumeration during recording. The corrected runner waits out the measured frame window under the same configuration and gate. Classic 4:3 and native widescreen are verified in PIE and cooked Win64. The original corrected Release run at Saved/Qualification/v110-alpha5-corrective-final passed all 13 checks with two fresh soaks. Temporary verification then caught and rejected an encoded copyright mismatch in the packager. The final applicable 13-pass Release run is Saved/Qualification/v110-alpha5-packaging-verified. The accepted renderer settings, 512-frame callback and benchmark limits are unchanged. The report validates the unchanged runtime's earlier default soak and a fresh customized soak. The original complete run and the packaging rejection remain preserved.
+
+Do not start alpha.6 before independent alpha.5 acceptance and authorization.
+
+## Pre-correction alpha.5 disposition
+
+The revised candidate passed live camera and scene checks, all six native capture pairs and Win64 Development cooking. The Release gate failed at 11.0056 ms fixed-1080p P99. The configured threshold remains approximately 10.8663 ms. The first performance comparison and the revised raw evidence are both retained. Do not promote an archive while this gate is unresolved. The revised Release report is under Saved/Qualification/v110-alpha5-revised. Original live gameplay passed 1,833.973 wall seconds. The customized session stopped at 1,387.367 simulated seconds after an audio-buffer underrun. A separate same-fingerprint repeat passed under Saved/Qualification/v110-alpha5-multi-soak-repeat with 1,837.420 wall seconds, 1,804.208333 simulated seconds and zero audio-buffer warnings. The original Release report remains intact and unqualified.
+
+Cooked 1080p and 4K verification, camera-operation video, linked composition, and Christmas snapshot transfer are in [workstation path omitted] Live follow and scene replacement evidence is under Saved/Qualification/v110-alpha5-resource-check-2. The frozen alpha.4 archive and all earlier releases remain preserved. See [test results](docs/TEST_RESULTS.md).
+
+## Alpha.4 history
+
 
 Track the active room, surface, lighting and reflection work in the [alpha.4 checklist](docs/V110_ALPHA4_ACCEPTANCE_CHECKLIST.md). The final Release retry passed 13 of 13 checks. The packaged evidence preserves the first performance failure, the passing repeat and two full live soaks verified against the same compiled runtime. [Test results](docs/TEST_RESULTS.md) record the native 1080p, 4K cooked, shadow and rendering evidence.
+
+The frozen candidate is `releases/Amiga-Boing-v1.1.0-alpha.4.zip`. It contains 774 files and 301,425,882 bytes. SHA-256 is `26d65a21f4e60b2ec9093394f930cc856aa298bcdd65dbebd4cbee560a032dfe`. Fresh extraction verified all 773 manifest entries, 522 included qualification hashes, 78 PNGs, 5 WAVs and 2 MP4s. Post-freeze preservation verified 17 earlier ZIPs and all 440 MCP fixtures. The frozen package subsequently received independent technical acceptance. See the separate receipt under releases.
 
 ## v1.1.0-alpha.3 historical handoff
 

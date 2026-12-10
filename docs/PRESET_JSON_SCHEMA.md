@@ -22,3 +22,7 @@ Schema versions 1 and 2 remain readable. The JSON schema checks document shape a
 ## Version 4
 
 Version 4 adds `room`, `room_material`, `surfaces` and `lighting` to each preset value. Room size is `size_cm` in X/Y/Z order. Its `materials` array has five stable IDs or empty local slots. `surfaces` contains five complete material values in Floor, Ceiling, Back, Left and Right order. Lighting records store an `authored` flag and a bounded array of identified emitters. Version 4 retains the version-3 Ball Set representation and keeps the older document definitions available for migration.
+
+## Version 5
+
+Each value includes a camera object. Mode and projection have stable integer codes. Positions, targets, pan and lens distances are in centimeters. Angles and field of view are in degrees. The follow ID is a canonical 64-bit decimal string. Zero means no selection. The wide flag is retained for compatibility and must agree with Wide mode. All three formats retain their existing dependency and factory-reference conventions.

@@ -45,3 +45,7 @@ Alpha.2 activates one Ball and one Ball Material without replacing the accepted 
 The [alpha.3 checklist](V110_ALPHA3_ACCEPTANCE_CHECKLIST.md) tracks Ball Sets and the independent solver. See the [multi-ball architecture](MULTI_BALL_ARCHITECTURE.md) for application paths.
 
 The [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md) tracks independently reusable rooms, surfaces, lights and custom scene reflections.
+
+## Alpha.5 camera and demonstration implementation
+
+See [Camera architecture](CAMERA_ARCHITECTURE.md), [Demonstration presets](DEMONSTRATION_PRESETS.md) and the [alpha.5 acceptance checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).

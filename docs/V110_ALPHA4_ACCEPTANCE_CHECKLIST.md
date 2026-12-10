@@ -29,5 +29,11 @@ Reread after context compaction. PASS requires observed evidence. FAIL records o
 | Q03 | Complete a distinct customized room multi-ball and lighting soak of at least 30 minutes. | PASS | Four balls, three lights and the reflective room ran for 1,840.987 wall and 1,805.483 simulated seconds with 931 pair contacts and no stability violations. |
 | Q04 | Measure one, four and eight balls, representative lighting and reflection cost, and resources. | PASS | Native 1080p, 4K rendering checks and 31 resource samples characterize the measured custom fixtures. The separate Release performance gate retains its original limits. |
 | D01 | Document supported scene, material, lighting and reflection architecture and limits. | PASS | Room, pattern, lighting, reflection and reconstruction guides plus v4 JSON schema document the supported architecture. |
-| Z01 | Verify and promote the temporary alpha.4 source archive. | NOT TESTED | Workspace qualification passed. Exact archive verification and promotion follow staging. |
-| Z02 | Obtain independent alpha.4 technical acceptance. | BLOCKED | Independent review follows candidate delivery. |
+| Z01 | Verify and promote the temporary alpha.4 source archive. | PASS | The exact temporary ZIP passed the promotion gate. Separate fresh extraction verified all 773 manifest entries and 522 included qualification evidence hashes. |
+| Z02 | Obtain independent alpha.4 technical acceptance. | PASS | Release-owner independent technical acceptance and separate frozen-archive receipt. |
+
+## Post-promotion verification
+
+Workspace totals are 27 PASS, 0 BLOCKED, 0 FAIL, 0 NOT TESTED and 0 WAIVED. The archived checklist records Z01 before staging. Fresh extraction and the independent post-promotion workspace preservation check completed afterward.
+
+The frozen source candidate contains 774 files and 301,425,882 bytes. Its SHA-256 is `26d65a21f4e60b2ec9093394f930cc856aa298bcdd65dbebd4cbee560a032dfe`.

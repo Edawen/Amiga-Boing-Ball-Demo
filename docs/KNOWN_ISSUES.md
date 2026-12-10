@@ -30,3 +30,11 @@ Alpha.3 models frictionless spherical contacts with fixed spin, a deterministic 
 - Room edits keep the accepted backdrop look. The background remains a fixed appearance in this milestone.
 - The 64-ball implementation cap is inherited from alpha.3. Its archived native test recorded a 34.614 ms maximum step duration. The extended live custom-room qualification covers a four-ball configuration.
 - The first alpha.4 Release performance run crossed the fixed-1080p P99 gate at 10.8877 ms. The unchanged retry gate passed at 10.8242 ms. The fixed and moving 1080p timing warnings remain. Raw timings and the failed comparison are retained. See [test results](TEST_RESULTS.md).
+
+## Alpha.5
+
+- The custom floor reflection switch toggles the additional clear-coat lobe. Ordinary PBR response can remain visible. Modern Original retains the analytical floor projection.
+- Cutaways can change shadow occlusion and reflected detail. Their mathematical boundaries stay active.
+- Perspective uses the engine-managed near plane. Orthographic views apply the profile's near distance.
+- Classic Amiga is a retro-inspired interpretation with the existing original synthesized sounds. The initial alpha.5 captures lost the requested matte. The corrective builds apply the crop through the authored Cine Camera.
+- Before correction, alpha.5 fixed-1080p P99 reached 11.0056 ms and failed its gate. Profiling isolated the benchmark's per-frame CSV discovery in a dense historical capture directory. The corrected capture runs discovery after the sample. Both historical reports are retained. The same threshold applies.
