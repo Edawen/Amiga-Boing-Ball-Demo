@@ -2,7 +2,14 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-## v0.6.0 - collision audio
+## v0.7.0 - performance optimization
+
+- Reduce the Windows mixer callback from 1,024 to 512 frames at 48 kHz and verify the change with speaker-loopback measurements.
+- Add Unreal Insights scopes for world tick, fixed-step playback, presentation, telemetry and collision audio.
+- Record repeatable 1080p and 4K performance trials, an extended gameplay run and per-process memory measurements.
+- Retain the accepted Ultra renderer and the v0.4.0 moving-shadow and temporal-noise waivers.
+
+## v0.6.0 - collision audio, independently accepted
 
 - Expose exact collision events from the analytical solver and drive bounded spatial Unreal audio from the fixed-step playback batch.
 - Add three original synthesized PCM bounce variants, including a configurable front-boundary wall sound.

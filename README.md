@@ -1,4 +1,4 @@
-# Amiga Boing v0.6.0 collision audio
+# Amiga Boing v0.7.0 performance
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -10,6 +10,8 @@ The original MCP content is retained as a regression fixture in the development 
 In the playing viewport, press **F1** to open the native control panel. Use **Space** to pause or resume, **R** to reset, and **F2** to show diagnostics. The [demonstration controls](docs/DEMONSTRATION_CONTROLS.md) describe playback, physics, cameras and rendering presets. See [settings](docs/SETTINGS.md) for preferences and the [v0.5.0 checklist](docs/V050_ACCEPTANCE_CHECKLIST.md) for release verification.
 
 Bounce audio follows the analytically solved contacts. Press **F4** to mute, or open the [Audio controls](docs/AUDIO_CONTROLS.md) for level, spatial, front-plane and preview options. See the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) for release verification.
+
+v0.7.0 uses a shorter Windows audio callback and keeps the accepted Ultra renderer. The [performance baseline](docs/PERFORMANCE_BASELINE.md), [optimization results](docs/OPTIMIZATION_RESULTS.md) and [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) describe the measurements and candidate status.
 
 ## Review
 

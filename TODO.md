@@ -18,17 +18,18 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.6.0 review
+## v0.7.0 review
 
-- Review the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) before authorizing the next release.
+- Review the [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) before authorizing the next release.
+- Further audio latency work depends on a controlled comparison with the device period, endpoint format and recorder clock held fixed. The sub-50 ms target is exploratory.
 
 ## v0.4.0 follow-up
 
 - Synchronize reflected checkerboard division parameters with the actual ball material rather than hardcoding longitude and latitude divisions.
 
-## Optional v0.7.0 rendering optimization
+## Optional rendering research
 
-- Improve moving-shadow stability and reduce temporal noise using the matched motion and fixed-pose measurements from v0.4.0. See the [rendering benchmarks](docs/RENDERING_BENCHMARKS.md).
+- Investigate moving-shadow stability or temporal noise when a controlled comparison shows a perceptible benefit. Keep the v0.4.0 waivers and the associated evidence in the [rendering benchmarks](docs/RENDERING_BENCHMARKS.md).
 
 ## v0.2.0 completed source improvements
 

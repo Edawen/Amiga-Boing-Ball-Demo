@@ -1,5 +1,7 @@
 # Architecture
 
+See the [performance architecture](PERFORMANCE_ARCHITECTURE.md) for the runtime profiling boundaries and Windows audio callback configuration.
+
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
 ## Owners

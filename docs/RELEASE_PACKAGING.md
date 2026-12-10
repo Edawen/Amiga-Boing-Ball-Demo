@@ -2,6 +2,12 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.7.0 performance evidence
+
+For v0.7.0, use the v0.6.0 audio and control evidence arguments together with `--performance-evidence`. Supply the current build, strict qualification, native and Python transcripts, and current exact-resolution screenshots. The performance directory supplies the fixed benchmark matrices, preset and interface measurements, resource samples, speaker recordings and current audiovisual evidence. The packager requires at least 1,800 elapsed and simulated seconds with all six impacts and zero out-of-bounds samples. It also requires exact state equivalence against accepted v0.6.0.
+
+The raw Insights traces remain outside the ZIP. The included evidence inventory records their paths, byte sizes and SHA-256 checksums. Timing exports and measurements travel with the candidate. Use `--verify-only` first. Promotion of `releases/Amiga-Boing-v0.7.0.zip` requires matching manifest, CRC, extraction, local links and release exclusions. The six accepted releases are preserved.
+
 ## v0.6.0 candidate
 
 Use `--version 0.6.0` with current build, native tests, qualification, soak and gameplay screenshots. Pass `--audio-evidence Saved/v060`, together with the accepted controls and renderer evidence directories. The audio evidence includes the native collision and solver equivalence reports, Unreal automation, captured speaker PCM, representative gameplay video, timing comparison and performance samples. The project source includes the authored WAVs and engine SoundWaves. Follow the [audio synthesis and provenance notes](SOUND_SYNTHESIS.md). Verify the temporary ZIP before promotion.

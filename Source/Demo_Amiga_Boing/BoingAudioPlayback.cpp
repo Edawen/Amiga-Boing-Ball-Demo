@@ -7,6 +7,7 @@
 #include "Components/AudioComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 
@@ -46,6 +47,7 @@ void FBoingAudioPlayback::Present(UWorld& World, const std::vector<Boing::Collis
     const Boing::AudioOptions& Options)
 {
     if (Events.empty()) return;
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingAudioImpactBatch);
     if (TraceAudio.GetValueOnGameThread())
     {
         for (const auto& Event : Events)
@@ -56,7 +58,13 @@ void FBoingAudioPlayback::Present(UWorld& World, const std::vector<Boing::Collis
                 Event.IncomingSpeed, Event.Contact.X, Event.Contact.Y, Event.Contact.Z);
         }
     }
-    for (const auto& Event : Sequence.Select(Events, Options)) Play(World, Event, Options, false);
+    // End the policy timing before handing eligible events to Unreal audio.
+    const auto Selected = [&]
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(BoingAudioSelect);
+        return Sequence.Select(Events, Options);
+    }();
+    for (const auto& Event : Selected) Play(World, Event, Options, false);
 }
 
 bool FBoingAudioPlayback::Preview(UWorld& World, const Boing::AudioOptions& Options)
@@ -67,6 +75,7 @@ bool FBoingAudioPlayback::Preview(UWorld& World, const Boing::AudioOptions& Opti
 bool FBoingAudioPlayback::Play(UWorld& World, const Boing::CollisionEvent& Event,
     const Boing::AudioOptions& Options, bool bPreview)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingAudioPlay);
     const float Gain = static_cast<float>(Boing::ImpactGain(Event.IncomingSpeed, Options));
     USoundWave* Sound = Event.Face == Boing::Boundary::Floor ? Floor.Get()
         : Event.Face == Boing::Boundary::Ceiling ? Ceiling.Get() : Wall.Get();
@@ -74,9 +83,13 @@ bool FBoingAudioPlayback::Play(UWorld& World, const Boing::CollisionEvent& Event
     Voices.RemoveAll([](const auto& Voice) { return !Voice.IsValid() || !Voice->IsPlaying(); });
     if (Voices.Num() >= MaximumVoices) return false;
     const FVector Point(Event.Contact.X, Event.Contact.Y, Event.Contact.Z);
-    UAudioComponent* Voice = Options.Spatial
-        ? UGameplayStatics::SpawnSoundAtLocation(&World, Sound, Point, FRotator::ZeroRotator, Gain, 1, 0, Attenuation.Get())
-        : UGameplayStatics::SpawnSound2D(&World, Sound, Gain);
+    UAudioComponent* Voice;
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(BoingAudioSubmit);
+        Voice = Options.Spatial
+            ? UGameplayStatics::SpawnSoundAtLocation(&World, Sound, Point, FRotator::ZeroRotator, Gain, 1, 0, Attenuation.Get())
+            : UGameplayStatics::SpawnSound2D(&World, Sound, Gain);
+    }
     if (!Voice) return false;
     Voices.Add(Voice);
     UE_CLOG(TraceAudio.GetValueOnGameThread(), LogBoingAudio, Display,

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0")
 DOCUMENTS = (
     "DESIGN", "ARCHITECTURE", "SCENE_CONSTRUCTION", "DEVELOPER_GUIDE", "TEST_PLAN",
     "TEST_RESULTS", "KNOWN_ISSUES", "RELEASE_PACKAGING", "BALL_GEOMETRY",
@@ -64,6 +65,33 @@ AUDIO_REPORTS = (
     "collision.txt", "solver-equivalence.txt", "playback.txt", "automation.txt", "audio-verification.json",
     "audio-live.json", "performance.json", "soak.json", "preservation.json", "audio-enabled.csv", "audio-muted.csv",
     "speaker-loopback.wav", "demo.mp4", "waveform.png", "av-capture.json", "collision-trace.txt", "envelope.json",
+)
+PERFORMANCE_DOCS = tuple(f"docs/{name}.md" for name in (
+    "V070_ACCEPTANCE_CHECKLIST", "PERFORMANCE_ARCHITECTURE", "PROFILING_METHODS",
+    "PERFORMANCE_BASELINE", "OPTIMIZATION_RESULTS", "AUDIO_LATENCY", "MEMORY_AND_RESOURCES",
+))
+PERFORMANCE_REPORTS = (
+    "environment.json", "benchmark-summary.json", "accepted-stats.csv", "accepted-threads.csv",
+    "candidate-stats.csv", "candidate-threads.csv", "audio-latency.json", "mixer-accepted.txt",
+    "mixer-final.txt", "soak.json", "soak-memory.csv", "resource-cycles.csv",
+    "solver-equivalence.txt", "solver-performance.txt", "playback.txt", "collision.txt",
+    "automation.txt", "preservation.json", "external-evidence.json", "visual-comparison.json",
+    "accepted-gpu-graphics.csv", "candidate-gpu-graphics.csv", "candidate-boing-timing.csv",
+    "candidate-audiomixer-timing.csv", "profile-summary.json", "visual-comparison.png",
+    "current-waveform.png", "current-gameplay.mp4",
+    "current-speaker-loopback.wav", "accepted-speaker-loopback.wav",
+    "accepted-av-capture.json", "current-av-capture.json", "audio-enabled.json", "envelope.json",
+    "startup.json", "runtime-controls.json", "first-audio-assets.json", "resource-breakdown.txt",
+)
+PERFORMANCE_IMAGES = {
+    "ultra-baseline-fixed.png": (3840, 2160),
+    "ultra-candidate-fixed.png": (3840, 2160),
+    "low-candidate-fixed.png": (3840, 2160),
+    "audio-section-4k.png": (3840, 2160),
+}
+PERFORMANCE_TRIAL_FOLDERS = (
+    "baseline-fixed", "final-fixed", "reference-1024", "moving", "moving-retest",
+    "presets", "ui", "audio-overhead", "gpu-screening",
 )
 ANIMATION_FILES = (
     "Source/Demo_Amiga_Boing/BoingSimulation.h", "Source/Demo_Amiga_Boing/BoingSimulation.cpp",
@@ -319,12 +347,46 @@ def add_audio_evidence(folder, inputs):
         inputs[f"docs/evidence/audio/{name}"] = folder / name
 
 
+def add_performance_evidence(folder, inputs):
+    """Require current performance data and a continuous 30-minute live gameplay record."""
+    soak = json.loads((folder / "soak.json").read_text(encoding="utf-8-sig"))
+    if (soak["wall_seconds"] < 1800 or soak["simulated_seconds"] < 1800
+            or soak["out_of_bounds"] != 0 or len(soak["impacts"]) != 6
+            or min(soak["impacts"].values()) <= 0):
+        raise ValueError("Supply a successful continuous 30-minute default gameplay run")
+    if "72000 accepted v0.6.0 states matched exactly" not in read_transcript(folder / "solver-equivalence.txt"):
+        raise ValueError("Supply a current v0.6.0 state-equivalence transcript")
+    verify_png(folder / "current-waveform.png", (1600, 560))
+    verify_png(folder / "visual-comparison.png", (1920, 1160))
+    with (folder / "current-gameplay.mp4").open("rb") as video:
+        if video.read(8)[4:] != b"ftyp":
+            raise ValueError("Invalid current gameplay video")
+    destination = "docs/evidence/performance"
+    for name, size in PERFORMANCE_IMAGES.items():
+        verify_png(folder / name, size)
+        inputs[f"{destination}/{name}"] = folder / name
+    for name in PERFORMANCE_REPORTS:
+        inputs[f"{destination}/{name}"] = folder / name
+    for group in PERFORMANCE_TRIAL_FOLDERS:
+        reference = folder / group
+        trials = json.loads((reference / "trials.json").read_text(encoding="utf-8"))
+        if not trials:
+            raise ValueError(f"Missing performance trials in {group}")
+        names = tuple(f"{trial['name']}.csv" for trial in trials)
+        if len(set(names)) != len(names):
+            raise ValueError(f"Duplicate performance trial name in {group}")
+        for name in ("initial.json", "trials.json", *names):
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+\.(json|csv)", name):
+                raise ValueError(f"Unexpected performance evidence name: {name}")
+            inputs[f"{destination}/{group}/{name}"] = reference / name
+
+
 def stage_project(root, stage, args):
     """Copy allowlisted project files and validate explicitly selected evidence."""
-    animation = args.version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
-    rendering = args.version in {"0.4.0", "0.5.0", "0.6.0"}
-    controls = args.version in {"0.5.0", "0.6.0"}
-    audio = args.version == "0.6.0"
+    animation = args.version in RELEASE_VERSIONS[1:]
+    rendering = args.version in RELEASE_VERSIONS[2:]
+    controls = args.version in RELEASE_VERSIONS[3:]
+    audio = args.version in RELEASE_VERSIONS[4:]
     screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
                                             *(RENDERING_FILES if rendering else ()))}
@@ -377,12 +439,17 @@ def stage_project(root, stage, args):
         for name in AUDIO_SOURCES:
             inputs[name] = root / name
         add_audio_evidence(args.audio_evidence, inputs)
+    if args.version == "0.7.0":
+        inputs["tools/boing_resource_monitor.ps1"] = root / "tools/boing_resource_monitor.ps1"
+        add_performance_evidence(args.performance_evidence, inputs)
     for rel, source in sorted(inputs.items()):
         if not source.is_file():
             raise FileNotFoundError(source)
         target = stage / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        if animation and Path(rel).parent.as_posix() == "docs/evidence" and Path(rel).name in ANIMATION_TRANSCRIPTS:
+        animation_log = animation and Path(rel).parent.as_posix() == "docs/evidence" and Path(rel).name in ANIMATION_TRANSCRIPTS
+        performance_log = rel.startswith("docs/evidence/performance/") and Path(rel).suffix == ".txt"
+        if animation_log or performance_log:
             target.write_text(read_transcript(source), encoding="utf-8")
         else:
             shutil.copyfile(source, target)
@@ -402,8 +469,8 @@ def stage_project(root, stage, args):
 
 def verify_extracted_project(stage, version="0.2.0"):
     """Check the extracted candidate's required files, config and local links."""
-    animation = version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
-    controls = version in {"0.5.0", "0.6.0"}
+    animation = version in RELEASE_VERSIONS[1:]
+    controls = version in RELEASE_VERSIONS[3:]
     screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     required = [
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
@@ -412,7 +479,7 @@ def verify_extracted_project(stage, version="0.2.0"):
     if animation:
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
-    if version in {"0.4.0", "0.5.0", "0.6.0"}:
+    if version in RELEASE_VERSIONS[2:]:
         required.extend(RENDERING_FILES)
         required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
         required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
@@ -420,10 +487,15 @@ def verify_extracted_project(stage, version="0.2.0"):
     if controls:
         required.extend(CONTROLS_DOCS)
         required.extend(f"docs/evidence/controls/{name}" for name in CONTROLS_REPORTS)
-    if version == "0.6.0":
+    if version in RELEASE_VERSIONS[4:]:
         required.extend((*AUDIO_DOCS, *AUDIO_SOURCES))
         required.extend(f"Content/Boing/Audio/SW_Boing{name}.uasset" for name in ("Floor", "Wall", "Ceiling"))
         required.extend(f"docs/evidence/audio/{name}" for name in AUDIO_REPORTS)
+    if version == "0.7.0":
+        required.extend((*PERFORMANCE_DOCS, "tools/boing_resource_monitor.ps1"))
+        required.extend(f"docs/evidence/performance/{name}" for name in (*PERFORMANCE_REPORTS, *PERFORMANCE_IMAGES))
+        for group in PERFORMANCE_TRIAL_FOLDERS:
+            required.extend(f"docs/evidence/performance/{group}/{name}" for name in ("initial.json", "trials.json"))
     for rel in required:
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
@@ -465,25 +537,28 @@ def verify_extracted_project(stage, version="0.2.0"):
 def main():
     """Build in an owned temporary directory and promote only a verified ZIP."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"), default="0.2.0")
+    parser.add_argument("--version", choices=RELEASE_VERSIONS, default="0.2.0")
     animation_flags = tuple(field.replace("_", "-") for field in ANIMATION_EVIDENCE)
     for name in (*SCREENSHOTS, "controls", "controls-4k", "diagnostics", "qualification", *animation_flags):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--render-evidence", type=Path)
     parser.add_argument("--controls-evidence", type=Path)
     parser.add_argument("--audio-evidence", type=Path)
+    parser.add_argument("--performance-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     args = parser.parse_args()
-    animation = args.version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
-    rendering = args.version in {"0.4.0", "0.5.0", "0.6.0"}
-    controls = args.version in {"0.5.0", "0.6.0"}
+    animation = args.version in RELEASE_VERSIONS[1:]
+    rendering = args.version in RELEASE_VERSIONS[2:]
+    controls = args.version in RELEASE_VERSIONS[3:]
     evidence = (*ANIMATION_SCREENSHOTS, *animation_flags) if animation else SCREENSHOTS
     if rendering:
         evidence = (*evidence, "render-evidence")
     if controls:
         evidence = (*evidence, "controls", "controls-4k", "diagnostics", "controls-evidence")
-    if args.version == "0.6.0":
+    if args.version in RELEASE_VERSIONS[4:]:
         evidence = (*evidence, "audio-evidence")
+    if args.version == "0.7.0":
+        evidence = (*evidence, "performance-evidence")
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
@@ -491,7 +566,7 @@ def main():
     releases.mkdir(exist_ok=True)
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
-    if args.version in {"0.2.0", "0.3.0", "0.4.0", "0.5.0"} and not args.verify_only and output.exists():
+    if args.version in RELEASE_VERSIONS[:-1] and not args.verify_only and output.exists():
         parser.error(f"The accepted v{args.version} archive is protected. Use --verify-only.")
     # TemporaryDirectory owns precisely this newly created child.
     with tempfile.TemporaryDirectory(prefix=f".boing-v{args.version}-", dir=releases) as directory:

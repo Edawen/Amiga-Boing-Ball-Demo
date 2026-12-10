@@ -18,6 +18,7 @@
 #include "DynamicRHI.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "UObject/Package.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBoingSimulation, Log, All);
@@ -199,6 +200,7 @@ TStatId UBoingWorldSubsystem::GetStatId() const
 
 void UBoingWorldSubsystem::Tick(float DeltaTime)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingWorldTick);
     UStaticMeshComponent* Mesh = Ball.Get();
     if (!Mesh)
     {
@@ -212,7 +214,13 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         }
     }
     const double Previous = Simulation.GetState().Seconds;
-    if (!Simulation.Advance(DeltaTime))
+    bool bAdvanced;
+    {
+        // Includes fixed-step scheduling and collision collection for the live frame.
+        TRACE_CPUPROFILER_EVENT_SCOPE(BoingPlaybackAdvance);
+        bAdvanced = Simulation.Advance(DeltaTime);
+    }
+    if (!bAdvanced)
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing stopped after rejecting a simulation frame"));
         ReportSample(TEXT("error"));
@@ -234,6 +242,7 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         ++DiagnosticFrames;
         if (Now - DiagnosticsStart >= 0.25)
         {
+            TRACE_CPUPROFILER_EVENT_SCOPE(BoingDiagnosticsUpdate);
             const double Frame = (Now - DiagnosticsStart) / DiagnosticFrames;
             const uint32 GPU = GDynamicRHI ? RHIGetGPUFrameCycles() : 0;
             const auto& S = Simulation.GetState();
@@ -355,6 +364,7 @@ FText UBoingWorldSubsystem::GetDiagnostics() const
 
 void UBoingWorldSubsystem::ApplyPose(UStaticMeshComponent& Mesh)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingApplyPose);
     const auto& State = Simulation.GetState();
     const auto& Q = State.Rotation;
     const FVector Position(State.Position.X, State.Position.Y, State.Position.Z);
@@ -391,6 +401,7 @@ void UBoingWorldSubsystem::UpdateFloorReflection(const UStaticMeshComponent& Mes
 
 void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingReportSample);
     const auto& S = Simulation.GetState();
     UE_LOG(LogBoingSimulation, Display,
         TEXT("phase=%s simulated_s=%.6f dropped_s=%.6f center_cm=(%.6f,%.6f,%.6f) quaternion=(%.6f,%.6f,%.6f,%.6f) impacts=(-X:%llu,+X:%llu,-Y:%llu,+Y:%llu,floor:%llu,ceiling:%llu) presented=%llu out_of_bounds=%llu max_position_error_cm=%.9f"),

@@ -10,4 +10,6 @@ The master and bounce gains multiply an incoming-speed factor of `sqrt(min(speed
 
 A rendered update submits its solved events that frame. Audio retains fixed pitch at every playback rate. Higher rates can increase how often collisions occur in real time. Events collected in one catch-up frame may reach the mixer together. Pause stops active voices and accumulates no new impacts. Reset stops voices, clears the queued observations and reinitializes the event sequence. World teardown releases voices and assets.
 
+v0.7.0 reduces the Windows mixer callback to 512 frames at 48 kHz. See [measured output latency](AUDIO_LATENCY.md) and [the audio profiling scopes](PERFORMANCE_ARCHITECTURE.md).
+
 See [collision events](COLLISION_AUDIO_EVENTS.md), [synthesis](SOUND_SYNTHESIS.md) and [controls](AUDIO_CONTROLS.md).

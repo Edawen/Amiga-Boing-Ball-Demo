@@ -9,11 +9,24 @@ from types import SimpleNamespace
 import unittest
 import zipfile
 
-from tools.package_v020 import MANIFEST, file_record, add_animation_evidence, verify_archive, verify_png
+from tools.package_v020 import MANIFEST, add_animation_evidence, add_performance_evidence, file_record, verify_archive, verify_png
 
 
 class PackagingTests(unittest.TestCase):
     """Check manifest coverage, hashes, and archive path validation."""
+
+    def test_performance_archive_rejects_short_wall_time(self):
+        """Real time and simulated time must both cover the full continuous run."""
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "soak.json").write_text(json.dumps({
+                "wall_seconds": 1799.9,
+                "simulated_seconds": 1800,
+                "out_of_bounds": 0,
+                "impacts": dict.fromkeys(("left", "right", "front", "back", "floor", "ceiling"), 1),
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "30-minute"):
+                add_performance_evidence(work, {})
 
     def verify_fixture(self, name="docs/example.md", data=b"actual", recorded=b"actual", extra=False, version="0.2.0"):
         """Create one fixture and return the production verifier's count."""

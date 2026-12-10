@@ -1,5 +1,7 @@
 # Developer guide
 
+Use the [profiling methods](PROFILING_METHODS.md) and [performance architecture](PERFORMANCE_ARCHITECTURE.md) for repeatable viewport timings, Unreal Insights, the 30-minute resource run and audio loopback capture.
+
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
 Use Unreal Engine 5.8.4 and open `/Game/Boing/Maps/L_Boing`. Native Unreal MCP owns ordinary scene and asset operations. The project-local CLI supplies remote Python, screenshots, PIE checks, and qualification. Its safety instructions are in `Unreal-Remote-CLI-v1.0.0/docs/SECURITY.md` and `CODEX_WORKFLOW.md`.

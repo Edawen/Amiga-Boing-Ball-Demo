@@ -48,9 +48,9 @@ The independent v0.5.0 release acceptance authorizes v0.6.0. The accepted ZIP di
 | V09 | Measure preliminary audio and simulation overhead | PASS | Measured two 300-frame enabled/muted profiles and separate nine-batch solver observer benchmark. Median total frame times were 8.3335 and 8.3334 ms. |
 | Z01 | Maintain requested and existing docs, correct Known Issues heading and preserve waivers | PASS | Added all requested audio docs. Updated applicable existing docs, corrected Known Issues heading and retained v0.4.0 waivers. |
 | Z02 | Stage complete source, original audio assets, evidence, screenshots and audio video | PASS | Verify-only stage included current code, generated PCM WAVs, imported SoundWaves, current qualification, regressions, soak, audio control screenshots, real gameplay video and timed audio evidence. |
-| Z03 | Verify temporary archive and generated manifest before promotion | PASS | The 228-member temporary archive passed CRC, safe member paths, all manifest digests and fresh extraction. Promotion repeats verification. |
-| Z04 | Report published archive identity and every outstanding item | PASS | Verify-only produced an archive identity. The workspace checklist and external receipt record the final archive identity after promotion. |
-| Z05 | Pause for independent review before v0.7.0 | PASS | All five accepted ZIP hashes are protected. The v0.6.0 candidate pauses for independent review before any v0.7.0 work. |
+| Z03 | Verify temporary archive and generated manifest before promotion | PASS | Temporary and promoted ZIPs passed CRC, safe paths, manifest and extraction checks. Independent post-promotion read verified all 227 manifest entries and 49 PNGs. |
+| Z04 | Report published archive identity and every outstanding item | PASS | Published releases/Amiga-Boing-v0.6.0.zip with 228 members and 185,179,441 bytes. SHA-256 529002da94664342944c634d0aaab8c9c8cb7d4871c8df2e289b0bd1587c0efd. The published verification receipt confirms 43 PASS. |
+| Z05 | Pause for independent review before v0.7.0 | PASS | Reverified all five accepted archive hashes after promotion. Work pauses for independent v0.6.0 review before v0.7.0. |
 
 ## Implementation order
 

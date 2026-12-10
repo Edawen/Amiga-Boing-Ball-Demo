@@ -2,6 +2,20 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.7.0 performance
+
+Unreal Engine 5.8.4 compiled and linked the Win64 Development Editor target, including the new trace scopes. The five GCC simulation suites, standalone playback and collision-audio tests passed. The v0.6.0 equivalence check matched all 72,000 states and 897 collision records exactly. The original 14 Python tests and the new profiling tests exercise the release and timing tools.
+
+The matched WASAPI loopback comparison measured 98.38 ms median at 1,024 frames and 58.82 ms at 512 frames, with the same recorded peak level. All 27 submitted voices in the candidate dispatch sample corresponded to an observed collision in the same gameplay frame. See [audio latency](AUDIO_LATENCY.md).
+
+The uninterrupted default run lasted 1,851.32 wall seconds and 1,851.383 simulated seconds. It presented 221,993 poses with zero dropped time, zero out-of-bounds samples, zero maximum presentation error and no logged audio-buffer warnings. Collision counts in −X, +X, −Y, +Y, floor and ceiling order were 379, 380, 209, 209, 797 and 797. The next PIE session began at the configured initial state.
+
+In the next PIE start, all three SoundWave objects were resident at 0.00833 simulated seconds, before the first default collision at about 0.94817 seconds. During the extended run, 23 of 37 sparse voice checks found zero active project voices, 12 found one and two found two. The event records reported no eligible drops in the matched dispatch window. See [memory and resources](MEMORY_AND_RESOURCES.md).
+
+The 19 Python checks include all 14 existing regressions. All three Unreal controls automation cases passed in the 512-frame configuration. Live PIE verified no pawn, both camera envelopes, a single 1/120-second paused step, a paused reset, the preview sound and its mute guard, the panel and diagnostic bindings, Escape and resumed playback. Native Slate actions switched Low/Ultra and audio enablement. A version-1 preferences file loaded with default audio, migrated to version 2 when saved, and retained its muted state after restart. Restore Defaults restored the original preferences.
+
+Final strict qualification passed all six checks with PIE stopped and the clean 13-actor Boing level loaded. All 440 MCP fixture digests and all six previous release digests matched.
+
 ## v0.6.0 collision audio
 
 UE 5.8.4 compiled the Win64 Development Editor build. The five native simulation suites, the standalone playback tests and collision-audio tests passed. A GCC comparison against the independently accepted v0.5.0 source matched all 72,000 solver states through 600 seconds with observation enabled and verified 897 ordered events. All 14 Python regressions and three Unreal automation cases passed.

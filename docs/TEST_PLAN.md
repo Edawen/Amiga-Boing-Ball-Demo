@@ -1,5 +1,7 @@
 # Test plan
 
+For v0.7.0 use the [profiling methods](PROFILING_METHODS.md) and [acceptance checklist](V070_ACCEPTANCE_CHECKLIST.md). Compare repeated same-resolution and same-pacing trials, re-run the exact v0.6.0 solver comparison and capture at least 30 minutes of unpaused default gameplay with periodic resource samples. Verify audiovisual evidence and the staged ZIP before candidate promotion.
+
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
 1. Inspect the project, CLI operational documents, native Unreal toolsets, active editor, existing assets, and dirty packages before mutation.

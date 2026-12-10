@@ -1,5 +1,7 @@
 # Rendering benchmarks
 
+For current v0.7.0 render-pass costs and preset comparisons, see the [performance baseline](PERFORMANCE_BASELINE.md) and [optimization results](OPTIMIZATION_RESULTS.md).
+
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
 ## v0.4.0 rendering corrections

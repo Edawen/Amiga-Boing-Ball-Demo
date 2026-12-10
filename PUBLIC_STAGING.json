@@ -1,6 +1,6 @@
 {
-  "frozen_source_sha256": "529002da94664342944c634d0aaab8c9c8cb7d4871c8df2e289b0bd1587c0efd",
-  "version": "0.6.0",
+  "frozen_source_sha256": "906829b70f8bc13d214f935f72802c2e05811c7c37ed75b8089fc168970eda3a",
+  "version": "0.7.0",
   "excluded": [
     {
       "path": "docs/evidence/audio/audio-enabled.csv",
@@ -89,13 +89,13 @@
     },
     {
       "path": "docs/evidence/build.json",
-      "size": 1383,
-      "sha256": "99d3dd77ec074c479be646fc765853c3917b874e9ba816093d17b721a2c57a1e"
+      "size": 1382,
+      "sha256": "6fa197007eecdf679a60a323c83776372308c1a4c97af2fc80e8cc0ab4c96014"
     },
     {
       "path": "docs/evidence/build.log",
       "size": 2766,
-      "sha256": "39ceb681b66d1ee300935ed8bd783826603102a0419990e6c2fac60407cc5242"
+      "sha256": "201d72990e4f137ed0292ab77e8dddc6e33b323ee9d2738d8fa7679cc7b0df5f"
     },
     {
       "path": "docs/evidence/controls/automation.txt",
@@ -173,19 +173,789 @@
       "sha256": "dd4b45dbbe3e8be56d64d68debc1bef514a2e24697875104b7c551776a0562dc"
     },
     {
+      "path": "docs/evidence/performance/accepted-av-capture.json",
+      "size": 416,
+      "sha256": "e2f5ecb47753b9dcdceb3cdf2c249364ee6fe76e42b6818c2019395b2e9ffe6b"
+    },
+    {
+      "path": "docs/evidence/performance/accepted-gpu-graphics.csv",
+      "size": 14748,
+      "sha256": "a29a70271ae23b13dcafd214a7929f66d57667967f497f239b63b99cc3c37475"
+    },
+    {
+      "path": "docs/evidence/performance/accepted-speaker-loopback.wav",
+      "size": 2367404,
+      "sha256": "1c02a638385cbd0437779514b562b084e6f076fc45fbed42450e128ba0a7748b"
+    },
+    {
+      "path": "docs/evidence/performance/accepted-stats.csv",
+      "size": 168074,
+      "sha256": "924f8b14216dcbe7c4f269320224f1845bcacfaa2f0cce38a2484f41720ff5dd"
+    },
+    {
+      "path": "docs/evidence/performance/accepted-threads.csv",
+      "size": 4966,
+      "sha256": "5bf4ac6e4a255495764e5ee8d3318e323a0fbe41bf7455b46f689209cfc7c0a1"
+    },
+    {
+      "path": "docs/evidence/performance/audio-enabled.json",
+      "size": 19265,
+      "sha256": "d198ffa7c16528b00cb5cef880a2d0d383386919126390be3a6dfd22ebc4440b"
+    },
+    {
+      "path": "docs/evidence/performance/audio-latency.json",
+      "size": 17294,
+      "sha256": "82db0fec6803374d24e7cc6d45c0c102165fcb31011c044595349af307f06e89"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/enabled-1.csv",
+      "size": 2417721,
+      "sha256": "79f8c71198fbf739d9c73b373914df229a618f67be3f79ead870a53c28c486a3"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/enabled-2.csv",
+      "size": 2423361,
+      "sha256": "c8d55bc4f52a610d5bb3975ccb69a03a33756cfc1193e2b246366f2c7a95345a"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/enabled-3.csv",
+      "size": 2424390,
+      "sha256": "54c822e1e854f0c3e8a62bfe1a8134b0312307dec178bb7cd5a738d19d2c45af"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/initial.json",
+      "size": 1722,
+      "sha256": "5fbebec4d53cad9f07ffcc6c600a02cc0db164f8578980a1e01677c229afa459"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/muted-1.csv",
+      "size": 2415708,
+      "sha256": "07a8ed5a69c866d7905d1627a2078fb1a65b4cd974942de09cce2aeb591d937e"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/muted-2.csv",
+      "size": 2415504,
+      "sha256": "71d8e301450cc9da08af43f341cb3c92002d63a3819020a37a76114bba45efaf"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/muted-3.csv",
+      "size": 2416372,
+      "sha256": "973e5e4e6fdaec4df723ddf664a79193c9dcdae7476743dedb9277c0002c158b"
+    },
+    {
+      "path": "docs/evidence/performance/audio-overhead/trials.json",
+      "size": 14145,
+      "sha256": "5374c5fa3377291e5e7349876b6cf0dceffa32ad9755ef1826f0eb401673e4c1"
+    },
+    {
+      "path": "docs/evidence/performance/audio-section-4k.png",
+      "size": 6064585,
+      "sha256": "b84b2ad9cc23e5c90b51b26b3dffead45b819ac0c88a147bd085620bf1c9c717"
+    },
+    {
+      "path": "docs/evidence/performance/automation.txt",
+      "size": 591,
+      "sha256": "08d1521cf33d45ef2d3ec731a6eb1ddd4c3c26f4ef201bde16e27f4176dfe582"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-cap-1.csv",
+      "size": 604505,
+      "sha256": "c294669a5a496755356cfc16685466d43c7bf715f2e59f9763375a4cfc9f8c72"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-cap-2.csv",
+      "size": 603964,
+      "sha256": "deb3a3499d7ebf75885c03f57dc2a5f0aa7ab765cea519ef768a02a07bd5371f"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-cap-3.csv",
+      "size": 604368,
+      "sha256": "93c2e58c1532dc5aa3922dfa6429f3ff7421c631d5871b71196219bd019baa9e"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-open-1.csv",
+      "size": 605561,
+      "sha256": "1ece0d9f60f9acb48908f62721428801f112ea43faf872a3e9c1b71d22fdea88"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-open-2.csv",
+      "size": 607860,
+      "sha256": "501cdb3ac74f6d83f2c4b783bf6bd7416b8fb399842dc78ad69a271f3c700fc3"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/1080p-open-3.csv",
+      "size": 604772,
+      "sha256": "a56eda91ca4196c7ff68f033281e9bd1f3e775d2376497017bb72d62d5904f50"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-cap-1.csv",
+      "size": 606561,
+      "sha256": "f5b62bc09b513288926b67a5a8cc276e464b671f7182f1e720b86392a113b713"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-cap-2.csv",
+      "size": 605971,
+      "sha256": "6d22611ef3104241e38f8bdbdf71b2c23c54c0b31d6c3e705d13735d2c14ac44"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-cap-3.csv",
+      "size": 606401,
+      "sha256": "e2c767abedf464450aaa9da4692f7cfcb043cad8238b326c18d68183240d2815"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-open-1.csv",
+      "size": 606307,
+      "sha256": "813c1932d60534682b189911e9bda949f4e9f9fb4e23f9d32554c03a82554c2e"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-open-2.csv",
+      "size": 606538,
+      "sha256": "8d31b734e5f6f731c973b488685e6aa34db14e7234b157ba1a16dee4c2f09d27"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/2160p-open-3.csv",
+      "size": 606153,
+      "sha256": "d8be1c488f6d2e2fcbd5aabbf556e615ce6fdfb100e7c8abf24bde021cc45dcb"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/initial.json",
+      "size": 1685,
+      "sha256": "b0ed9ad3f1ed69cd547cd61b0539c03296e48e960ecdc605124dd37714e3b253"
+    },
+    {
+      "path": "docs/evidence/performance/baseline-fixed/trials.json",
+      "size": 27030,
+      "sha256": "1b42347874fcfd412b38643e877f7c3ecf67f869713466634e41948a2ffb44d9"
+    },
+    {
+      "path": "docs/evidence/performance/benchmark-summary.json",
+      "size": 628148,
+      "sha256": "e54aa408d2febee920d02c7593d762aa6ecba0eea3039b3bd599e50c822e4a99"
+    },
+    {
+      "path": "docs/evidence/performance/candidate-audiomixer-timing.csv",
+      "size": 1122412,
+      "sha256": "5ab4175e4324791640992931215df7890089dbb39cc4101ed092c7ffc55e84c1"
+    },
+    {
+      "path": "docs/evidence/performance/candidate-boing-timing.csv",
+      "size": 624920,
+      "sha256": "0f885fbc5f81d6c32bddeb7880a9c9b99605f03795a6a996cd755719c769db04"
+    },
+    {
+      "path": "docs/evidence/performance/candidate-gpu-graphics.csv",
+      "size": 18927,
+      "sha256": "d937bc8e1e1ca6c176e8f7b0895dbc120b5820156d1b2a5188efc713c0437eed"
+    },
+    {
+      "path": "docs/evidence/performance/candidate-stats.csv",
+      "size": 241464,
+      "sha256": "40a96b6d7c11d09eae2970b8b9f6b7e133a834a2543ed91ce747149e8f905931"
+    },
+    {
+      "path": "docs/evidence/performance/candidate-threads.csv",
+      "size": 3524,
+      "sha256": "aca041ccdcb0bc9e1911a3350140e9aeb0cbb3768134a755a40b10ba7a6cac19"
+    },
+    {
+      "path": "docs/evidence/performance/collision.txt",
+      "size": 48,
+      "sha256": "be27a54a58111af1417ec6b08d686da70d91aead100433c48de7edb51889bcc9"
+    },
+    {
+      "path": "docs/evidence/performance/current-av-capture.json",
+      "size": 414,
+      "sha256": "26c75e42e9cfb583c7c673aee694138e0059591786826572949fd0d3ed712f14"
+    },
+    {
+      "path": "docs/evidence/performance/current-gameplay.mp4",
+      "size": 7392823,
+      "sha256": "bbb78d98c1d9d12425c71d3f79d044ee191d2dbd8bc88f4bdf2a2efa95a36aed"
+    },
+    {
+      "path": "docs/evidence/performance/current-speaker-loopback.wav",
+      "size": 2361644,
+      "sha256": "363e92a93af6d82c0d25d39209db5807b6c5c64cf41621c43abdc0c7fb38e275"
+    },
+    {
+      "path": "docs/evidence/performance/current-waveform.png",
+      "size": 16245,
+      "sha256": "b48da07211dd734989a1294ecefda9198dcb52bd9dd442ccc2ffe1a16438e132"
+    },
+    {
+      "path": "docs/evidence/performance/envelope.json",
+      "size": 4244,
+      "sha256": "33098cc7e6d742c8df6fe4ae78e67c8fbbd3bf69a02a3d274872e9e5efdc7697"
+    },
+    {
+      "path": "docs/evidence/performance/environment.json",
+      "size": 1163,
+      "sha256": "73211ed07b0af9dade2e3c81261e1ab9ddf02f0c51951752daf25721b5697b83"
+    },
+    {
+      "path": "docs/evidence/performance/external-evidence.json",
+      "size": 1778,
+      "sha256": "dc25f614e0d56021e4d2fdaacf9f00309b0b0202f5ee78a86094451160b43f0a"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-cap-1.csv",
+      "size": 616202,
+      "sha256": "d5cd130e8a6d8bf24722fdf15af08751c4a181bf3ecd20d3586b4137c791fd8f"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-cap-2.csv",
+      "size": 617504,
+      "sha256": "8278d10b0cdf8e916a4917df0740be6a6b790ba4419c575eebdb765b0b602ea3"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-cap-3.csv",
+      "size": 614044,
+      "sha256": "021d4d5dd3dbda7009a18f1b949c25295e2d3dccf86dfaab47394e60ca7005e4"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-high-1.csv",
+      "size": 614146,
+      "sha256": "ec38038ac9991c319aa6c2751286fbc4e0afff4181a6aebd5976cb3790cd473f"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-high-2.csv",
+      "size": 613798,
+      "sha256": "80c301ba40da99c27ac5ca27cd1bd66e0ebd66ca07791c3556c369ed1b087f72"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-high-3.csv",
+      "size": 612739,
+      "sha256": "055e03b6a4e35ccd5e95b28717b8e6cb87ff9058d28ecaa2c60cdfa9e96ab6fc"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-open-1.csv",
+      "size": 613775,
+      "sha256": "aef63ef72b11f5ce35bc3d0ac8ee44101c608732929a14864ac050b866aa8171"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-open-2.csv",
+      "size": 614307,
+      "sha256": "3e7610dfd14163cfad1735a1ce094d86fc1cc1483b9f4fa89a839ff3a9fadda8"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/1080p-open-3.csv",
+      "size": 615078,
+      "sha256": "ddfe36bfd9abd35c292c12b28510f585238ef2eecdec3b5cc096f304efc03304"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-cap-1.csv",
+      "size": 620124,
+      "sha256": "cbca9371e7da66d0bdf96ea03f10c9dd3e54ea4dd08167a4ef581b8a745fb2e2"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-cap-2.csv",
+      "size": 619863,
+      "sha256": "05a7815ddeee154bd35bcf9017f37d2c9ad4851e9ace9ef9879e72151724ac78"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-cap-3.csv",
+      "size": 619831,
+      "sha256": "839f4c4bba2e5aed9a7a91206cca154070c4139eb6b91b6924900fdaf1565238"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-open-1.csv",
+      "size": 619335,
+      "sha256": "06b0b55b64462a4531111e86007601197254291e3869f9534941276ff2ab85bb"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-open-2.csv",
+      "size": 618516,
+      "sha256": "5e453a3f310039b43cd80f5b43d40067d3fddd7e9b936745a20c3d4f6ba441b1"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/2160p-open-3.csv",
+      "size": 618625,
+      "sha256": "55e863be1dc4670cfe0a1b9c9a642085afd305d388b021ba757c16da9e63cc2b"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/initial.json",
+      "size": 1722,
+      "sha256": "85aab2b3c28c875ba5b9da93c69b04691580323edc4fc92ca8d2e05bb50b3dd4"
+    },
+    {
+      "path": "docs/evidence/performance/final-fixed/trials.json",
+      "size": 34510,
+      "sha256": "75429fc0a22af365d72952854f493597ca851504c745e7e5bab9fcf1ea6bde99"
+    },
+    {
+      "path": "docs/evidence/performance/first-audio-assets.json",
+      "size": 175,
+      "sha256": "25373702707701dfcd6b81ae7f93094c9d0bd56f76e3933d2b1654cdfcf2f8cc"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/default-1.csv",
+      "size": 619900,
+      "sha256": "81453a1c015e5ef76724a3eec12c5c7f5a88efa33c2620d9a4473f4261e6c1f4"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/default-2.csv",
+      "size": 619930,
+      "sha256": "cf9afb1c096c7da0aa6b90a0ca9f185e84644684a7ec61cbfa9c649458cad0d7"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/default-3.csv",
+      "size": 619820,
+      "sha256": "d185b60156b149fc74ea1435d3c801b33127ce075a2df9e650a985818c677252"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/initial.json",
+      "size": 1722,
+      "sha256": "5fbebec4d53cad9f07ffcc6c600a02cc0db164f8578980a1e01677c229afa459"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/less-shadow-sampling-1.csv",
+      "size": 619935,
+      "sha256": "caf99b63d8982a7e6b64ab2a81b86f5ca05db43d3df417deb117e1a818778bd7"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/less-shadow-sampling-2.csv",
+      "size": 619878,
+      "sha256": "9321fec975e266d5322b4809ad4f6e248d1e59dbed0256568b03f1be98138fa3"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/less-shadow-sampling-3.csv",
+      "size": 620316,
+      "sha256": "19076dbc91f6f7612fe7af04f39d642f35f309368e0a89bb59564dad899360f2"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/lumen-off-1.csv",
+      "size": 613356,
+      "sha256": "c45aefa869247971ab9d6714e28480bbba228b508fb75d423e9f82bd16a6c61a"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/lumen-off-2.csv",
+      "size": 621579,
+      "sha256": "09d360859c6d298f7c998160deb22c935e657a4b2fd3ba89307e216170e6d140"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/lumen-off-3.csv",
+      "size": 622305,
+      "sha256": "e28214afcbcfcb58b7c03ddb04ccb156faa46323da7fa25cec48fe5989775bd7"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/reflections-off-1.csv",
+      "size": 623384,
+      "sha256": "5b93d485ae40af0fd410161c4f16895d3aaa4c256b2b97d275423d05fec6911e"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/reflections-off-2.csv",
+      "size": 622903,
+      "sha256": "bf89bf41fa20e85fc51f4ad63e37b23a8a157aac10e7d64fac74addaf009ac4a"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/reflections-off-3.csv",
+      "size": 623960,
+      "sha256": "1ad2e9b6e11eacf184e0ceee5c338dab39b57ea3ed84776aa0280542f6cd0d61"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/shorter-tsr-history-1.csv",
+      "size": 619331,
+      "sha256": "49aa5e14147950569dc570ce141017a59b882ee39091fe84819fd655260331ee"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/shorter-tsr-history-2.csv",
+      "size": 620233,
+      "sha256": "ba3b75f59c2bade9f0b9acf76cd37e54f819bf13df5137aaafa53945639bdcc2"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/shorter-tsr-history-3.csv",
+      "size": 620200,
+      "sha256": "0f761986934ac743edd5c9d5bf5f0f3c5b5fc5e4582051ae0f6a9a6c3aa4c525"
+    },
+    {
+      "path": "docs/evidence/performance/gpu-screening/trials.json",
+      "size": 35907,
+      "sha256": "3aa18338639e1fb0fe2500222e2e063069beccc6b303d38bba2c0cb09a10c333"
+    },
+    {
+      "path": "docs/evidence/performance/low-candidate-fixed.png",
+      "size": 6536317,
+      "sha256": "3b81df4a6cb7a463e0d06ea88521fbfc6d62c8f32f70b84b43c9d5e002015aed"
+    },
+    {
+      "path": "docs/evidence/performance/mixer-accepted.txt",
+      "size": 1028,
+      "sha256": "81bc870a112277e02743bd1b1ec0a2284a9e17fdeed119928a8090330bac4ceb"
+    },
+    {
+      "path": "docs/evidence/performance/mixer-final.txt",
+      "size": 679,
+      "sha256": "7d8bb16f21d164e959a21922b09489692fc09c8840c024bf3dedf318a16534fe"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/1080p-moving-1.csv",
+      "size": 611300,
+      "sha256": "467d04cca8b40a9748b1323065777a506d2896ba8925883f8ac8dcb6818f6557"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/1080p-moving-2.csv",
+      "size": 609787,
+      "sha256": "82bac009bae6332803e7bb33eb6181e75fcca0686fc5d79c7ba522d7f7974aae"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/1080p-moving-3.csv",
+      "size": 610285,
+      "sha256": "51886603e22971dedbde6cd30afbf1ebf492ce14e89cb8a6a2bb0b80639184e9"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/2160p-moving-1.csv",
+      "size": 615379,
+      "sha256": "227e590b4bf1ecaacac41efaf7f3393c87250c60798dd46b1ebee1fcc2825529"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/2160p-moving-2.csv",
+      "size": 616019,
+      "sha256": "78ee6a433030c3f7709529bf5f9e3b508895a03cc920ff924f22e32296d6e999"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/2160p-moving-3.csv",
+      "size": 616315,
+      "sha256": "fc93dcf26823170059de19550a5be130fe640efce735b969113c5dbf5de7ddc4"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/initial.json",
+      "size": 1722,
+      "sha256": "85aab2b3c28c875ba5b9da93c69b04691580323edc4fc92ca8d2e05bb50b3dd4"
+    },
+    {
+      "path": "docs/evidence/performance/moving-retest/trials.json",
+      "size": 14057,
+      "sha256": "05b83dec9b9d92ab2d1cfa5faa064eab12f247d29f743a3350cfb7c025d764d6"
+    },
+    {
+      "path": "docs/evidence/performance/moving/1080p-moving-1.csv",
+      "size": 620766,
+      "sha256": "9827ff5f503268257818b6360aafa0860ae40c6913189ca3b7930413e5c3b4f1"
+    },
+    {
+      "path": "docs/evidence/performance/moving/1080p-moving-2.csv",
+      "size": 619956,
+      "sha256": "8a08ea7ec943b651c08deab97951b9d101d41c91f16d5f35d9e55ca82e097d49"
+    },
+    {
+      "path": "docs/evidence/performance/moving/1080p-moving-3.csv",
+      "size": 619929,
+      "sha256": "b59967bc2bf7c0802a6d62c7abe139ac41d433bac59d183df6de041feafcbecc"
+    },
+    {
+      "path": "docs/evidence/performance/moving/2160p-moving-1.csv",
+      "size": 626607,
+      "sha256": "36346c144e2bf2c2db2251100fdd0520b464ebb5992d57b8a7842c2b4cf22990"
+    },
+    {
+      "path": "docs/evidence/performance/moving/2160p-moving-2.csv",
+      "size": 626875,
+      "sha256": "5aa67564ccc0e5130e2a0d9ce0ec309be91086c4482effc62e2aaa5d8b6a3442"
+    },
+    {
+      "path": "docs/evidence/performance/moving/2160p-moving-3.csv",
+      "size": 627111,
+      "sha256": "1a44cc7b068e7616ee3adc695e8e73011812de79d16980415ea97e50e5561bbc"
+    },
+    {
+      "path": "docs/evidence/performance/moving/initial.json",
+      "size": 1722,
+      "sha256": "622e3eadbd6c5f081ef0f4fafac2acb5de7595b8f84d6e6130dfe22aefa5e0e8"
+    },
+    {
+      "path": "docs/evidence/performance/moving/trials.json",
+      "size": 14069,
+      "sha256": "8a6ea0da11fccfc91c382037393cf134be1f15fcd02627557a9e922dd191d792"
+    },
+    {
+      "path": "docs/evidence/performance/playback.txt",
+      "size": 41,
+      "sha256": "707fc4758e6eb343fd2d3295f273194d24689c0767269cb6338fe222579beb24"
+    },
+    {
+      "path": "docs/evidence/performance/preservation.json",
+      "size": 77125,
+      "sha256": "6ef86a95304bf683c343bb14ca137b2edf6e5760ae376a9d52fda8078c4491cf"
+    },
+    {
+      "path": "docs/evidence/performance/presets/high-1.csv",
+      "size": 619899,
+      "sha256": "9bf803f209cd52bda675607890315571ae270eef4adb66d6d49121ea66b6dac5"
+    },
+    {
+      "path": "docs/evidence/performance/presets/high-2.csv",
+      "size": 620609,
+      "sha256": "3f6ac923cbf7dccadc7a7e8946f853911de974301c897935a1d3117b78b2093c"
+    },
+    {
+      "path": "docs/evidence/performance/presets/high-3.csv",
+      "size": 622041,
+      "sha256": "a667b3882932eeb207ba21313b364684955c18324bcaa4d69b78e2e52cb00580"
+    },
+    {
+      "path": "docs/evidence/performance/presets/initial.json",
+      "size": 1722,
+      "sha256": "85aab2b3c28c875ba5b9da93c69b04691580323edc4fc92ca8d2e05bb50b3dd4"
+    },
+    {
+      "path": "docs/evidence/performance/presets/low-1.csv",
+      "size": 620228,
+      "sha256": "375932062731e394835f1716f1f67992625cc58168a99876d4d40accc2fbee84"
+    },
+    {
+      "path": "docs/evidence/performance/presets/low-2.csv",
+      "size": 621700,
+      "sha256": "0a5bf2d1b7f5c378f1361e0104b27b8b2ba75056d2deab31ad8ac53b15cccf64"
+    },
+    {
+      "path": "docs/evidence/performance/presets/low-3.csv",
+      "size": 621237,
+      "sha256": "4053d3cdecb98ee3ca26285e828536587a6ca8e4fbe7519a0052222392f80e45"
+    },
+    {
+      "path": "docs/evidence/performance/presets/medium-1.csv",
+      "size": 620264,
+      "sha256": "6d899546a0d8e149fa4ef84501d6dcf19bbb21722a49a2048460b429b7b7d527"
+    },
+    {
+      "path": "docs/evidence/performance/presets/medium-2.csv",
+      "size": 621344,
+      "sha256": "3c45b6cc04efe83b447ceccc8d9a38efa866ec36d09bb723cbd3679c1a3de59d"
+    },
+    {
+      "path": "docs/evidence/performance/presets/medium-3.csv",
+      "size": 620841,
+      "sha256": "fc0073de25e2d127ccf7e82ad9adba3d0a77e5095f7cc8c55e0e76c97f3773ac"
+    },
+    {
+      "path": "docs/evidence/performance/presets/trials.json",
+      "size": 27766,
+      "sha256": "c4af487b165732c7e952e041aed8c1137d31a44e3b65b2bea0266d1c03c669c9"
+    },
+    {
+      "path": "docs/evidence/performance/presets/ultra-1.csv",
+      "size": 620016,
+      "sha256": "8c21cb96daec20363c32f240c3d1ac332e04f6263b5346fe25c72c5fecfe6328"
+    },
+    {
+      "path": "docs/evidence/performance/presets/ultra-2.csv",
+      "size": 619868,
+      "sha256": "7c7ef9b025b4edc6cdc552e5a3b0ebc7902c7a5c971414c2ca97c88cd3f87851"
+    },
+    {
+      "path": "docs/evidence/performance/presets/ultra-3.csv",
+      "size": 620409,
+      "sha256": "e26cd518ae89b2ed6aa6d87fe4176b1f9fce3917aa7abcf4d3ae8cdb6e282996"
+    },
+    {
+      "path": "docs/evidence/performance/profile-summary.json",
+      "size": 3916,
+      "sha256": "0e32f4910b0028af32440f3590a44c9c2a71b476623e5129256671d89d5f3d26"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-high-1.csv",
+      "size": 603077,
+      "sha256": "a9120476024336a12701f68e61446f0c13b5f63b8bfa3ae7f3473f357dfde070"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-high-2.csv",
+      "size": 601454,
+      "sha256": "f60639028096a865ff22765941a7c26673736961e295a3181fc8da0c69d63ce5"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-high-3.csv",
+      "size": 599953,
+      "sha256": "a8c32259f16494ace31f576bf5e41a00bad730e36f18acbc4c4bf91e21261d06"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-moving-1.csv",
+      "size": 610724,
+      "sha256": "83d53fe4cc2e072eace063fb022ca861b0d317505dd0536e1efdef0029ca4f0d"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-moving-2.csv",
+      "size": 610212,
+      "sha256": "078f10da97dfe7a9c0428f565637c9ca8a4a12667eeb38712783d854481a3753"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/1080p-moving-3.csv",
+      "size": 611262,
+      "sha256": "7134e87b01ae1fd3c346a6078a59cf031ecbfc1c541835e9c6d1c8228d164924"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/2160p-moving-1.csv",
+      "size": 614130,
+      "sha256": "b6ad384c482903a845a26acdc9b75fea3ce055bcaa6291fa4096c4ba0d667df8"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/2160p-moving-2.csv",
+      "size": 613082,
+      "sha256": "0e0fa60fe139147985a168c9de8b14593b62f4c5b017e29c9babb28f19c3e8e6"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/2160p-moving-3.csv",
+      "size": 612970,
+      "sha256": "0a65996ea5c0050732af8fcd287c65da9b4dcc8983c6d32022a264696414d51f"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/initial.json",
+      "size": 1722,
+      "sha256": "622e3eadbd6c5f081ef0f4fafac2acb5de7595b8f84d6e6130dfe22aefa5e0e8"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/reference-ultra.csv",
+      "size": 606132,
+      "sha256": "59abc92633af2377c7be765d7f065d17a70706367376f7bbe44511580ff00c56"
+    },
+    {
+      "path": "docs/evidence/performance/reference-1024/trials.json",
+      "size": 23352,
+      "sha256": "65fe8ccb19dc364aab63e910b880d6c052646b90b08af6c9feca732676d56381"
+    },
+    {
+      "path": "docs/evidence/performance/resource-breakdown.txt",
+      "size": 1592,
+      "sha256": "7fea9d99a85379263cbadd92f93661ade58132a4fddfca08a1387f3af233413d"
+    },
+    {
+      "path": "docs/evidence/performance/resource-cycles.csv",
+      "size": 1720,
+      "sha256": "2e62b03bc3c44b91c36f14fc55b675a0056a5df18365478785bdf1c1aca1677d"
+    },
+    {
+      "path": "docs/evidence/performance/runtime-controls.json",
+      "size": 3038,
+      "sha256": "9551bf175d31a5cfae3d04ccdaff1762681b7a0fb0c7a6a32b01e82cdadab03e"
+    },
+    {
+      "path": "docs/evidence/performance/soak-memory.csv",
+      "size": 5453,
+      "sha256": "5aa85fb67b8da13fc23c7a22f1769139928dddc1a6c43aa9e9fa8b1b23dbf749"
+    },
+    {
+      "path": "docs/evidence/performance/soak.json",
+      "size": 492,
+      "sha256": "c7dc25e6df581650de7761b8cedd9beb42917e9df8c92251665b70f925c5cd9e"
+    },
+    {
+      "path": "docs/evidence/performance/solver-equivalence.txt",
+      "size": 90,
+      "sha256": "644d9064cf23568118d6fa0b7e43bdee26a4379ef77e8f4df9789eee19b39cb2"
+    },
+    {
+      "path": "docs/evidence/performance/solver-performance.txt",
+      "size": 123,
+      "sha256": "c687e0807ca31b8e9b31b9373a0bba362f6ea57ba0050f3faea1ed38a3341d24"
+    },
+    {
+      "path": "docs/evidence/performance/startup.json",
+      "size": 345,
+      "sha256": "a8b58eeef3de8d1c8bbfc3b234fda341047bec0d33b37d4334ba40e04f86cb6d"
+    },
+    {
+      "path": "docs/evidence/performance/ui/audio-1.csv",
+      "size": 619357,
+      "sha256": "65f542d1bb9221341a4fa5c89534b289c37e1563da32888866dd777ecff85432"
+    },
+    {
+      "path": "docs/evidence/performance/ui/audio-2.csv",
+      "size": 619475,
+      "sha256": "a5247d066125e1120699630db984c00f535683b73507a8d11f808f690860f48b"
+    },
+    {
+      "path": "docs/evidence/performance/ui/audio-3.csv",
+      "size": 619837,
+      "sha256": "1af94e789da907fc891fdaa10b4705b8a00f2f7d18d86935188e71c1228e6a34"
+    },
+    {
+      "path": "docs/evidence/performance/ui/controls-1.csv",
+      "size": 620012,
+      "sha256": "acf935b23bad3c09a15fde7aca2030cdf3bc80dd144b4dcc48538137200a12ff"
+    },
+    {
+      "path": "docs/evidence/performance/ui/controls-2.csv",
+      "size": 620688,
+      "sha256": "875762a46834300a26e2b70b523a16234dcedbae51cce503cf933461eade2688"
+    },
+    {
+      "path": "docs/evidence/performance/ui/controls-3.csv",
+      "size": 620093,
+      "sha256": "8ad5c67286e57f4bf4837ce19d051e71b80e1271297043332a349c3281784e4e"
+    },
+    {
+      "path": "docs/evidence/performance/ui/diagnostics-1.csv",
+      "size": 620079,
+      "sha256": "a555eb4b2f4b7d2fc12c0e53cc476248e5c3b957fb6114a176f07f1e9c81840e"
+    },
+    {
+      "path": "docs/evidence/performance/ui/diagnostics-2.csv",
+      "size": 620199,
+      "sha256": "8cb4da4314bdfdfc0bd33c2a9191f6e4d9e351681f3369053ae985e635b9d39e"
+    },
+    {
+      "path": "docs/evidence/performance/ui/diagnostics-3.csv",
+      "size": 619763,
+      "sha256": "0cda9e54909b6667688178f13a672fc569656ef754ad4e902814c546d42dac9e"
+    },
+    {
+      "path": "docs/evidence/performance/ui/hidden-1.csv",
+      "size": 619997,
+      "sha256": "7428321f6eec7a4ef06a61cf2bda3062d95b6bd090156adb2d2d66f4e6885014"
+    },
+    {
+      "path": "docs/evidence/performance/ui/hidden-2.csv",
+      "size": 620531,
+      "sha256": "c6886d13d6d9bebe6f9f6c58dc0b6268c8f5ad892dc7df051a8df2a2bc54a731"
+    },
+    {
+      "path": "docs/evidence/performance/ui/hidden-3.csv",
+      "size": 620392,
+      "sha256": "b0b2edb1319dffbfda1bb3e17ce5966178329fecb61580932d34c76b30ad7c16"
+    },
+    {
+      "path": "docs/evidence/performance/ui/initial.json",
+      "size": 1722,
+      "sha256": "85aab2b3c28c875ba5b9da93c69b04691580323edc4fc92ca8d2e05bb50b3dd4"
+    },
+    {
+      "path": "docs/evidence/performance/ui/trials.json",
+      "size": 27946,
+      "sha256": "da9f5fee335ea3fca5ab28f92f7fcd648192648e3ff3377069793153324bdc24"
+    },
+    {
+      "path": "docs/evidence/performance/ultra-baseline-fixed.png",
+      "size": 6390933,
+      "sha256": "f968085583950ee89e95dd9310b5b7fbc67402df415562608e1710146fdcbec1"
+    },
+    {
+      "path": "docs/evidence/performance/ultra-candidate-fixed.png",
+      "size": 6371087,
+      "sha256": "ad692aea90a2366a1b7cf78ef54037f1f5fa47b94879c454cd97c8f056d6c23f"
+    },
+    {
+      "path": "docs/evidence/performance/visual-comparison.json",
+      "size": 479,
+      "sha256": "fe21b905f53565c27d415d02659bba71c7814f796cec32c1e3ce2e8b3d0a358a"
+    },
+    {
+      "path": "docs/evidence/performance/visual-comparison.png",
+      "size": 1541535,
+      "sha256": "8236445c0cf519a9055b6d9b6d9f21af3b8bd0839fc02eb848994331423e178a"
+    },
+    {
       "path": "docs/evidence/pie.txt",
-      "size": 7678,
-      "sha256": "370dd77433abded5bee1e44a15558295a7ca28030ac1835626e90aaca0f027fa"
+      "size": 21693,
+      "sha256": "f5101999711a9f22799202bde1e2aabd5ffe112e2e0ad526d91a8406238de766"
     },
     {
       "path": "docs/evidence/python-tests.txt",
-      "size": 123,
-      "sha256": "539ef6a1745f6b162e1ae8bd228909fd816fb2e117b34f25d7f9dd0683a795bd"
+      "size": 2882,
+      "sha256": "c10bae1764f1c4b8732fc98d6724a78303384820fdd20cda75c6462d739538f9"
     },
     {
       "path": "docs/evidence/qualification.json",
-      "size": 4285,
-      "sha256": "9a7d1a7feb011f0469b48af06c12595aebc7fc4fd977b6cfdf4de0d6df10933a"
+      "size": 4282,
+      "sha256": "b298d5ccc3c78f2408da8466bf60b45b094982305767184afc2de5e7df9c8854"
     },
     {
       "path": "docs/evidence/rendering/baseline-1920x1080-01.png",
@@ -572,25 +1342,25 @@
     {
       "old": {
         "path": "docs/DEVELOPER_GUIDE.md",
-        "size": 6578,
-        "sha256": "c9f56f5b2dd5fc91c3c4185431f72b4ba216138eae8756ed93d6dd3245764d38"
+        "size": 6796,
+        "sha256": "f1f99f4c993240c40944c339a474dd854547bb3e449c6b50082a9b64e08db105"
       },
       "new": {
         "path": "docs/DEVELOPER_GUIDE.md",
-        "size": 6543,
-        "sha256": "0e57bf1bca1d5cfabdd5e6daa6468267f5d7a7fcc4a3e31cb69c93b974016181"
+        "size": 6761,
+        "sha256": "83ce72dbc1a0d452fa0c12601bd77e474d78195df1368b58d85213ea0b6f8174"
       }
     },
     {
       "old": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 16122,
-        "sha256": "1811c40dd3d778399752a228a9bb77ca56ed5091d3c786214c1fe2d31d861e42"
+        "size": 18433,
+        "sha256": "f64cdcddfeeaf94f69904d99988779d12770cea07b6c7c3a4ffa5b31192defc0"
       },
       "new": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 16123,
-        "sha256": "3d4d0b5ab29d26a90e5aa1799824ff35b1f625027f62f48a8ba5264081601f29"
+        "size": 18434,
+        "sha256": "b50286498fd449bda1bd5079fff4c9448749e694236eb59a0b037d67945a52f2"
       }
     },
     {
