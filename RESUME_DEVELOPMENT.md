@@ -1,5 +1,9 @@
 # Resume Amiga Boing development
 
+## Public release checkpoint
+
+Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. The [public repository](https://github.com/Edawen/Amiga-Boing-Demo) has 18 annotated [version tags](https://github.com/Edawen/Amiga-Boing-Demo/tags), and the [release catalog](https://github.com/Edawen/Amiga-Boing-Demo/releases) has 18 published releases with 55 publicly downloaded, hash-verified assets. The [beta.1 release](https://github.com/Edawen/Amiga-Boing-Demo/releases/tag/v1.1.0-beta.1) is the current Windows prerelease. The public Git repository uses SHA-256 object IDs. The original internal archives and accepted checksums retain their original scope. Development stays suspended. Further publication or development requires its own authorization.
+
 Copy the following request into a new session after receiving release-owner authorization. Insert the newly authorized scope before proceeding.
 
 > Work in the existing Demo_Amiga_Boing project. Read the global, shared Unreal and project AGENTS instructions, then HANDOFF, TODO, the master design, roadmap and applicable acceptance checklists. The latest accepted baseline is v1.1.0-beta.1. Verify the frozen source SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e` against the archive under releases. Read the local distribution and historical receipts referenced in HANDOFF. Preserve all accepted archives, superseded candidates, evidence and all 440 MCP fixtures.

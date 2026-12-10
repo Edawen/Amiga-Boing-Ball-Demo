@@ -30,7 +30,9 @@ The screensaver operates inside the application. Native Windows SCR support, bet
 
 ## Learn and contribute
 
-Start with the [documentation index](docs/INDEX.md), [user guide](docs/USER_GUIDE.md) and [historical release notes](CHANGELOG.md). The project documents continuous collision detection, procedural materials, camera projection, synthesized audio, native Slate controls and versioned JSON presets. Developers can follow [build from source](docs/BUILD_FROM_SOURCE.md), [automated qualification](docs/AUTOMATED_TESTING.md) and [GitHub maintenance](docs/GITHUB_MAINTENANCE.md). For the accepted baseline and remaining work, see [known issues](docs/KNOWN_ISSUES.md) and [handoff](HANDOFF.md).
+Use the Source ZIP attached to each release or clone with Git LFS to obtain the complete Unreal assets.
+
+Start with the [documentation index](docs/INDEX.md), [user guide](docs/USER_GUIDE.md) and [historical release notes](CHANGELOG.md) and [publication record](docs/PUBLICATION_RECORD.md). The project documents continuous collision detection, procedural materials, camera projection, synthesized audio, native Slate controls and versioned JSON presets. Developers can follow [build from source](docs/BUILD_FROM_SOURCE.md), [automated qualification](docs/AUTOMATED_TESTING.md) and [GitHub maintenance](docs/GITHUB_MAINTENANCE.md). For the accepted baseline and remaining work, see [known issues](docs/KNOWN_ISSUES.md) and [handoff](HANDOFF.md).
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved. See the [project licensing](docs/LICENSE.md) and [third-party notices](docs/THIRD_PARTY_NOTICES.md).

@@ -27,5 +27,19 @@ Licensed Content included with the product. These components are supplied
 as is. This disclaimer preserves rights that applicable law does not allow
 the parties to waive.
 
+Microsoft and NVIDIA runtime components
+
+If you install, run or distribute the Windows package, you agree to the
+applicable terms in the bundled licenses for Microsoft XAudio 2.9
+Redistributable, Microsoft DirectX Agility SDK, and NVIDIA Nsight
+Aftermath SDK, for those components only. Those terms are incorporated
+for the covered components. You may use the components in object code
+only as part of Amiga Boing. Keep their proprietary notices and include
+the applicable component terms when distributing the Windows package.
+The restrictions, intellectual property protections and disclaimers
+in the bundled licenses apply to those components and protect their
+respective licensors. Rights in Edward Teach Computing contributions
+remain governed by the project license.
+
 Amiga Boing uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
 Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
