@@ -8,4 +8,4 @@ The interface uses Unreal Slate and inherits the game viewport's automatic DPI s
 
 Physics and shortcut entries apply as groups. The panel displays a validation message if the group contains an unsupported value or the preferences file cannot be saved. About displays the project version and values read from `etc-identity.json`.
 
-See [demonstration controls](DEMONSTRATION_CONTROLS.md) and [keyboard bindings](INPUT_BINDINGS.md).
+The [Audio section](AUDIO_CONTROLS.md) adds volume, sound preview, spatial settings, mute and a front-plane switch within the same scroll area. See [demonstration controls](DEMONSTRATION_CONTROLS.md) and [keyboard bindings](INPUT_BINDINGS.md).

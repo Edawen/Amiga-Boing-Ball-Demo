@@ -1,4 +1,4 @@
-# Amiga Boing v0.5.0 demonstration controls
+# Amiga Boing v0.6.0 collision audio
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -8,6 +8,8 @@ Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Open `/Game/Boing
 The original MCP content is retained as a regression fixture in the development project. The project-local Unreal Remote CLI v1.0.0 is a separate development dependency and is excluded from the release archive.
 
 In the playing viewport, press **F1** to open the native control panel. Use **Space** to pause or resume, **R** to reset, and **F2** to show diagnostics. The [demonstration controls](docs/DEMONSTRATION_CONTROLS.md) describe playback, physics, cameras and rendering presets. See [settings](docs/SETTINGS.md) for preferences and the [v0.5.0 checklist](docs/V050_ACCEPTANCE_CHECKLIST.md) for release verification.
+
+Bounce audio follows the analytically solved contacts. Press **F4** to mute, or open the [Audio controls](docs/AUDIO_CONTROLS.md) for level, spatial, front-plane and preview options. See the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) for release verification.
 
 ## Review
 

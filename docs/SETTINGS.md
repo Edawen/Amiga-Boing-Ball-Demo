@@ -2,7 +2,7 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-The demonstration saves its preferences to `Saved/Config/BoingDemo.json`. Version 1 is a JSON object with a required integer-equivalent `version` of 1 and the following fields.
+The demonstration saves preferences to `Saved/Config/BoingDemo.json`. The current version is 2. Version 1 files from v0.5.0 remain readable.
 
 | Fields | Format |
 | --- | --- |
@@ -12,7 +12,10 @@ The demonstration saves its preferences to `Saved/Config/BoingDemo.json`. Versio
 | `playback_speed` | 0.25, 0.5, 1 or 2 |
 | `quality` | 0 Low, 1 Medium, 2 High, 3 Ultra |
 | `ui_scale`, `ui_opacity` | Numbers in 0.75–1.50 and 0.65–1.00 respectively |
-| `keys` | Five distinct Unreal key names in action-table order |
+| `keys` | Six distinct Unreal key names in action-table order |
+| `audio` | `master` and `bounce` from 0 to 1, plus Boolean `enabled`, `muted`, `spatial`, and `front` |
+
+Migration preserves the five original bindings and existing preferences, adds factory audio levels and switches, and supplies the first free mute key among F4, F6, F7, F8, F9 and F10. The next successful save writes version 2. A missing or invalid version-2 audio object restores just the factory audio values. Transient voice state and pending observations never enter the saved file.
 
 Missing, malformed, oversized, unsupported version, or out-of-range settings load the factory snapshot. Each apply validates the complete proposed snapshot and saves it using a temporary sibling. A failed validation leaves the running preferences unchanged. Restore Defaults saves the factory values, resets the run, returns to the authored camera and refreshes the displayed fields. Camera selection, panel visibility, pause, elapsed time, position, velocity state and impact counters are session-local.
 

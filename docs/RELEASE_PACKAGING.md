@@ -2,6 +2,10 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.6.0 candidate
+
+Use `--version 0.6.0` with current build, native tests, qualification, soak and gameplay screenshots. Pass `--audio-evidence Saved/v060`, together with the accepted controls and renderer evidence directories. The audio evidence includes the native collision and solver equivalence reports, Unreal automation, captured speaker PCM, representative gameplay video, timing comparison and performance samples. The project source includes the authored WAVs and engine SoundWaves. Follow the [audio synthesis and provenance notes](SOUND_SYNTHESIS.md). Verify the temporary ZIP before promotion.
+
 ## v0.5.0 candidate
 
 Use `--version 0.5.0` with the current build, qualification, simulation and gameplay evidence used by the animation release workflow. Provide the 1080p panel, 4K panel and 1080p diagnostic overlay using `--controls`, `--controls-4k` and `--diagnostics`. Supply `--controls-evidence Saved/v050` and `--render-evidence Saved/v040`. The earlier renderer evidence documents the accepted default profile and its waivers. Use `--verify-only` before the promotion run.

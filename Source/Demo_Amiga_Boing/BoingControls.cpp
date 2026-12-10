@@ -143,6 +143,26 @@ public:
         Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection);
         Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics);
 
+        Section(TEXT("Audio"));
+        AudioOption(TEXT("Audio enabled"), &Boing::AudioOptions::Enabled);
+        AudioOption(TEXT("Muted"), &Boing::AudioOptions::Muted);
+        AudioOption(TEXT("Spatial audio"), &Boing::AudioOptions::Spatial);
+        AudioOption(TEXT("Invisible front boundary sound"), &Boing::AudioOptions::Front);
+        Slider(TEXT("Master volume"), 0, 1, DraftMaster);
+        Slider(TEXT("Bounce volume"), 0, 1, DraftBounce);
+        Body->AddSlot().Padding(0, 4)[Button(TEXT("Apply audio levels"), [this] {
+            Change([this](auto& S) { S.Audio.Master = DraftMaster; S.Audio.Bounce = DraftBounce; });
+        })];
+        Body->AddSlot().Padding(0, 4)[Button(TEXT("Test sound"), [this] {
+            Feedback = Label(Owner->TestAudio() ? TEXT("Playing floor sound.")
+                : TEXT("Sound unavailable. Check audio enablement, mute and levels."));
+        })];
+        Body->AddSlot().Padding(0, 4)[Button(TEXT("Restore audio defaults"), [this] {
+            Change([](auto& S) { S.Audio = {}; });
+            DraftMaster = Owner->GetPreferences().Audio.Master;
+            DraftBounce = Owner->GetPreferences().Audio.Bounce;
+        })];
+
         Section(TEXT("Interface"));
         Slider(TEXT("Scale"), 0.75, 1.50, DraftScale);
         Slider(TEXT("Opacity"), 0.65, 1, DraftOpacity);
@@ -153,7 +173,7 @@ public:
 
         Section(TEXT("Keyboard"));
         for (const TCHAR* Name : {TEXT("Show / hide"), TEXT("Pause / resume"), TEXT("Reset"),
-            TEXT("Diagnostics"), TEXT("Close")})
+            TEXT("Diagnostics"), TEXT("Close"), TEXT("Mute")})
         {
             auto Row = SNew(SHorizontalBox);
             Row->AddSlot().FillWidth(1)[SNew(STextBlock).Text(Label(Name))];
@@ -263,11 +283,28 @@ public:
         case EBoingAction::Pause: Owner->TogglePlayback(); return true;
         case EBoingAction::Reset: Owner->ResetPlayback(); return true;
         case EBoingAction::Diagnostics: Change([](auto& S) { S.bDiagnostics = !S.bDiagnostics; }); return true;
+        case EBoingAction::Mute: Change([](auto& S) { S.Audio.Muted = !S.Audio.Muted; }); return true;
         case EBoingAction::Close:
             if (bOpen) { SetOpen(false); return true; }
             return false;
         default: return false;
         }
+    }
+
+    /** Toggle one persisted audio option using the same route as other settings. */
+    void AudioOption(const TCHAR* Text, bool Boing::AudioOptions::* Member)
+    {
+        Body->AddSlot().Padding(0, 3)
+        [
+            SNew(SCheckBox)
+            .IsChecked_Lambda([this, Member] {
+                return Owner->GetPreferences().Audio.*Member ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
+            })
+            .OnCheckStateChanged_Lambda([this, Member](ECheckBoxState Checked) {
+                Change([Member, Checked](auto& S) { S.Audio.*Member = Checked == ECheckBoxState::Checked; });
+            })
+            [SNew(STextBlock).Text(Label(Text))]
+        ];
     }
 
 private:
@@ -390,6 +427,8 @@ private:
         RotationBox->SetIsChecked(P.Rotation ? ECheckBoxState::Checked : ECheckBoxState::Unchecked);
         DraftScale = S.Scale;
         DraftOpacity = S.Opacity;
+        DraftMaster = S.Audio.Master;
+        DraftBounce = S.Audio.Bounce;
     }
 
     UBoingWorldSubsystem* Owner = nullptr;
@@ -398,7 +437,7 @@ private:
     TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields;
     TSharedPtr<SCheckBox> RotationBox;
     FText Feedback;
-    double DraftScale = 1, DraftOpacity = 1;
+    double DraftScale = 1, DraftOpacity = 1, DraftMaster = 1, DraftBounce = 1;
     bool bOpen = false;
 };
 

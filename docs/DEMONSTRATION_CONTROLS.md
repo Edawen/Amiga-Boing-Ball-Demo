@@ -18,3 +18,5 @@ Factory physics uses gravity 980 cm/s², restitution 1, position (0, 0, 400) cm,
 | Ultra | 4.0 | 2.0 |
 
 Ultra reads the authored volume settings and overrides, reproducing the accepted profile. The presets adjust the gameplay volume locally. Dynamic shadows gates the map's authored shadow casters, and Floor reflection gates the sphere contribution in its dynamic floor material. These controls apply live and require no renderer restart. Project-wide Lumen mode, VSM, TSR, exposure and internal render resolution remain outside the UI. The v0.4.0 L03 and L04 waivers remain recorded, with optional further work in v0.7.0.
+
+Playback also controls the emission of bounce sounds. Pause and reset stop active voices, and advancing a single step can sound an actual impact. See [audio controls](AUDIO_CONTROLS.md).

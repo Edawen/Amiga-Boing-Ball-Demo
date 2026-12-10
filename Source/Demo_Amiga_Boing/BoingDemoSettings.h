@@ -7,9 +7,10 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "BoingPlayback.h"
+#include "BoingAudioPolicy.h"
 
 /** Local actions in the order used by the settings file and interface. */
-enum class EBoingAction : uint8 { Panel, Pause, Reset, Diagnostics, Close, Count };
+enum class EBoingAction : uint8 { Panel, Pause, Reset, Diagnostics, Close, Mute, Count };
 
 /** Rendering presets ordered from lowest workload to the approved baseline. */
 enum class EBoingQuality : uint8 { Low, Medium, High, Ultra };
@@ -18,6 +19,7 @@ enum class EBoingQuality : uint8 { Low, Medium, High, Ultra };
 struct FBoingDemoSettings
 {
     Boing::PhysicsOptions Physics;
+    Boing::AudioOptions Audio;
     double Speed = 1;
     EBoingQuality Quality = EBoingQuality::Ultra;
     bool bShadows = true;
@@ -25,13 +27,13 @@ struct FBoingDemoSettings
     bool bDiagnostics = false;
     double Scale = 1;
     double Opacity = 0.96;
-    TArray<FKey> Keys{EKeys::F1, EKeys::SpaceBar, EKeys::R, EKeys::F2, EKeys::Escape};
+    TArray<FKey> Keys{EKeys::F1, EKeys::SpaceBar, EKeys::R, EKeys::F2, EKeys::Escape, EKeys::F4};
 
     /** Construct the approved factory preferences. */
     static FBoingDemoSettings Defaults() { return {}; }
     /** Validate the complete snapshot before applying it. */
     bool IsValid() const;
-    /** Serialize a valid snapshot using format version 1. */
+    /** Serialize a valid snapshot using format version 2. */
     FString Encode() const;
     /** Parse and validate a complete snapshot, leaving the output intact on failure. */
     static bool Decode(const FString& Text, FBoingDemoSettings& Out);

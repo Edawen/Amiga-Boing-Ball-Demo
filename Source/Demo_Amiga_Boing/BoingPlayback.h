@@ -47,9 +47,15 @@ public:
     const CenterBounds& GetBounds() const { return Solver.GetBounds(); }
     /** Read the real-time scheduler's discarded simulated seconds. */
     double GetDroppedSeconds() const { return DroppedSeconds; }
+    /** Read the batch published by the most recent Advance or Step. */
+    const std::vector<CollisionEvent>& GetImpacts() const { return Impacts; }
 
 private:
+    /** Append newly solved events from one fixed step. */
+    bool AdvanceStep();
     Simulation Solver;
+    std::vector<CollisionEvent> Impacts;
+    std::vector<CollisionEvent> StepImpacts;
     double Remainder = 0;
     double Speed = 1;
     double DroppedSeconds = 0;

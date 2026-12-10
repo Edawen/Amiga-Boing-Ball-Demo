@@ -2,6 +2,22 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.6.0 collision audio
+
+UE 5.8.4 compiled the Win64 Development Editor build. The five native simulation suites, the standalone playback tests and collision-audio tests passed. A GCC comparison against the independently accepted v0.5.0 source matched all 72,000 solver states through 600 seconds with observation enabled and verified 897 ordered events. All 14 Python regressions and three Unreal automation cases passed.
+
+The 12-second gameplay recording carries actual Windows 48 kHz stereo loopback audio. In its measured interior, 17 submitted floor, wall and ceiling voices matched the source waveform, and the default-silent front contact remained in the analytical trace. Stereo peaks were below 0.12 full scale. The 17 estimated submission-to-loopback offsets ranged from 79 to 102 ms. Overlapping strikes weakened two correlations, and the comparison estimates operating-system buffering and the recording clock together. The archive provides the video, uncompressed loopback, waveform annotations, source matches and original assets.
+
+The uninterrupted default run lasted 611.383 simulated seconds and presented 72,300 poses with zero out-of-bounds samples and zero maximum position error. Impacts in −X, +X, −Y, +Y, floor and ceiling order were 125, 126, 69, 69, 263 and 263. A new PIE session began at the configured initial state. The camera probe verified the accepted framing and no pawns, and all 440 MCP fixture hashes matched. Strict qualification passed six of six with PIE stopped.
+
+The live paused test crossed a wall and then an enabled front plane in two independent runs at 0.100 simulated seconds. Each produced one voice through 16 single steps, including the intervening nonimpact steps. The 2D preview emitted gain 0.25 using both sliders set to 0.50. Mute and disabling audio suppressed the preview. Preferences survived PIE restart, audio-only defaults kept the custom physics values, and full defaults restored the original demonstration. Live measurements returned approximately 0.249×, 0.498×, 0.996×, and 1.991×. Remapping mute to F6 worked in PIE and restoring defaults returned F4.
+
+### Preliminary overhead
+
+Two 300-frame 1080p samples on the same RTX 4090 project compared audio enabled and muted at 100% scale. Median total frame time was 8.3335 versus 8.3334 ms, median GPU time 3.877 versus 3.855 ms, and median game-thread time 7.569 versus 6.952 ms. These short moving-gameplay samples include frame-to-frame and run-order effects. The game-thread difference is an observed sample difference and does not isolate mixer cost.
+
+Nine batches of 72,000 native steps per condition measured 4.679 ms median without event collection and 4.736 ms with it. This isolates observer cost from Unreal voice creation and rendering. Comprehensive profiling remains v0.7.0 work.
+
 ## v0.5.0 demonstration controls
 
 The Win64 Development Editor target compiled and linked under UE 5.8.4. Automatic startup loaded the clean 13-actor Boing map. The live camera probe measured 390.781201 cm horizontal and 2.000002 cm vertical full-sphere clearance with BoingCamera and zero pawns.

@@ -37,3 +37,5 @@ The authored `BoingCamera` auto-activates for Player 0 and becomes the controlle
 The script requires the native MCP authored actor labels and assets to exist. It verifies the active map before changes. It clears and recreates only the two Boing material graphs, then saves those assets. The map itself is saved separately through the CLI. This separates authored content from the editor automation source and avoids modifying MCP fixtures.
 
 In v0.5.0, the world subsystem alone presents poses, observes the collision envelope and gathers diagnostic data. The UI calls the world adapter and reads its preferences and cached diagnostics. The solver remains engine-independent. See [demonstration controls](DEMONSTRATION_CONTROLS.md) and [settings](SETTINGS.md).
+
+In v0.6.0, the analytical solver optionally exposes collision observations and the fixed-step driver publishes the committed batch. The per-world audio adapter owns voices and the Slate panel owns user preferences. See the [audio architecture](AUDIO_ARCHITECTURE.md).

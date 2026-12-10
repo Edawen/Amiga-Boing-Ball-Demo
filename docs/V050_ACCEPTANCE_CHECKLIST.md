@@ -65,8 +65,8 @@ The release authority independently accepted v0.4.0 and authorized v0.5.0. The a
 | V08 | Verify MCP fixtures and strict qualification | PASS | All 440 MCP fixture digests matched. Strict UE Remote CLI qualification passed 6/6 with PIE stopped. |
 | V09 | Measure interface overhead and capture screenshots | PASS | Each performance condition sampled 300 frames. At the same 4K pose, the panel added 0.053 ms median GPU time and 0.030 ms median total frame time. Captured and inspected both resolutions. |
 | Z01 | Complete source, configuration, content, documentation and evidence | PASS | The verify-only archive included current source, config, content, documentation, build and qualification evidence, and visible/hidden gameplay plus diagnostics captures. |
-| Z02 | Verify temporary archive, extraction and regenerated manifest | PASS | The 192-member temporary archive passed CRC, safe path, manifest sizes and SHA-256, and fresh extraction checks. Promotion repeats the checks. |
-| Z03 | Report archive identity and all outstanding checklist items | PASS | The verify-only report identified the staged candidate. The external promotion receipt records the final archive identity and the workspace checklist records the same values. |
+| Z02 | Verify temporary archive, extraction and regenerated manifest | PASS | Temporary dry run and promotion both verified CRC, manifest and fresh extraction. Post-promotion verification checked all 191 manifest entries and 48 PNGs. |
+| Z03 | Report archive identity and all outstanding checklist items | PASS | Published releases/Amiga-Boing-v0.5.0.zip with 192 members and 183,601,777 bytes. SHA-256 718e84d3aabe178bd102cdc3c0ed5428a06ae327399409ea0ff83838a04e1541. The post-promotion receipt confirmed all 60 checklist rows are PASS. |
 | Z04 | Preserve releases and pause before v0.6.0 | PASS | All four accepted SHA-256 digests were verified. Work pauses for independent v0.5.0 review before any audio or v0.6.0 activity. |
 
 ## Implementation and verification order

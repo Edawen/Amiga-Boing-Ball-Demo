@@ -1,16 +1,101 @@
 {
-  "frozen_source_sha256": "718e84d3aabe178bd102cdc3c0ed5428a06ae327399409ea0ff83838a04e1541",
-  "version": "0.5.0",
+  "frozen_source_sha256": "529002da94664342944c634d0aaab8c9c8cb7d4871c8df2e289b0bd1587c0efd",
+  "version": "0.6.0",
   "excluded": [
+    {
+      "path": "docs/evidence/audio/audio-enabled.csv",
+      "size": 607917,
+      "sha256": "596ca6b7fc6b4cb75b09c8e4347ae9e74b7c311a2bde0d4c459c3734b95e5f1f"
+    },
+    {
+      "path": "docs/evidence/audio/audio-live.json",
+      "size": 9837,
+      "sha256": "b9c6677b5d5dff7b00d52f7a2fa3f17c16393cd702b691239ae8424ca875c6fa"
+    },
+    {
+      "path": "docs/evidence/audio/audio-muted.csv",
+      "size": 611197,
+      "sha256": "c6cb1e887abab1139f4e4466225de3724629f400c07029c624d9c2792a0f02fb"
+    },
+    {
+      "path": "docs/evidence/audio/audio-verification.json",
+      "size": 7419,
+      "sha256": "5a64b9f10b470b534bc4b66cf11c2d45b68154719a4b57a9e91902fde055a1d8"
+    },
+    {
+      "path": "docs/evidence/audio/automation.txt",
+      "size": 474,
+      "sha256": "403a7dbb2c6044d833ba864318433c2e2e8e9464c5910a1ed2774ef22e5aea14"
+    },
+    {
+      "path": "docs/evidence/audio/av-capture.json",
+      "size": 415,
+      "sha256": "3da62c4c688e616f7258670a9e300d5807c5117cc919d9e5457391e4381af60b"
+    },
+    {
+      "path": "docs/evidence/audio/collision-trace.txt",
+      "size": 45812,
+      "sha256": "e83b3a14bf3ca25ccebd50984eec6707b48134d0d27ada6ae342639793198286"
+    },
+    {
+      "path": "docs/evidence/audio/collision.txt",
+      "size": 50,
+      "sha256": "6105b0bac77e11de4eaf8114fe0c3621607c5b1ef9cda9473df45b70b5e118d5"
+    },
+    {
+      "path": "docs/evidence/audio/demo.mp4",
+      "size": 853372,
+      "sha256": "77c06522d709377abaa93302ff36116e495beef4e559c57eb9734f74689cab4a"
+    },
+    {
+      "path": "docs/evidence/audio/envelope.json",
+      "size": 4245,
+      "sha256": "7dd3b5ce31e80b035927a6a5e132fd11541e26e35afee3250085018e08f874f7"
+    },
+    {
+      "path": "docs/evidence/audio/performance.json",
+      "size": 739,
+      "sha256": "07c364e7bc99b13647ce41081022d2e5d8fe35f0bac54e5de2ff3a041a5dcb7f"
+    },
+    {
+      "path": "docs/evidence/audio/playback.txt",
+      "size": 43,
+      "sha256": "250ab21dd12142272488ddecf486696170850bbfd36cf9aa67d70e4af9118d5d"
+    },
+    {
+      "path": "docs/evidence/audio/preservation.json",
+      "size": 73131,
+      "sha256": "3bb2aee0dc73daec57e88d433069ce3da445a7b23f10467e72deac5704d55253"
+    },
+    {
+      "path": "docs/evidence/audio/soak.json",
+      "size": 332,
+      "sha256": "4cbabd106a38778f183e2e7379ffd6ec8179ed77987ec397a6fb078571dc64c6"
+    },
+    {
+      "path": "docs/evidence/audio/solver-equivalence.txt",
+      "size": 92,
+      "sha256": "6e658a670b8420203336a214fe9c2781232e061644a5b5911a91625697e9c715"
+    },
+    {
+      "path": "docs/evidence/audio/speaker-loopback.wav",
+      "size": 2355884,
+      "sha256": "bfc8d0b4136d0def9761eb1ca045b9d4a39bded39fad1b008b92d616672d3b95"
+    },
+    {
+      "path": "docs/evidence/audio/waveform.png",
+      "size": 15823,
+      "sha256": "1afaac56c8eebc0ac81e79c7340cb8d6abdea0f113e8736e716058e56e218b53"
+    },
     {
       "path": "docs/evidence/build.json",
       "size": 1383,
-      "sha256": "18cc6497ac272bab923ccfc51b3ea56bd93fbbedad2830da715edf89b92e4739"
+      "sha256": "99d3dd77ec074c479be646fc765853c3917b874e9ba816093d17b721a2c57a1e"
     },
     {
       "path": "docs/evidence/build.log",
-      "size": 2237,
-      "sha256": "47df8f928519209c89aebb68f1d15b4b7ff8b87ffc6304e6218c6c1b72e1c7d1"
+      "size": 2766,
+      "sha256": "39ceb681b66d1ee300935ed8bd783826603102a0419990e6c2fac60407cc5242"
     },
     {
       "path": "docs/evidence/controls/automation.txt",
@@ -89,18 +174,18 @@
     },
     {
       "path": "docs/evidence/pie.txt",
-      "size": 7683,
-      "sha256": "c12c60e6997264c3544fe749eb0442ee11a1cdcbe9aa196be5b52116cb363016"
+      "size": 7678,
+      "sha256": "370dd77433abded5bee1e44a15558295a7ca28030ac1835626e90aaca0f027fa"
     },
     {
       "path": "docs/evidence/python-tests.txt",
       "size": 123,
-      "sha256": "d2fd90eb69aaf4216cc692dcb08cffc9ada270c8ff01e83f7b3591e8376a38c4"
+      "sha256": "539ef6a1745f6b162e1ae8bd228909fd816fb2e117b34f25d7f9dd0683a795bd"
     },
     {
       "path": "docs/evidence/qualification.json",
-      "size": 4284,
-      "sha256": "d23028caee6d5488e8e01a4a61bcd0da0eb5bb1f49b1b2159bba6994d2d30778"
+      "size": 4285,
+      "sha256": "9a7d1a7feb011f0469b48af06c12595aebc7fc4fd977b6cfdf4de0d6df10933a"
     },
     {
       "path": "docs/evidence/rendering/baseline-1920x1080-01.png",
@@ -499,13 +584,13 @@
     {
       "old": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 13288,
-        "sha256": "83a5e4304a57b02d0233fa17295923c6d30c5a4982b7a4698887d8ea5e176dc6"
+        "size": 16122,
+        "sha256": "1811c40dd3d778399752a228a9bb77ca56ed5091d3c786214c1fe2d31d861e42"
       },
       "new": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 13289,
-        "sha256": "86980c40ca70e161e9475f829a575081727f6e6a28e509f75bf6bea4e2762089"
+        "size": 16123,
+        "sha256": "3d4d0b5ab29d26a90e5aa1799824ff35b1f625027f62f48a8ba5264081601f29"
       }
     },
     {

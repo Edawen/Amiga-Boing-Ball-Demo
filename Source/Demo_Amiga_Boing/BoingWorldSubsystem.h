@@ -14,6 +14,7 @@ class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class ACameraActor;
 class FBoingControls;
+class FBoingAudioPlayback;
 
 /** Owns one simulation per playing Boing world and presents its pose on the authored mesh. */
 UCLASS(Config=Game)
@@ -53,6 +54,9 @@ public:
     /** Present exactly one fixed step while paused. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool StepPlayback();
+    /** Play the floor sample through current audio preferences without advancing physics. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool TestAudio();
     /** Select the authored framing or a wider version of the same view. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool SetWideView(bool bEnabled);
@@ -104,6 +108,7 @@ private:
     FBoingDemoSettings Preferences;
     FBoingRendering Rendering;
     TSharedPtr<FBoingControls> Controls;
+    TSharedPtr<FBoingAudioPlayback> Audio;
     TWeakObjectPtr<ACameraActor> DemonstrationCamera;
     FVector FittedLocation = FVector::ZeroVector;
     bool bWideView = false;

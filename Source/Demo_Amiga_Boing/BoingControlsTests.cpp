@@ -7,9 +7,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "HAL/FileManager.h"
+#include "Dom/JsonObject.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoingPreferencesTest, "Boing.Controls.Preferences",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -33,11 +35,12 @@ bool FBoingPreferencesTest::RunTest(const FString&)
     Changed.bShadows = false;
     Changed.Quality = EBoingQuality::Medium;
     Changed.Keys[0] = EKeys::F3;
+    Changed.Audio = {0.35, 0.45, true, true, false, true};
     TestTrue(TEXT("Save supported settings"), Changed.Save(Path));
     TestEqual(TEXT("All settings round trip"),
         FBoingDemoSettings::Load(Path).Encode(), Changed.Encode());
     FString Unsupported = Changed.Encode();
-    Unsupported.ReplaceInline(TEXT("\"version\": 1"), TEXT("\"version\": 83"));
+    Unsupported.ReplaceInline(TEXT("\"version\": 2"), TEXT("\"version\": 83"));
     TestNotEqual(TEXT("Version was changed"), Unsupported, Changed.Encode());
     FBoingDemoSettings Parsed = Changed;
     TestFalse(TEXT("Unsupported version"), FBoingDemoSettings::Decode(Unsupported, Parsed));
@@ -50,6 +53,54 @@ bool FBoingPreferencesTest::RunTest(const FString&)
     TestTrue(TEXT("Restore Defaults persists"), Default.Save(Path));
     TestEqual(TEXT("Factory snapshot reloaded"), FBoingDemoSettings::Load(Path).Encode(), Default.Encode());
     IFileManager::Get().Delete(*Path);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoingAudioSettingsTest, "Boing.Controls.AudioSettings",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** Verify migration and audio-only recovery against the real settings parser. */
+bool FBoingAudioSettingsTest::RunTest(const FString&)
+{
+    auto Custom = FBoingDemoSettings::Defaults();
+    Custom.Keys[0] = EKeys::F4;
+    Custom.Keys[5] = EKeys::F3;
+    Custom.Speed = 2;
+    Custom.Physics.Gravity = 321;
+    TSharedPtr<FJsonObject> Json;
+    if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Custom.Encode()), Json))
+    {
+        AddError(TEXT("Fixture could not be serialized"));
+        return false;
+    }
+    const auto Render = [&Json] {
+        FString Text;
+        FJsonSerializer::Serialize(Json.ToSharedRef(), TJsonWriterFactory<>::Create(&Text));
+        return Text;
+    };
+    const auto Bindings = Json->GetArrayField(TEXT("keys"));
+    auto OldBindings = Bindings;
+    OldBindings.Pop();
+    Json->SetNumberField(TEXT("version"), 1);
+    Json->SetArrayField(TEXT("keys"), OldBindings);
+    Json->RemoveField(TEXT("audio"));
+    FBoingDemoSettings Result;
+    TestTrue(TEXT("Decode a v0.5 snapshot"), FBoingDemoSettings::Decode(Render(), Result));
+    TestEqual(TEXT("Preserve old physics"), Result.Physics.Gravity, 321.0);
+    TestTrue(TEXT("Preserve F4 binding and add nonconflicting mute"), Result.Keys[0] == EKeys::F4
+        && Result.Keys[5] == EKeys::F6);
+    TestEqual(TEXT("Migration supplies factory master"), Result.Audio.Master, 0.8);
+    Json->SetNumberField(TEXT("version"), 2);
+    Json->SetArrayField(TEXT("keys"), Bindings);
+    Json->SetStringField(TEXT("audio"), TEXT("malformed"));
+    TestTrue(TEXT("Malformed audio does not discard valid playback"), FBoingDemoSettings::Decode(Render(), Result));
+    TestEqual(TEXT("Retain existing speed"), Result.Speed, 2.0);
+    TestEqual(TEXT("Malformed audio falls back"), Result.Audio.Bounce, 0.75);
+    Json->RemoveField(TEXT("audio"));
+    TestTrue(TEXT("Missing audio falls back"), FBoingDemoSettings::Decode(Render(), Result));
+    TestFalse(TEXT("Factory front sound is disabled"), Result.Audio.Front);
+    Custom.Audio.Master = 1.2;
+    TestFalse(TEXT("Out-of-range audio cannot be committed"), Custom.IsValid());
     return true;
 }
 

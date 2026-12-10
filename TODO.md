@@ -18,9 +18,9 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.5.0 review
+## v0.6.0 review
 
-- Review the [v0.5.0 checklist](docs/V050_ACCEPTANCE_CHECKLIST.md) before authorizing the next release.
+- Review the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) before authorizing the next release.
 
 ## v0.4.0 follow-up
 

@@ -2,6 +2,13 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.6.0 - collision audio
+
+- Expose exact collision events from the analytical solver and drive bounded spatial Unreal audio from the fixed-step playback batch.
+- Add three original synthesized PCM bounce variants, including a configurable front-boundary wall sound.
+- Add the Audio panel section, test preview, volume controls, restore operation and remappable mute.
+- Migrate version-1 preferences and retain the accepted renderer and gameplay architecture.
+
 ## v0.5.0 - demonstration controls
 
 - Add native Slate playback, physics, camera, renderer and diagnostic controls.

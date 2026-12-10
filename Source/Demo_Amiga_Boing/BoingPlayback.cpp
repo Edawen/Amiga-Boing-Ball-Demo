@@ -40,11 +40,13 @@ bool Playback::Reset(const Parameters& Scene, const PhysicsOptions& Options)
         return false;
     }
     Remainder = DroppedSeconds = 0;
+    Impacts.clear();
     return true;
 }
 
 bool Playback::Advance(double FrameSeconds)
 {
+    Impacts.clear();
     if (!std::isfinite(FrameSeconds) || FrameSeconds < 0)
     {
         return false;
@@ -65,8 +67,9 @@ bool Playback::Advance(double FrameSeconds)
     Remainder += Scaled;
     while (Remainder + 1e-12 >= FixedStep)
     {
-        if (!Solver.AdvanceFrame(FixedStep))
+        if (!AdvanceStep())
         {
+            Impacts.clear();
             return false;
         }
         Remainder = std::max(0.0, Remainder - FixedStep);
@@ -76,7 +79,15 @@ bool Playback::Advance(double FrameSeconds)
 
 bool Playback::Step()
 {
-    return bPaused && Solver.AdvanceFrame(FixedStep);
+    Impacts.clear();
+    return bPaused && AdvanceStep();
+}
+
+bool Playback::AdvanceStep()
+{
+    if (!Solver.AdvanceFrame(FixedStep, &StepImpacts)) return false;
+    Impacts.insert(Impacts.end(), StepImpacts.begin(), StepImpacts.end());
+    return true;
 }
 
 bool Playback::SetSpeed(double Rate)

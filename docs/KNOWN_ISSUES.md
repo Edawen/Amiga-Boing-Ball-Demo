@@ -1,4 +1,4 @@
-# Known issues - Amiga Boing v0.4.0
+# Known issues - Amiga Boing
 
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
@@ -8,3 +8,4 @@ Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights re
 - The floor uses a local reflected-ray sphere approximation. Its visible area is limited by the room aperture at some heights. Full-scene reflection and secondary occlusion remain outside this pass.
 - The static Path Tracer reference reached 1,024 samples per pixel at 1080p with denoising disabled. Some residual grain remains.
 - The workstation reports a preferred-toolchain warning. Unreal Build Tool validated the up-to-date target, and fresh standalone native compilations passed. Package extraction verifies files and metadata. The independent review recorded archive, test and screenshot verification.
+- v0.6.0 collision submissions occur on the gameplay update that consumes the analytical event. The measured Windows output path adds roughly 79–102 ms on the test workstation. Timing varies with audio device and buffering.

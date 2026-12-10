@@ -57,6 +57,14 @@ CONTROLS_REPORTS = (
 )
 CONTROLS_DOCS = tuple(f"docs/{name}.md" for name in (
     "V050_ACCEPTANCE_CHECKLIST", "USER_INTERFACE", "DEMONSTRATION_CONTROLS", "INPUT_BINDINGS", "SETTINGS", "DIAGNOSTICS"))
+AUDIO_DOCS = tuple(f"docs/{name}.md" for name in (
+    "V060_ACCEPTANCE_CHECKLIST", "AUDIO_ARCHITECTURE", "SOUND_SYNTHESIS", "COLLISION_AUDIO_EVENTS", "AUDIO_CONTROLS"))
+AUDIO_SOURCES = tuple(f"Audio/Source/SW_Boing{name}.wav" for name in ("Floor", "Wall", "Ceiling"))
+AUDIO_REPORTS = (
+    "collision.txt", "solver-equivalence.txt", "playback.txt", "automation.txt", "audio-verification.json",
+    "audio-live.json", "performance.json", "soak.json", "preservation.json", "audio-enabled.csv", "audio-muted.csv",
+    "speaker-loopback.wav", "demo.mp4", "waveform.png", "av-capture.json", "collision-trace.txt", "envelope.json",
+)
 ANIMATION_FILES = (
     "Source/Demo_Amiga_Boing/BoingSimulation.h", "Source/Demo_Amiga_Boing/BoingSimulation.cpp",
     "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h", "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
@@ -286,11 +294,37 @@ def add_controls_evidence(folder, inputs):
         inputs[f"docs/evidence/controls/{name}"] = folder / name
 
 
+def add_audio_evidence(folder, inputs):
+    """Verify that the v0.6.0 evidence contains recorded audio and current native checks."""
+    import wave
+
+    if "Boing collision audio behavioral tests passed" not in read_transcript(folder / "collision.txt"):
+        raise ValueError("Supply successful collision audio regression output")
+    if "72000 accepted v0.5.0 states matched exactly" not in read_transcript(folder / "solver-equivalence.txt"):
+        raise ValueError("Supply the accepted solver equivalence transcript")
+    automation = read_transcript(folder / "automation.txt")
+    if not re.search(r"Result=\{Success\}.*Path=\{Boing\.Controls\.AudioSettings\}", automation):
+        raise ValueError("Supply successful audio settings automation output")
+    comparison = json.loads((folder / "audio-verification.json").read_text(encoding="utf-8-sig"))
+    if not {"Floor", "Wall", "Ceiling"} <= set(comparison["submitted_by_variant"]):
+        raise ValueError("Supply recorded floor, wall and ceiling playback evidence")
+    with wave.open(str(folder / "speaker-loopback.wav")) as recording:
+        if recording.getnchannels() != 2 or recording.getsampwidth() != 2 or recording.getnframes() < 48000:
+            raise ValueError("Invalid recorded speaker output")
+    with (folder / "demo.mp4").open("rb") as stream:
+        if stream.read(8)[4:] != b"ftyp":
+            raise ValueError("Invalid gameplay video")
+    verify_png(folder / "waveform.png", (1600, 560))
+    for name in AUDIO_REPORTS:
+        inputs[f"docs/evidence/audio/{name}"] = folder / name
+
+
 def stage_project(root, stage, args):
     """Copy allowlisted project files and validate explicitly selected evidence."""
-    animation = args.version in {"0.3.0", "0.4.0", "0.5.0"}
-    rendering = args.version in {"0.4.0", "0.5.0"}
-    controls = args.version == "0.5.0"
+    animation = args.version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
+    rendering = args.version in {"0.4.0", "0.5.0", "0.6.0"}
+    controls = args.version in {"0.5.0", "0.6.0"}
+    audio = args.version == "0.6.0"
     screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
                                             *(RENDERING_FILES if rendering else ()))}
@@ -339,6 +373,10 @@ def stage_project(root, stage, args):
         add_rendering_evidence(args.render_evidence, inputs)
     if controls:
         add_controls_evidence(args.controls_evidence, inputs)
+    if audio:
+        for name in AUDIO_SOURCES:
+            inputs[name] = root / name
+        add_audio_evidence(args.audio_evidence, inputs)
     for rel, source in sorted(inputs.items()):
         if not source.is_file():
             raise FileNotFoundError(source)
@@ -364,8 +402,8 @@ def stage_project(root, stage, args):
 
 def verify_extracted_project(stage, version="0.2.0"):
     """Check the extracted candidate's required files, config and local links."""
-    animation = version in {"0.3.0", "0.4.0", "0.5.0"}
-    controls = version == "0.5.0"
+    animation = version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
+    controls = version in {"0.5.0", "0.6.0"}
     screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     required = [
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
@@ -374,7 +412,7 @@ def verify_extracted_project(stage, version="0.2.0"):
     if animation:
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
-    if version in {"0.4.0", "0.5.0"}:
+    if version in {"0.4.0", "0.5.0", "0.6.0"}:
         required.extend(RENDERING_FILES)
         required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
         required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
@@ -382,6 +420,10 @@ def verify_extracted_project(stage, version="0.2.0"):
     if controls:
         required.extend(CONTROLS_DOCS)
         required.extend(f"docs/evidence/controls/{name}" for name in CONTROLS_REPORTS)
+    if version == "0.6.0":
+        required.extend((*AUDIO_DOCS, *AUDIO_SOURCES))
+        required.extend(f"Content/Boing/Audio/SW_Boing{name}.uasset" for name in ("Floor", "Wall", "Ceiling"))
+        required.extend(f"docs/evidence/audio/{name}" for name in AUDIO_REPORTS)
     for rel in required:
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
@@ -423,22 +465,25 @@ def verify_extracted_project(stage, version="0.2.0"):
 def main():
     """Build in an owned temporary directory and promote only a verified ZIP."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0", "0.5.0"), default="0.2.0")
+    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"), default="0.2.0")
     animation_flags = tuple(field.replace("_", "-") for field in ANIMATION_EVIDENCE)
     for name in (*SCREENSHOTS, "controls", "controls-4k", "diagnostics", "qualification", *animation_flags):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--render-evidence", type=Path)
     parser.add_argument("--controls-evidence", type=Path)
+    parser.add_argument("--audio-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     args = parser.parse_args()
-    animation = args.version in {"0.3.0", "0.4.0", "0.5.0"}
-    rendering = args.version in {"0.4.0", "0.5.0"}
-    controls = args.version == "0.5.0"
+    animation = args.version in {"0.3.0", "0.4.0", "0.5.0", "0.6.0"}
+    rendering = args.version in {"0.4.0", "0.5.0", "0.6.0"}
+    controls = args.version in {"0.5.0", "0.6.0"}
     evidence = (*ANIMATION_SCREENSHOTS, *animation_flags) if animation else SCREENSHOTS
     if rendering:
         evidence = (*evidence, "render-evidence")
     if controls:
         evidence = (*evidence, "controls", "controls-4k", "diagnostics", "controls-evidence")
+    if args.version == "0.6.0":
+        evidence = (*evidence, "audio-evidence")
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
@@ -446,7 +491,7 @@ def main():
     releases.mkdir(exist_ok=True)
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
-    if args.version in {"0.2.0", "0.3.0", "0.4.0"} and not args.verify_only and output.exists():
+    if args.version in {"0.2.0", "0.3.0", "0.4.0", "0.5.0"} and not args.verify_only and output.exists():
         parser.error(f"The accepted v{args.version} archive is protected. Use --verify-only.")
     # TemporaryDirectory owns precisely this newly created child.
     with tempfile.TemporaryDirectory(prefix=f".boing-v{args.version}-", dir=releases) as directory:

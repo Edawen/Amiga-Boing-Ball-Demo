@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Binds the Boing simulation only to the gameplay copy of the approved map.
 #include "BoingWorldSubsystem.h"
+#include "BoingAudioPlayback.h"
 #include "BoingControls.h"
 
 #include "Camera/CameraActor.h"
@@ -168,6 +169,7 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
     Rendering.Apply(Preferences);
+    Audio = MakeShared<FBoingAudioPlayback>();
     ApplyPose(*Mesh);
     ReportSample(TEXT("begin"));
 }
@@ -175,6 +177,7 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
 {
     Controls.Reset();
+    Audio.Reset();
     if (Ball.IsValid())
     {
         ReportSample(TEXT("end"));
@@ -219,6 +222,7 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     if (Simulation.GetState().Seconds != Previous)
     {
         ApplyPose(*Mesh);
+        Audio->Present(*GetWorld(), Simulation.GetImpacts(), Preferences.Audio);
     }
     if (Preferences.bDiagnostics)
     {
@@ -284,6 +288,11 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
         DiagnosticFrames = 0;
         DiagnosticText = FText::GetEmpty();
     }
+    if (!Next.Audio.Enabled || Next.Audio.Muted || Next.Audio.Master == 0 || Next.Audio.Bounce == 0
+        || Next.Audio.Spatial != Preferences.Audio.Spatial)
+    {
+        Audio->Stop();
+    }
     Preferences = MoveTemp(Next);
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Apply(Preferences);
@@ -293,6 +302,7 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
 void UBoingWorldSubsystem::TogglePlayback()
 {
     Simulation.SetPaused(!Simulation.IsPaused());
+    if (Audio && Simulation.IsPaused()) Audio->Stop();
 }
 
 bool UBoingWorldSubsystem::ResetPlayback()
@@ -302,6 +312,7 @@ bool UBoingWorldSubsystem::ResetPlayback()
         return false;
     }
     NextSample = 30;
+    Audio->Reset();
     PresentedSamples = OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
     ApplyPose(*Ball.Get());
@@ -316,7 +327,13 @@ bool UBoingWorldSubsystem::StepPlayback()
         return false;
     }
     ApplyPose(*Ball.Get());
+    Audio->Present(*GetWorld(), Simulation.GetImpacts(), Preferences.Audio);
     return true;
+}
+
+bool UBoingWorldSubsystem::TestAudio()
+{
+    return Audio && Audio->Preview(*GetWorld(), Preferences.Audio);
 }
 
 bool UBoingWorldSubsystem::SetWideView(bool bEnabled)

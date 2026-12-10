@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace Boing
 {
@@ -63,6 +64,21 @@ struct State
     std::array<std::uint64_t, 6> Impacts{};
 };
 
+/** Face identifiers follow the original six counters. */
+enum class Boundary : std::uint8_t { NegativeX, PositiveX, Front, Back, Floor, Ceiling };
+
+/** Exact solved contact observation. Speeds are nonnegative magnitudes in cm/s. */
+struct CollisionEvent
+{
+    double Seconds;
+    Boundary Face;
+    Vector Center;
+    Vector Contact;
+    double IncomingSpeed;
+    double OutgoingSpeed;
+    std::uint64_t Sequence;
+};
+
 /** Advances a sphere in a closed rectangular room under constant acceleration. */
 class Simulation
 {
@@ -70,8 +86,8 @@ public:
     /** Validate new parameters and restart at the initial pose. Failure preserves the previous state. */
     bool Reset(const Parameters& NewParameters);
 
-    /** Advance at most 0.25 seconds. Returns false without committing an invalid or unsolved step. */
-    bool AdvanceFrame(double FrameSeconds);
+    /** Advance at most 0.25 seconds and optionally replace the interval's event observations. */
+    bool AdvanceFrame(double FrameSeconds, std::vector<CollisionEvent>* Events = nullptr);
 
     /** Retrieve the most recent simulation state. */
     const State& GetState() const { return Current; }
