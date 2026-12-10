@@ -304,10 +304,12 @@ def automation(run):
         "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
         "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing.Controls')")
     expected = set(AUTOMATION_NAMES)
-    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2"}:
+    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"}:
         expected.update(("PresetLibrary", "PresetReview"))
-    if project_version() == "1.1.0-alpha.2":
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3"}:
         expected.update(("BallDefinition", "BallLibrary"))
+    if project_version() == "1.1.0-alpha.3":
+        expected.update(("BallSets", "BallSetPortable"))
 
     def results():
         """Read only new native automation results from this requested run."""
@@ -357,7 +359,7 @@ def runtime(run):
         modified = library["working"]["settings"] if library else json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
         if modified["version"] != 2 or not modified["audio"]["muted"]:
             raise ValueError("Legacy settings did not migrate or persist the mute action")
-        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2"} and not library:
+        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"} and not library:
             raise ValueError("Preset library migration was not observed")
     with owned_pie(run, "runtime-restart", legacy if library else modified, preset_library=library):
         result = remote_python(run, "runtime-restart-policy",
@@ -366,8 +368,10 @@ def runtime(run):
             "assert not o.test_audio(); assert o.get_simulation_seconds()>0")
     report.update(legacy_migrated=True, mute_persisted=bool(result["success"]), defaults_restored=True)
     report["playback_rates"] = playback_rates(run, output, defaults)
-    if project_version() == "1.1.0-alpha.2":
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3"}:
         report["ball_materials"] = alpha2_material_trials(run, defaults)
+    if project_version() == "1.1.0-alpha.3":
+        report["ball_sets"] = alpha3_set_trials(run, defaults)
     json_write(output / "result.json", report)
     return report
 
@@ -394,6 +398,34 @@ def alpha2_material_trials(run, defaults):
             raise ValueError(f"No verified live material measurement for {name}")
         observations.append(json.loads(reports[0]))
     return observations
+
+
+def alpha3_set_trials(run, defaults):
+    """Inspect repeatable multi-ball launches in real PIE and retain native measurements."""
+    from tools.boing_alpha3_trials import library_for, stress_library
+
+    results = {}
+    for name in ("checkerboard", "metallic", "beach", "ornaments", "stress64"):
+        stress = name == "stress64"
+        fixture = stress_library(64, defaults) if stress else library_for(name, defaults)
+        count = len(fixture["working"]["resolved_balls"])
+        label = "runtime-set-" + name
+        output = run.path / "runtime" / name
+        output.mkdir()
+        json_write(output / "fixture.json", fixture)
+        with owned_pie(run, label, defaults, preset_library=fixture):
+            script = ROOT / "tools/boing_alpha3_trials.py"
+            remote_python(run, label + "-probe",
+                f"import runpy; p=runpy.run_path({str(script)!r}); p['observe']({str(output)!r},{count},{stress!r})")
+            results[name] = _async_result(output, "result.json", 30)
+    matrix = run.path / "runtime" / "factory-switches"
+    matrix.mkdir()
+    with owned_pie(run, "runtime-factory-switches", defaults):
+        script = ROOT / "tools/boing_alpha3_trials.py"
+        remote_python(run, "runtime-factory-switches-probe",
+            f"import runpy; p=runpy.run_path({str(script)!r}); p['switch_factories']({str(matrix)!r})")
+        results["factory_switches"] = _async_result(matrix, "result.json", 40)
+    return results
 
 
 def playback_rates(run, output, defaults):
@@ -650,10 +682,57 @@ def audible(run):
     if not report.get("unsounded_front_events"):
         raise ValueError("Default front-plane suppression was not observed")
     offsets = [event["estimated_loopback_offset_ms"] for event in events]
-    return {"matched_impacts": len(events), "loopback_ms": {"minimum": min(offsets), "median": median(offsets),
+    result = {"matched_impacts": len(events), "loopback_ms": {"minimum": min(offsets), "median": median(offsets),
                                                             "maximum": max(offsets)},
-            "unsounded_front_impacts": report["unsounded_front_events"],
-            "scope": "Windows mix plus recording clock"}
+              "unsounded_front_impacts": report["unsounded_front_events"],
+              "scope": "Windows mix plus recording clock"}
+    if project_version() == "1.1.0-alpha.3":
+        result["sphere_pairs"] = alpha3_audible(run)
+    return result
+
+
+def alpha3_audible(run):
+    """Join actual rendered sphere-pair contacts to voice IDs and the recorded samples."""
+    from tools.boing_alpha3_trials import library_for
+
+    output = run.path / "multi-audible"
+    defaults = unchanged_defaults()
+    with owned_pie(run, "multi-audible", defaults, preset_library=library_for("metallic", defaults)):
+        with audio_observation(run, "multi-audible"):
+            offset = LOG.stat().st_size
+            remote_python(run, "multi-audible-reset", """
+import time, unreal
+w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
+bridge, = [obj for obj in unreal.ObjectIterator(unreal.BoingWorldSubsystem) if obj.get_outer() == w]
+assert bridge.get_active_ball_count() == 4
+if not bridge.is_playback_paused():
+    bridge.toggle_playback()
+start = time.monotonic() + 3
+def release_paused_set(_):
+    if time.monotonic() >= start:
+        assert bridge.reset_playback()
+        bridge.toggle_playback()
+        unreal.unregister_slate_post_tick_callback(delayed_multi_reset)
+delayed_multi_reset = unreal.register_slate_post_tick_callback(release_paused_set)
+""")
+            run.command("multi-loopback", [sys.executable, ROOT / "tools/record_boing_loopback.py", output])
+            with LOG.open("rb") as source:
+                source.seek(offset)
+                lines = source.read().decode("utf-8", errors="replace").splitlines()
+            audio_log = "\n".join(line for line in lines if "LogBoingAudio:" in line)
+            (output / "unreal.log").write_text(audio_log+"\n", encoding="utf-8")
+    run.command("multi-waveform-analysis", [sys.executable, ROOT / "tools/analyze_boing_audio.py",
+                "--evidence", output, "--log", output / "unreal.log"])
+    report = json.loads((output / "audio-verification.json").read_text(encoding="utf-8"))
+    contacts = {int(seq): [int(a), int(b)] for seq, a, b in
+                re.findall(r"multi_impact id=(\d+).*? ball_a=(\d+) ball_b=(\d+)", audio_log) if int(b)}
+    matches = [{**event, "balls": contacts[event["sequence"]]} for event in report["events"]
+               if event["sequence"] in contacts and event["sample_correlation"] >= 0.9]
+    if not matches or len({event["sequence"] for event in matches}) != len(matches):
+        raise ValueError("Missing unique audible contact evidence for the sphere pairs")
+    json_write(output / "pair-audio.json", matches)
+    return {"matched_pair_impacts": len(matches),
+            "median_loopback_ms": median(event["estimated_loopback_offset_ms"] for event in matches)}
 
 
 def soak(run):
@@ -703,4 +782,30 @@ def soak(run):
         raise ValueError("Soak evidence lacks observed voice delivery and cleanup")
     result.update(resource_samples=len(samples), settled_resource_ranges=ranges,
                   adopted_existing_measurement=bool(run.args.soak_evidence))
+    if project_version() == "1.1.0-alpha.3":
+        from tools.boing_alpha3_trials import library_for
+
+        multi = run.path / "multi-soak"
+        fixture = run.path / "multi-soak-input.json"
+        json_write(fixture, library_for("metallic", unchanged_defaults()))
+        run.command("multi-live-soak", [sys.executable, ROOT / "tools/boing_qualification_soak.py",
+                    "--engine", engine_executable(run), "--output", multi, "--seconds", seconds,
+                    "--fixture", fixture], timeout=seconds + 240)
+        live = json.loads((multi / "soak.json").read_text(encoding="utf-8"))
+        log = (multi / "unreal.log").read_text(encoding="utf-8", errors="replace")
+        if f"Set ProjectVersion to {run.report['application_version']}." not in log or not re.search(
+                r"Callback Buffer Frame Size To Use:\s+512", log):
+            raise ValueError("Multi-ball soak application or audio mixer mismatch")
+        with (multi / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        if len(rows) < max(2, seconds // 60 - 1) or float(rows[-1]["elapsed_s"]) < seconds - 70:
+            raise ValueError("Multi-ball resource coverage incomplete")
+        live["settled_resource_ranges"] = {}
+        for name in ("working_set_bytes", "private_commit_bytes", "wddm_dedicated_bytes"):
+            readings = [int(row[name]) for row in (rows[2:] or rows[-1:]) if row.get(name)]
+            if readings:
+                if readings[-1] > max(readings[0] * 1.25, readings[0] + 512 * 1024 * 1024):
+                    raise ValueError(f"Substantial multi-ball {name} growth requires investigation")
+                live["settled_resource_ranges"][name] = [min(readings), max(readings)]
+        result["multi_ball"] = live
     return result

@@ -23,5 +23,7 @@ Reread after context compaction. PASS records verified success. FAIL records obs
 | Q02 | Compile Unreal and verify all seven appearances in PIE and applicable standalone runs. | PASS | Development Editor compilation, all seven material paths in PIE and the seven native selections in an independently cooked Win64 Development application passed. |
 | Q03 | Verify variable diameter, contacts, safe reset and established live qualification. | PASS | The fresh Release run passed all 13 checks. The live soak reached 1,803.508 simulated seconds in 1,832.965 wall seconds, with all six boundaries hit and zero dropped time, bounds violations or audio buffer warnings. |
 | D01 | Document parameters, migration, patterns, observations and limitations. | PASS | Published the ball ranges, reference ownership, material settings, pattern formulas, migration and reflection limits. |
-| Z01 | Verify and promote alpha.2 source archive with current evidence. | NOT TESTED | Temporary ZIP, manifest and fresh extraction. |
-| R01 | Obtain independent alpha.2 acceptance. | BLOCKED | Review follows candidate submission. |
+| Z01 | Verify and promote alpha.2 source archive with current evidence. | PASS | The temporary ZIP passed before promotion. A fresh extraction verified all 463 manifest entries, the distribution fingerprint, 37 PNGs, four WAVs and gameplay video. |
+| R01 | Obtain independent alpha.2 acceptance. | PASS | Independent technical acceptance recorded in the separate workspace receipt. |
+
+After promotion, the workspace checklist records 21 PASS, 0 BLOCKED, 0 FAIL, 0 NOT TESTED and 0 WAIVED. The archived checklist records Z01 at staging. The promoted `releases/Amiga-Boing-v1.1.0-alpha.2.zip` contains 464 files and is 162,282,220 bytes. Its SHA-256 is `4b8981e226e076263399a1b50a44e624fd9168c19ce154be01a250c11d6babb3`. The release owner independently accepted this exact archive.

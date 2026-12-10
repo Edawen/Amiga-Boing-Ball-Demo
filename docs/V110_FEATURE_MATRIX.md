@@ -7,7 +7,8 @@
 | Unsaved changes | alpha.1 | Distinguish applied working preferences and interface drafts. Exercise Apply, Discard Changes and Cancel for loads, Windows close, Alt+F4 and Exit |
 | Categorized panel and rendering clarification | alpha.1 | 34-unit controls, descenders, tooltips, DPI and scale |
 | Independent ball customization and materials | alpha.2 | Validated structure and reset, seven immutable surfaces, linked material references, attached patterns and Beach Ball |
-| Multiple balls and contact physics | alpha.3 | Continuous deterministic contact, bounded work and conservation |
+| Multiple balls and contact physics | alpha.3 | Continuous deterministic contact, bounded work, conservation and live stability |
+| Reusable Ball Sets | alpha.3 | Stable instance IDs, deterministic placement, overrides, transfers and resolved snapshots |
 | Room and surface customization | alpha.4 | Shared geometry and bounds, per-surface assignment and reusable rooms |
 | Configurable lighting and multi-ball reflections | alpha.4 | Authored baseline and measured response for custom arrangements |
 | Cameras, Classic Amiga and themed demonstrations | alpha.5 | Envelope-safe and inspection views, factory protection and portable dependencies |

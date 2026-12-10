@@ -21,3 +21,5 @@ Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights re
 The alpha.2 custom materials use scene reflections. Only the exact authored checkerboard uses the analytical ball projection on the floor. Earlier clean-Windows and public licensing decisions remain separate.
 
 The alpha.2 default-scene performance run retained warnings for fixed 1080p frame-time P95 and P99. Visual and functional gates passed. Polished-metal Lumen reflection quality and cost depend on hardware and capture conditions. The reflection benchmark still describes the original default scene. The Development cook requires the established portable-source transformation to disable development-only editor automation.
+
+Alpha.3 models frictionless spherical contacts with fixed spin, a deterministic simultaneous-contact solve and explicit numerical limits. The analytical floor projection remains scoped to the original sphere. Multi-ball scenes use scene reflections.

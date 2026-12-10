@@ -173,7 +173,11 @@
             "factory:silver",
             "factory:beach-ball",
             "factory:glossy-ornament",
-            "factory:matte-solid"
+            "factory:matte-solid",
+            "factory:checkerboard-set",
+            "factory:metallic-set",
+            "factory:beach-set",
+            "factory:ornaments-set"
           ]
         }
       ]
@@ -650,6 +654,369 @@
         "panels"
       ],
       "additionalProperties": false
+    },
+    "instanceId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "embeddedBall": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/ball"
+        },
+        {
+          "properties": {
+            "material": {
+              "const": ""
+            }
+          }
+        }
+      ]
+    },
+    "ballInstance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instanceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ball_id": {
+          "$ref": "#/$defs/id"
+        },
+        "material_id": {
+          "$ref": "#/$defs/id"
+        },
+        "ball": {
+          "$ref": "#/$defs/embeddedBall"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "diameter_cm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 600
+        },
+        "mass_kg": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "position_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -1219.2,
+            "maximum": 1219.2
+          }
+        },
+        "velocity_cm_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -5000,
+            "maximum": 5000
+          }
+        },
+        "orientation_deg": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "angular_rad_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "ball_id"
+          ]
+        },
+        {
+          "required": [
+            "ball"
+          ]
+        }
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "material",
+              "material_id"
+            ]
+          },
+          {
+            "required": [
+              "mass_kg",
+              "density_kg_m3"
+            ]
+          }
+        ]
+      },
+      "additionalProperties": false
+    },
+    "ballSet": {
+      "type": "object",
+      "properties": {
+        "placement": {
+          "enum": [
+            "manual",
+            "grid"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "last_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "instances": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/ballInstance"
+          }
+        }
+      },
+      "required": [
+        "placement",
+        "seed",
+        "last_id",
+        "instances"
+      ],
+      "additionalProperties": false
+    },
+    "resolvedBall": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instanceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ball": {
+          "$ref": "#/$defs/embeddedBall"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "ball",
+        "material"
+      ],
+      "additionalProperties": false
+    },
+    "valueV3": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ball"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSet"
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set"
+      ],
+      "additionalProperties": false
+    },
+    "workingV3": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ball"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSet"
+        },
+        "resolved_balls": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/resolvedBall"
+          }
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set",
+        "resolved_balls"
+      ],
+      "additionalProperties": false
+    },
+    "recordV3": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/customId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "enum": [
+            "physics",
+            "audio",
+            "rendering",
+            "camera",
+            "visualization",
+            "ball",
+            "ball-material",
+            "ball-set",
+            "demonstration"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/valueV3"
+        },
+        "links": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "physics": {
+                  "$ref": "#/$defs/id"
+                },
+                "audio": {
+                  "$ref": "#/$defs/id"
+                },
+                "rendering": {
+                  "$ref": "#/$defs/id"
+                },
+                "camera": {
+                  "$ref": "#/$defs/id"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-material": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-set": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "physics",
+                "audio",
+                "rendering",
+                "camera",
+                "visualization",
+                "ball",
+                "ball-material",
+                "ball-set"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "value",
+        "links"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "demonstration"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "links": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "oneOf": [
@@ -821,6 +1188,97 @@
           "maxItems": 512,
           "items": {
             "$ref": "#/$defs/recordV2"
+          }
+        },
+        "selected": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "selected"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "format": {
+          "const": "library"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV3"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        },
+        "working": {
+          "$ref": "#/$defs/workingV3"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults",
+        "working"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "format": {
+          "const": "library-export"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV3"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "format": {
+          "const": "bundle"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV3"
           }
         },
         "selected": {

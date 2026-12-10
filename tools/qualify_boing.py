@@ -291,6 +291,22 @@ def validate_release(path, version, root=ROOT):
             or soak.get("out_of_bounds") != 0 or soak.get("dropped_seconds") != 0
             or soak.get("audio_buffer_warnings") != [] or len(soak.get("impacts", {})) != 6):
         raise ValueError("The Release report lacks a completed 30-minute live soak")
+    if version == "1.1.0-alpha.3":
+        names = {
+            "multi-soak/soak.json", "multi-soak/resources.csv", "multi-soak/unreal.log",
+            "multi-soak/launch.json", "multi-soak/input-library.json", "multi-audible/gameplay-audio.mp4",
+            "multi-audible/pair-audio.json", "multi-audible/waveform.png", "multi-performance-1.csv",
+            "multi-extended-1.txt",
+        }
+        multi = soak.get("multi_ball", {})
+        if (not names <= evidence.keys()
+                or any(float(multi.get(field, 0)) < 1800 for field in ("wall_seconds", "simulated_seconds"))
+                or any(multi.get(key) != 0 for key in ("rejected_steps", "rejected_frames", "overlaps",
+                       "out_of_bounds", "dropped_seconds")) or multi.get("audio_buffer_warnings") != []
+                or multi.get("pair_impacts", 0) <= 0 or multi.get("balls", 0) <= 1
+                or len(multi.get("impacts", {})) != 6
+                or results["audible"].get("details", {}).get("sphere_pairs", {}).get("matched_pair_impacts", 0) <= 0):
+            raise ValueError("Alpha.3 Release lacks independently measured multi-ball qualification")
     return report
 
 

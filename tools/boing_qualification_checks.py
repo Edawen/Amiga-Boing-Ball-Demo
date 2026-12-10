@@ -26,6 +26,7 @@ ACCEPTED = {
     "0.9.0": "59d3c6038827dce3cd89095c9a54ef703e8dee9f62d1adbdad070a41e6f75dd5",
     "1.0.0": "d721174e8ec5ad865f7434627edd99a48faa1a4e9632f38fe558f1107e5356ed",
     "1.1.0-alpha.1": "02d41d4f01c4414dee1f46692141b40af2fdd7f470578033cef3f080758b465c",
+    "1.1.0-alpha.2": "4b8981e226e076263399a1b50a44e624fd9168c19ce154be01a250c11d6babb3",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -114,10 +115,14 @@ def compiler_environment(executable):
 
 
 def native(run):
-    """Build and run the three standalone C++ behavioral programs."""
+    """Build and run the production standalone C++ behavioral programs."""
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
+    alpha3 = project_version() == "1.1.0-alpha.3"
+    if alpha3:
+        groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
+        groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
     results = []
     for index, (executable, msvc) in enumerate(compilers(run), 1):
         env = compiler_environment(executable)
@@ -132,6 +137,17 @@ def native(run):
             run.command(name + "-compile", [executable, *flags, ROOT / f"tools/test_boing_{name}.cpp",
                         *(source / f"{item}.cpp" for item in implementations)], cwd=work, env=env)
             run.command(name, [target], env=env)
+            if name == "multi_simulation" and run.args.profile == "release":
+                extended = run.command("multi-extended", [target, "--soak"], env=env)
+                (run.path / f"multi-extended-{index}.txt").write_bytes(extended.read_bytes())
+        if alpha3:
+            target = work / "multi_performance.exe"
+            flags = ["/std:c++17", "/EHsc", "/O2", f"/I{source}", f"/Fe:{target}"] if msvc else [
+                "-std=c++17", "-O2", f"-I{source}", "-o", str(target)]
+            run.command("multi-performance-compile", [executable, *flags, ROOT / "tools/measure_boing_multi.cpp",
+                source / "BoingSimulation.cpp", source / "BoingMultiSimulation.cpp"], cwd=work, env=env)
+            log = run.command("multi-performance", [target], env=env)
+            (run.path / f"multi-performance-{index}.csv").write_bytes(log.read_bytes())
         results.append({"compiler": executable, "toolchain": "MSVC" if msvc else "GCC"})
     return {"compilers": results}
 
@@ -178,7 +194,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -274,7 +290,14 @@ def alpha1_preservation(run, fixtures, version):
     # The native close guard adds a viewport delegate reference to BoingControls.h.
     edits = {"BoingControls.cpp", "BoingControls.h", "BoingWorldSubsystem.cpp", "BoingWorldSubsystem.h"}
     alpha2 = version == "1.1.0-alpha.2"
-    baseline = "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    alpha3 = version == "1.1.0-alpha.3"
+    baseline = "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if alpha3:
+        edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingPresetDialogs.cpp",
+                      "BoingAudioPlayback.h", "BoingAudioPlayback.cpp"))
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.2-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Alpha.2 technical acceptance is missing or inconsistent")
     if alpha2:
         edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingPresetDialogs.cpp",
                       "BoingRendering.h", "BoingRendering.cpp"))

@@ -41,3 +41,5 @@ Export runtime CPU, GPU, frame, simulation, memory and audio benchmark measureme
 See the [feature matrix](V110_FEATURE_MATRIX.md), [roadmap](V110_DEVELOPMENT_ROADMAP.md) and [alpha.1 checklist](V110_ALPHA1_ACCEPTANCE_CHECKLIST.md).
 
 Alpha.2 activates one Ball and one Ball Material without replacing the accepted solver. See the [checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md), [structural values](BALL_DEFINITIONS.md) and [material guide](BALL_MATERIALS.md).
+
+The [alpha.3 checklist](V110_ALPHA3_ACCEPTANCE_CHECKLIST.md) tracks Ball Sets and the independent solver. See the [multi-ball architecture](MULTI_BALL_ARCHITECTURE.md) for application paths.

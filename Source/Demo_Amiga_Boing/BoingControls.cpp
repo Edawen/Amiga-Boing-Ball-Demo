@@ -74,6 +74,38 @@ FText Label(const TCHAR* Text)
 {
     return FText::FromString(Text);
 }
+
+/** Metadata shared by the Ball Set field layout, formatter and parser. */
+struct FSetScalarField
+{
+    const TCHAR* Label;
+    TOptional<double> FBoingBallInstance::* Member;
+};
+
+struct FSetVectorField
+{
+    const TCHAR* Label;
+    TOptional<FVector> FBoingBallInstance::* Member;
+};
+
+constexpr FSetScalarField SetScalars[] = {
+    {TEXT("Diameter (cm)"), &FBoingBallInstance::Diameter},
+    {TEXT("Mass (kg)"), &FBoingBallInstance::MassKg},
+    {TEXT("Density (kg/m³)"), &FBoingBallInstance::Density},
+};
+constexpr FSetVectorField SetVectors[] = {
+    {TEXT("Start position XYZ (cm)"), &FBoingBallInstance::Position},
+    {TEXT("Start velocity XYZ (cm/s)"), &FBoingBallInstance::Velocity},
+    {TEXT("Start orientation roll / pitch / yaw (degrees)"), &FBoingBallInstance::Angles},
+    {TEXT("Start angular velocity XYZ (rad/s)"), &FBoingBallInstance::Angular},
+};
+constexpr const TCHAR* EmbeddedReference = TEXT(":embedded");
+
+/** Expose the added category by its display name without changing its persisted key. */
+FText CategoryCaption(const FString& Category)
+{
+    return Category == TEXT("ball-set") ? Label(TEXT("Ball Set")) : FText::FromString(Category);
+}
 }
 
 /** One focusable, scrollable control surface. Hidden state collapses all hit targets. */
@@ -129,6 +161,7 @@ public:
         Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply physics and reset"), [this] { ApplyPhysics(); })];
 
         BuildBallAppearance();
+        BuildBallSet();
         Section(TEXT("View and rendering"));
         auto Cameras = SNew(SHorizontalBox);
         Cameras->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
@@ -151,7 +184,7 @@ public:
         Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows,
             TEXT("Toggle shadow casting for the room lights authored to cast shadows."));
         Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection,
-            TEXT("Show the analytical image of the original checkerboard in the floor. Customized surfaces use scene reflections. Cast shadows are separate."));
+            TEXT("Toggle the analytical floor projection for the original checkerboard ball. Ball Sets and custom surfaces use the scene renderer."));
         Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics,
             TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
 
@@ -261,6 +294,10 @@ public:
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& Item : AppearanceFields)
             if (Item.Widget->HasKeyboardFocus() || Item.Widget->HasFocusedDescendants()) return true;
+        for (const auto& FieldWidget : BallSetFields)
+            if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
+        if (BallSetName->HasKeyboardFocus() || BallSetName->HasFocusedDescendants()
+            || BallSetSeed->HasKeyboardFocus() || BallSetSeed->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : {PresetName, PresetPath})
             if (FieldWidget && (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants())) return true;
         return false;
@@ -365,9 +402,9 @@ private:
     }
 
     /** Start one independently collapsible category. */
-    void Section(const TCHAR* Text, bool bCollapsed = true)
+    void Section(const TCHAR* Text, bool bCollapsed = true, TAttribute<bool> Enabled = true)
     {
-        Body = SNew(SVerticalBox);
+        Body = SNew(SVerticalBox).IsEnabled(Enabled);
         Sections->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
         [SNew(SExpandableArea).AreaTitle(Label(Text)).InitiallyCollapsed(bCollapsed)
             .HeaderPadding(FMargin(7, 8)).Padding(FMargin(6, 4))
@@ -395,7 +432,7 @@ private:
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
-        if (AppearanceChanged(true) || AppearanceChanged(false)) return true;
+        if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged()) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
             || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
             return true;
@@ -420,7 +457,8 @@ private:
     {
         const auto& Value = Owner->GetPresets().Working;
         return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode()
-            || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material;
+            || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material
+            || Value.BallSet != LoadedWorking.BallSet;
     }
 
     /** Apply every edited field through one validated preference transaction. */
@@ -444,8 +482,10 @@ private:
         auto Working = Owner->GetPresets().Working;
         Working.Settings = Next;
         const bool bBall = AppearanceChanged(true);
+        const bool bSet = BallSetChanged();
         if (!ReadAppearance(Working, true) || !ReadAppearance(Working, false)) return false;
-        if (!Owner->ApplyConfiguration(Working, bPhysics || bBall))
+        if (bSet && !ReadBallSet(Working.BallSet)) return false;
+        if (!Owner->ApplyConfiguration(Working, bPhysics || bBall || bSet))
         {
             Feedback = Next.IsValid() ? FText::FromString(Owner->GetPresets().Message)
                 : Label(TEXT("Cannot apply. Check the physics, levels, interface values and unique shortcuts."));
@@ -494,8 +534,10 @@ private:
             }
         }
         const bool bReset = Record.Category == TEXT("demonstration") || Record.Category == TEXT("physics")
-            || Record.Category == TEXT("ball");
-        if (Owner->ApplyConfiguration(Value, bReset))
+            || Record.Category == TEXT("ball") || Record.Category == TEXT("ball-set");
+        const bool bLoaded = Record.Category == TEXT("ball-set")
+            ? Owner->ApplyBallSetPreset(Id) : Owner->ApplyConfiguration(Value, bReset);
+        if (bLoaded)
         {
             // A component load can leave edits from other categories in the working configuration.
             if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
@@ -545,9 +587,10 @@ private:
         Pending.Reset();
         RefreshPresets();
         RefreshAppearancePresets();
+        RefreshBallSetReferences();
     }
 
-    /** Compose category, record and file operations for supported alpha.1 values. */
+    /** Compose category, record and file operations for every runtime preset category. */
     void BuildPresets()
     {
         Section(TEXT("Presets"));
@@ -558,11 +601,11 @@ private:
                 .InitiallySelectedItem(PresetCategories.Last())
                 .OnGenerateWidget_Lambda([](TSharedPtr<FString> Category) -> TSharedRef<SWidget> {
                     return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)
-                        [SNew(STextBlock).Text(FText::FromString(*Category))];
+                        [SNew(STextBlock).Text(CategoryCaption(*Category))];
                 })
                 .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Category, ESelectInfo::Type) {
                     if (Category) { PresetCategory = *Category; Pending.Reset(); RefreshPresets(); }
-                })[SNew(STextBlock).Text_Lambda([this] { return FText::FromString(PresetCategory); })]]];
+                })[SNew(STextBlock).Text_Lambda([this] { return CategoryCaption(PresetCategory); })]]];
         RefreshPresets();
         Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
             [SAssignNew(PresetPicker, SComboBox<TSharedPtr<FString>>).OptionsSource(&PresetIds).ContentPadding(FMargin(8, 6))
@@ -822,6 +865,403 @@ private:
         DraftBounce = S.Audio.Bounce;
         RefreshAppearance(true);
         RefreshAppearance(false);
+        ResetBallSet();
+    }
+
+    /** Keep the selected identity when the presentation order changes. */
+    FBoingBallInstance* SelectedBall()
+    {
+        return BallSetDraft.Instances.FindByPredicate([this](const auto& Ball) { return Ball.Id == SelectedBallId; });
+    }
+
+    /** Show the named instance and its place in the display list. */
+    FText BallCaption(uint64 Id) const
+    {
+        const int32 Index = BallSetDraft.Instances.IndexOfByPredicate([Id](const auto& Ball) { return Ball.Id == Id; });
+        if (Index == INDEX_NONE) return Label(TEXT("No instances"));
+        const FString& Name = BallSetDraft.Instances[Index].Name;
+        return FText::FromString(FString::Printf(TEXT("%d. %s"), Index + 1, Name.IsEmpty() ? TEXT("Unnamed ball") : *Name));
+    }
+
+    /** Show stable references with the current library names and flag missing draft references. */
+    FText BallReferenceCaption(const FString& Id, bool bMaterial) const
+    {
+        if (Id == EmbeddedReference) return Label(TEXT("Independent snapshot"));
+        if (Id.IsEmpty()) return Label(bMaterial ? TEXT("Inherit from Ball") : TEXT("Choose a Ball"));
+        FBoingPresetRecord Record;
+        return Owner->GetPresets().Find(Id, Record)
+            ? FText::FromString(Record.Name) : Label(TEXT("Missing preset"));
+    }
+
+    /** Refresh the named Ball and Material choices after library or selection changes. */
+    void RefreshBallSetReferences()
+    {
+        TGuardValue<bool> Guard(bRefreshingBallSet, true);
+        const auto* Ball = SelectedBall();
+        for (int32 Index = 0; Index < 2; ++Index)
+        {
+            if (!BallSetReferences[Index]) continue;
+            const bool bMaterial = Index == 1;
+            const FString Category = bMaterial ? TEXT("ball-material") : TEXT("ball");
+            auto& Options = BallSetReferenceOptions[Index];
+            Options.Reset();
+            if (bMaterial) Options.Add(MakeShared<FString>());
+            const bool bEmbedded = Ball && (bMaterial ? Ball->EmbeddedMaterial.IsSet() : Ball->EmbeddedBall.IsSet());
+            if (bEmbedded) Options.Add(MakeShared<FString>(EmbeddedReference));
+            for (const auto& Id : FBoingPresetLibrary::FactoryIds(Category))
+                Options.Add(MakeShared<FString>(Id));
+            for (const auto& Record : Owner->GetPresets().Records)
+                if (Record.Category == Category) Options.Add(MakeShared<FString>(Record.Id));
+            FString Selected;
+            if (Ball) Selected = bMaterial ? Ball->MaterialId : Ball->BallId;
+            if (bEmbedded) Selected = EmbeddedReference;
+            const auto* Item = Options.FindByPredicate([&Selected](const auto& Option) { return *Option == Selected; });
+            BallSetReferences[Index]->RefreshOptions();
+            BallSetReferences[Index]->SetSelectedItem(Item ? *Item : TSharedPtr<FString>());
+        }
+    }
+
+    /** Present a named component picker or an inherited Material for the selected instance. */
+    void BallSetReference(const TSharedRef<SVerticalBox>& Editor, int32 Index, const TCHAR* Caption)
+    {
+        Editor->AddSlot().AutoHeight().Padding(0, 4, 0, 1)[SNew(STextBlock).Text(Label(Caption))];
+        const bool bMaterial = Index == 1;
+        Editor->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(BallSetReferences[Index], SComboBox<TSharedPtr<FString>>)
+                .OptionsSource(&BallSetReferenceOptions[Index]).ContentPadding(FMargin(8, 6))
+                .OnComboBoxOpening_Lambda([this] { RefreshBallSetReferences(); })
+                .OnGenerateWidget_Lambda([this, bMaterial](TSharedPtr<FString> Id) -> TSharedRef<SWidget> {
+                    return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)
+                        [SNew(STextBlock).Text(BallReferenceCaption(*Id, bMaterial))];
+                })
+                .OnSelectionChanged_Lambda([this, bMaterial](TSharedPtr<FString> Id, ESelectInfo::Type) {
+                    if (bRefreshingBallSet || !Id || *Id == EmbeddedReference) return;
+                    if (auto* Ball = SelectedBall())
+                    {
+                        if (bMaterial)
+                        {
+                            Ball->MaterialId = *Id;
+                            Ball->EmbeddedMaterial.Reset();
+                        }
+                        else
+                        {
+                            Ball->BallId = *Id;
+                            Ball->EmbeddedBall.Reset();
+                        }
+                    }
+                })[SNew(STextBlock).Text_Lambda([this, bMaterial] {
+                    const auto* Ball = SelectedBall();
+                    if (!Ball) return FText::GetEmpty();
+                    const bool bEmbedded = bMaterial ? Ball->EmbeddedMaterial.IsSet() : Ball->EmbeddedBall.IsSet();
+                    if (bEmbedded) return BallReferenceCaption(EmbeddedReference, bMaterial);
+                    return BallReferenceCaption(bMaterial ? Ball->MaterialId : Ball->BallId, bMaterial);
+                })]]];
+    }
+
+    /** Format the existing optional override without converting inherited values into overrides. */
+    static FString BallSetStoredNumber(const FBoingBallInstance& Ball, int32 Field)
+    {
+        if (Field < UE_ARRAY_COUNT(SetScalars))
+        {
+            const auto& Value = Ball.*SetScalars[Field].Member;
+            return Value.IsSet() ? FString::SanitizeFloat(Value.GetValue()) : FString();
+        }
+        const int32 VectorField = Field - UE_ARRAY_COUNT(SetScalars);
+        const auto& Value = Ball.*SetVectors[VectorField / 3].Member;
+        return Value.IsSet() ? FString::SanitizeFloat(Value.GetValue()[VectorField % 3]) : FString();
+    }
+
+    /** Keep typed text with its instance until all rows can be parsed and committed together. */
+    TSharedRef<SWidget> BallSetNumberField(const TCHAR* Hint)
+    {
+        const int32 Index = BallSetFields.Num();
+        TSharedPtr<SEditableTextBox> Field;
+        const auto Widget = SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(Field, SEditableTextBox).Padding(FMargin(5, 6)).HintText(Label(Hint))
+                .OnTextChanged_Lambda([this, Index](const FText& Text) {
+                    if (bRefreshingBallSet) return;
+                    if (const auto* Ball = SelectedBall())
+                    {
+                        const FString Value = Text.ToString();
+                        auto& Overrides = BallSetOverrides.FindOrAdd(Ball->Id);
+                        if (Value == BallSetStoredNumber(*Ball, Index)) Overrides.Remove(Index);
+                        else Overrides.Add(Index, Value);
+                        if (Overrides.IsEmpty()) BallSetOverrides.Remove(Ball->Id);
+                    }
+                })];
+        BallSetFields.Add(MoveTemp(Field));
+        return Widget;
+    }
+
+    /** Refill a single selected row without discarding text typed into any other row. */
+    void RefreshBallSetSelection()
+    {
+        TGuardValue<bool> Guard(bRefreshingBallSet, true);
+        const auto* Ball = SelectedBall();
+        BallSetName->SetText(FText::FromString(Ball ? Ball->Name : FString()));
+        const auto* Overrides = Ball ? BallSetOverrides.Find(Ball->Id) : nullptr;
+        for (int32 Index = 0; Index < BallSetFields.Num(); ++Index)
+        {
+            const auto* Override = Overrides ? Overrides->Find(Index) : nullptr;
+            BallSetFields[Index]->SetText(FText::FromString(Override ? *Override : Ball ? BallSetStoredNumber(*Ball, Index) : FString()));
+        }
+        RefreshBallSetReferences();
+    }
+
+    /** Update the ordered picker, retaining the selection by instance ID when possible. */
+    void RefreshBallSetList()
+    {
+        TGuardValue<bool> Guard(bRefreshingBallSet, true);
+        BallSetIds.Reset();
+        for (const auto& Ball : BallSetDraft.Instances)
+            BallSetIds.Add(MakeShared<uint64>(Ball.Id));
+        const auto* Match = BallSetIds.FindByPredicate([this](const auto& Id) { return *Id == SelectedBallId; });
+        const auto Item = Match ? *Match : BallSetIds.IsEmpty() ? TSharedPtr<uint64>() : BallSetIds[0];
+        SelectedBallId = Item ? *Item : 0;
+        BallSetPicker->RefreshOptions();
+        BallSetPicker->SetSelectedItem(Item);
+        RefreshBallSetSelection();
+    }
+
+    /** Create a stable instance, copying any staged numeric text when duplicating. */
+    void AddBallSetInstance(bool bDuplicate)
+    {
+        if (BallSetDraft.Instances.Num() >= FBoingBallSet::MaxBalls) return;
+        const auto* Original = SelectedBall();
+        if (bDuplicate && !Original) return;
+        FBoingBallInstance New = bDuplicate ? *Original : FBoingBallInstance{};
+        const auto Overrides = bDuplicate ? BallSetOverrides.FindRef(New.Id) : TMap<int32, FString>{};
+        New.Id = BallSetDraft.NextId();
+        if (New.Id == 0)
+        {
+            Feedback = Label(TEXT("No more instance IDs are available for this set."));
+            return;
+        }
+        New.Name = FString::Printf(TEXT("Ball %llu"), static_cast<unsigned long long>(New.Id));
+        for (int32 Suffix = 2; BallSetDraft.Instances.ContainsByPredicate([&New](const auto& Ball) {
+            return Ball.Name.Equals(New.Name, ESearchCase::IgnoreCase);
+        }); ++Suffix)
+            New.Name = FString::Printf(TEXT("Ball %llu (%d)"), static_cast<unsigned long long>(New.Id), Suffix);
+        if (!Overrides.IsEmpty()) BallSetOverrides.Add(New.Id, Overrides);
+        SelectedBallId = New.Id;
+        BallSetDraft.Instances.Add(MoveTemp(New));
+        RefreshBallSetList();
+    }
+
+    /** Remove a draft row and select its nearest remaining neighbor. */
+    void RemoveBallSetInstance()
+    {
+        const int32 Index = BallSetDraft.Instances.IndexOfByPredicate([this](const auto& Ball) { return Ball.Id == SelectedBallId; });
+        if (Index == INDEX_NONE) return;
+        BallSetOverrides.Remove(SelectedBallId);
+        BallSetDraft.Instances.RemoveAt(Index);
+        SelectedBallId = BallSetDraft.Instances.IsEmpty() ? 0
+            : BallSetDraft.Instances[FMath::Min(Index, BallSetDraft.Instances.Num() - 1)].Id;
+        RefreshBallSetList();
+    }
+
+    /** Move the display row without changing the stable identity used by the solver. */
+    void MoveBallSetInstance(int32 Offset)
+    {
+        const int32 Index = BallSetDraft.Instances.IndexOfByPredicate([this](const auto& Ball) { return Ball.Id == SelectedBallId; });
+        if (Index == INDEX_NONE || !BallSetDraft.Instances.IsValidIndex(Index + Offset)) return;
+        BallSetDraft.Instances.Swap(Index, Index + Offset);
+        RefreshBallSetList();
+    }
+
+    /** Identify exactly which part of the working configuration has an unapplied Ball Set draft. */
+    bool BallSetChanged() const
+    {
+        const auto& Applied = Owner->GetPresets().Working.BallSet;
+        return BallSetDraft != Applied || !BallSetOverrides.IsEmpty()
+            || BallSetSeed->GetText().ToString() != LexToString(Applied.Seed);
+    }
+
+    /** Parse all edited override fields before passing the complete candidate to runtime validation. */
+    bool ReadBallSet(FBoingBallSet& Set)
+    {
+        Set = BallSetDraft;
+        if (Set.Placement == EBoingBallPlacement::Grid)
+        {
+            const FString Text = BallSetSeed->GetText().ToString().TrimStartAndEnd();
+            bool bDigits = !Text.IsEmpty() && Text.Len() <= 10;
+            for (TCHAR Character : Text) bDigits &= Character >= TEXT('0') && Character <= TEXT('9');
+            const uint64 Seed = bDigits ? FCString::Strtoui64(*Text, nullptr, 10) : MAX_uint64;
+            if (Seed > MAX_uint32)
+            {
+                Feedback = Label(TEXT("Enter a grid seed from 0 to 4294967295."));
+                return false;
+            }
+            Set.Seed = static_cast<uint32>(Seed);
+        }
+        else
+        {
+            Set.Seed = Owner->GetPresets().Working.BallSet.Seed;
+        }
+
+        for (auto& Ball : Set.Instances)
+        {
+            Ball.Name.TrimStartAndEndInline();
+            const auto* Overrides = BallSetOverrides.Find(Ball.Id);
+            if (!Overrides) continue;
+            const auto Invalid = [this, &Ball](const TCHAR* Field, const TCHAR* Instruction) {
+                Feedback = FText::FromString(FString::Printf(TEXT("%s. %s. %s"), *Ball.Name, Field, Instruction));
+                return false;
+            };
+            const auto Parse = [](const FString& Text, double& Number) {
+                return FDefaultValueHelper::ParseDouble(Text, Number) && FMath::IsFinite(Number);
+            };
+            for (int32 Index = 0; Index < UE_ARRAY_COUNT(SetScalars); ++Index)
+            {
+                const auto* Edited = Overrides->Find(Index);
+                if (!Edited) continue;
+                auto& Value = Ball.*SetScalars[Index].Member;
+                const FString Text = Edited->TrimStartAndEnd();
+                if (Text.IsEmpty()) Value.Reset();
+                else
+                {
+                    double Number;
+                    if (!Parse(Text, Number)) return Invalid(SetScalars[Index].Label, TEXT("Enter a finite number or leave it blank."));
+                    Value = Number;
+                }
+            }
+            for (int32 Index = 0; Index < UE_ARRAY_COUNT(SetVectors); ++Index)
+            {
+                auto& Value = Ball.*SetVectors[Index].Member;
+                FVector Number = Value.Get(FVector::ZeroVector);
+                int32 Changed = 0, Filled = 0;
+                for (int32 Axis = 0; Axis < 3; ++Axis)
+                {
+                    const auto* Edited = Overrides->Find(UE_ARRAY_COUNT(SetScalars) + 3 * Index + Axis);
+                    Changed += Edited != nullptr;
+                    if (!Edited) Filled += Value.IsSet();
+                    else
+                    {
+                        const FString Text = Edited->TrimStartAndEnd();
+                        if (Text.IsEmpty()) continue;
+                        if (!Parse(Text, Number[Axis]))
+                            return Invalid(SetVectors[Index].Label, TEXT("Enter a finite number for each component."));
+                        ++Filled;
+                    }
+                }
+                if (!Changed) continue;
+                if (Filled == 0) Value.Reset();
+                else if (Filled == 3) Value = Number;
+                else return Invalid(SetVectors[Index].Label, TEXT("Fill or clear all three components."));
+            }
+        }
+        return true;
+    }
+
+    /** Reset only the Ball Set draft from the applied working configuration. */
+    void ResetBallSet()
+    {
+        BallSetDraft = Owner->GetPresets().Working.BallSet;
+        BallSetOverrides.Reset();
+        BallSetSeed->SetText(FText::FromString(LexToString(BallSetDraft.Seed)));
+        RefreshBallSetList();
+    }
+
+    /** Stage a collection of named independent spheres in the existing F1 overlay. */
+    void BuildBallSet()
+    {
+        Section(TEXT("Ball Set"));
+        AppearancePicker(2, TEXT("ball-set"));
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).AutoWrapText(true).Text_Lambda([this] {
+            if (BallSetDraft.Instances.IsEmpty()) return Label(TEXT("No instances. The single-ball settings will be used."));
+            return FText::FromString(FString::Printf(TEXT("%d instances%s"), BallSetDraft.Instances.Num(),
+                BallSetChanged() ? TEXT(" (unapplied)") : TEXT("")));
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(BallSetPicker, SComboBox<TSharedPtr<uint64>>).OptionsSource(&BallSetIds).ContentPadding(FMargin(8, 6))
+                .OnGenerateWidget_Lambda([this](TSharedPtr<uint64> Id) -> TSharedRef<SWidget> {
+                    return SNew(SBox).MinDesiredHeight(34).VAlign(VAlign_Center)
+                        [SNew(STextBlock).Text_Lambda([this, Id] { return BallCaption(*Id); })];
+                })
+                .OnSelectionChanged_Lambda([this](TSharedPtr<uint64> Id, ESelectInfo::Type) {
+                    if (bRefreshingBallSet || !Id) return;
+                    SelectedBallId = *Id;
+                    RefreshBallSetSelection();
+                })[SNew(STextBlock).Text_Lambda([this] { return BallCaption(SelectedBallId); })]]];
+        auto Row = SNew(SHorizontalBox);
+        const auto CanAdd = TAttribute<bool>::CreateLambda([this] { return BallSetDraft.Instances.Num() < FBoingBallSet::MaxBalls; });
+        const auto CanSelect = TAttribute<bool>::CreateLambda([this] { return SelectedBallId != 0; });
+        Row->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)
+            [ActionButton(Label(TEXT("Add")), [this] { AddBallSetInstance(false); }, FText::GetEmpty(), CanAdd)];
+        Row->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)
+            [ActionButton(Label(TEXT("Duplicate")), [this] { AddBallSetInstance(true); }, FText::GetEmpty(),
+                TAttribute<bool>::CreateLambda([this] { return SelectedBallId != 0 && BallSetDraft.Instances.Num() < FBoingBallSet::MaxBalls; }))];
+        Row->AddSlot().FillWidth(1)
+            [ActionButton(Label(TEXT("Remove")), [this] { RemoveBallSetInstance(); }, FText::GetEmpty(), CanSelect)];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Row];
+        auto Order = SNew(SHorizontalBox).IsEnabled(CanSelect);
+        Order->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)
+            [Button(TEXT("Move up"), [this] { MoveBallSetInstance(-1); }, TEXT("Change display order only."))];
+        Order->AddSlot().FillWidth(1)
+            [Button(TEXT("Move down"), [this] { MoveBallSetInstance(1); }, TEXT("Change display order only."))];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Order];
+        const auto Grid = [this] { return BallSetDraft.Placement == EBoingBallPlacement::Grid; };
+        Body->AddSlot().AutoHeight().Padding(0, 2)[ActionButton(
+            TAttribute<FText>::CreateLambda([Grid] { return Label(Grid() ? TEXT("Placement: Seeded grid") : TEXT("Placement: Manual")); }),
+            [this, Grid] { BallSetDraft.Placement = Grid() ? EBoingBallPlacement::Manual : EBoingBallPlacement::Grid; },
+            Label(TEXT("Switch between manual placement and a deterministic grid for instances without a position override.")))];
+        Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            .Visibility_Lambda([Grid] { return Grid() ? EVisibility::Visible : EVisibility::Collapsed; })
+            [SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(TEXT("Grid seed")))]
+                + SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(120)
+                    [SAssignNew(BallSetSeed, SEditableTextBox).Padding(FMargin(6, 6))]]]];
+
+        const auto Editor = SNew(SVerticalBox).Visibility_Lambda([this] {
+            return SelectedBallId == 0 ? EVisibility::Collapsed : EVisibility::Visible;
+        });
+        Editor->AddSlot().AutoHeight().Padding(0, 4, 0, 1)[SNew(STextBlock).Text(Label(TEXT("Instance name")))];
+        Editor->AddSlot().AutoHeight().Padding(0, 2)[SNew(SBox).MinDesiredHeight(34)
+            [SAssignNew(BallSetName, SEditableTextBox).Padding(FMargin(6, 6)).OnTextChanged_Lambda([this](const FText& Text) {
+                if (!bRefreshingBallSet)
+                    if (auto* Ball = SelectedBall()) Ball->Name = Text.ToString();
+            })]];
+        BallSetReference(Editor, 0, TEXT("Ball preset"));
+        BallSetReference(Editor, 1, TEXT("Material preset"));
+        Editor->AddSlot().AutoHeight().Padding(0, 5)[SNew(STextBlock).AutoWrapText(true)
+            .Text(Label(TEXT("Blank overrides inherit from the Ball. Enter either mass or density. In grid mode a position override pins the instance.")))];
+        for (const auto& Field : SetScalars)
+        {
+            Editor->AddSlot().AutoHeight().Padding(0, 2)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Field.Label))]
+                    + SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(120)[BallSetNumberField(TEXT("Inherit"))]]];
+        }
+        for (const auto& Field : SetVectors)
+        {
+            Editor->AddSlot().AutoHeight().Padding(0, 5, 0, 2)[SNew(STextBlock).AutoWrapText(true).Text(Label(Field.Label))];
+            auto Components = SNew(SHorizontalBox);
+            const auto Axes = Field.Member == &FBoingBallInstance::Angles
+                ? std::array{TEXT("Roll"), TEXT("Pitch"), TEXT("Yaw")}
+                : std::array{TEXT("X"), TEXT("Y"), TEXT("Z")};
+            for (const TCHAR* Axis : Axes)
+                Components->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[BallSetNumberField(Axis)];
+            Editor->AddSlot().AutoHeight().Padding(0, 2)[Components];
+        }
+        Body->AddSlot().AutoHeight()[Editor];
+        const auto HasChanges = TAttribute<bool>::CreateLambda([this] { return BallSetChanged(); });
+        const auto ApplyRow = SNew(SHorizontalBox);
+        ApplyRow->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)
+            [ActionButton(Label(TEXT("Apply set and reset")), [this] {
+                auto Value = Owner->GetPresets().Working;
+                if (!ReadBallSet(Value.BallSet)) return;
+                if (Owner->ApplyConfiguration(Value, true))
+                {
+                    ResetBallSet();
+                    Feedback = Label(TEXT("Ball Set applied and playback reset."));
+                }
+                else Feedback = FText::FromString(Owner->GetPresets().Message);
+            }, FText::GetEmpty(), HasChanges)];
+        ApplyRow->AddSlot().FillWidth(1)[ActionButton(Label(TEXT("Discard draft")), [this] {
+            ResetBallSet();
+            Feedback = Label(TEXT("Ball Set draft discarded."));
+        }, FText::GetEmpty(), HasChanges)];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[ApplyRow];
     }
 
     /** One editable appearance field with a parser, formatter and validation baseline. */
@@ -927,7 +1367,10 @@ private:
     /** Define structural controls and safe, nonpersistent material preview. */
     void BuildBallAppearance()
     {
-        Section(TEXT("Ball"));
+        const auto SingleBall = TAttribute<bool>::CreateLambda([this] {
+            return Owner->GetPresets().Working.ResolvedBalls.IsEmpty();
+        });
+        Section(TEXT("Ball"), true, SingleBall);
         AppearancePicker(0, TEXT("ball"));
         AppearanceNumber(TEXT("Diameter (cm)"), true, [](auto& V) -> auto& { return V.Ball.Diameter; }, 10, 600);
         AppearanceNumber(TEXT("Mass (kg)"), true, [](auto& V) -> auto& { return V.Ball.MassKg; }, 0.001, 1000000);
@@ -956,7 +1399,7 @@ private:
         Body->AddSlot().AutoHeight().Padding(0, 3)
             [Button(TEXT("Discard ball changes"), [this] { RefreshAppearance(true); })];
 
-        Section(TEXT("Material"));
+        Section(TEXT("Material"), true, SingleBall);
         AppearancePicker(1, TEXT("ball-material"));
         Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(STextBlock).Text_Lambda([this] {
             const TCHAR* Names[]{TEXT("Solid"), TEXT("Checkerboard"), TEXT("Beach Ball")};
@@ -1084,10 +1527,21 @@ private:
     }
 
     TArray<FAppearanceField> AppearanceFields;
-    FAppearancePicker AppearancePickers[2];
+    FAppearancePicker AppearancePickers[3];
     TSharedPtr<SEditableTextBox> PanelCountField;
     bool bUseDensity = false;
     EBoingBallPattern PendingPattern = EBoingBallPattern::Checkerboard;
+
+    FBoingBallSet BallSetDraft;
+    uint64 SelectedBallId = 0;
+    bool bRefreshingBallSet = false;
+    TMap<uint64, TMap<int32, FString>> BallSetOverrides;
+    TArray<TSharedPtr<uint64>> BallSetIds;
+    TSharedPtr<SComboBox<TSharedPtr<uint64>>> BallSetPicker;
+    TArray<TSharedPtr<FString>> BallSetReferenceOptions[2];
+    TSharedPtr<SComboBox<TSharedPtr<FString>>> BallSetReferences[2];
+    TSharedPtr<SEditableTextBox> BallSetName, BallSetSeed;
+    TArray<TSharedPtr<SEditableTextBox>> BallSetFields;
 
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;

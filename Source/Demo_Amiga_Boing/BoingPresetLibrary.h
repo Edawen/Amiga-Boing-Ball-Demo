@@ -5,17 +5,19 @@
 #pragma once
 
 #include "BoingDemoSettings.h"
-#include "BoingBallDefinition.h"
+#include "BoingBallSet.h"
 
 class FJsonObject;
 
-/** The editable demonstration values the single-ball runtime can apply. */
+/** The editable demonstration values and self-contained rows the runtime can apply. */
 struct FBoingPresetValue
 {
     FBoingDemoSettings Settings;
     bool bWide = false;
     FBoingBallDefinition Ball;
     FBoingBallMaterial Material;
+    FBoingBallSet BallSet;
+    TArray<FBoingResolvedBall> ResolvedBalls;
 };
 
 /** An independently identified component or complete demonstration. */
@@ -84,6 +86,10 @@ public:
     void Open(const FString& File, const FString& Legacy);
     /** Persist a new working value without changing any named preset. */
     bool SaveWorking(const FBoingPresetValue& Value);
+    /** Validate and prepare the complete applied value without changing the library. */
+    bool PrepareWorking(FBoingPresetValue& Value) const;
+    /** Resolve named and embedded instances. An empty set selects the single-ball path. */
+    bool ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out) const;
     /** Find a custom or protected factory record by stable ID. */
     bool Find(const FString& Id, FBoingPresetRecord& Out) const;
     /** Read the selected default with factory fallback. */

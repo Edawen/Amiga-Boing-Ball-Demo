@@ -1,12 +1,12 @@
 # v1.1.0 development roadmap
 
-Alpha.1 is independently accepted. Only alpha.2 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.2 is independently accepted. Only alpha.3 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
 | alpha.1 | Preset library, migration, collapsible Slate controls, clipping corrections and rendering explanations |
 | alpha.2 | Independent ball and material customization, including Chrome, Gold, Silver and Beach Ball |
-| alpha.3 | Independently qualified multiple-ball collision solver |
+| alpha.3 | Independently qualified multiple-ball collision solver and reusable Ball Sets |
 | alpha.4 | Rooms and surfaces, lighting and multi-ball reflections |
 | alpha.5 | Advanced cameras, Classic Amiga and the complete themed demonstrations |
 | alpha.6 | Educational visualization and audio customization |
@@ -35,3 +35,5 @@ See the [master design](V110_MASTER_DESIGN.md) and the [alpha.1 checklist](V110_
 4. Qualify the seven appearances in PIE and Win64 Development, exercise library transfers and stage a verified source candidate.
 
 Progress and evidence are tracked in the [alpha.2 checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md).
+
+The alpha.3 milestone preserves both existing camera modes. Its independent native solver, Ball Set editor, and both continuous gameplay tests are tracked in the [alpha.3 acceptance checklist](V110_ALPHA3_ACCEPTANCE_CHECKLIST.md).

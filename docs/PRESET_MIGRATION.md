@@ -6,4 +6,6 @@ On first launch without a library, read the accepted BoingDemo.json version 2 fo
 
 Qualification uses an isolated copy of both preference files when exercising migration. Simulation time, pose, paused state and counters are excluded from the preset format.
 
-Alpha.2 reads alpha.1 version-1 local files, library exchanges and bundles. It fills the new working values with authored defaults and adds factory Ball and Ball Material references to legacy linked demonstrations. Existing physics velocity and spin continue through the factory Ball link. The next successful save writes version 2 with the usual backup and concurrent modification protections.
+Alpha.3 reads alpha.2 version-2 local files, library exchanges and bundles. Custom IDs, names, defaults, Ball definitions, materials, embedded snapshots and existing component references carry forward. A linked demonstration gains the Factory Original `ball-set` reference. Its single-ball behavior remains identical. Working values migrate with an empty Ball Set and continue through the existing single-ball path.
+
+Version-1 alpha.1 documents continue to gain the authored Ball and Ball Material values and the corresponding factory links. Existing physics velocity and spin continue through the factory Ball link. A new save writes schema version 3, with the previous valid primary retained in the backup. Opening a valid older library alone leaves its bytes intact.

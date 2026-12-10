@@ -5,6 +5,7 @@
 #pragma once
 
 #include "BoingAudioPolicy.h"
+#include "BoingMultiSimulation.h"
 #include "CoreMinimal.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -23,6 +24,8 @@ public:
     ~FBoingAudioPlayback();
     /** Dispatch only new events from a successful playback interval. */
     void Present(UWorld& World, const std::vector<Boing::CollisionEvent>& Events, const Boing::AudioOptions& Options);
+    /** Route unique sphere and boundary contacts through the same bounded voice policy. */
+    void PresentMulti(UWorld& World, const std::vector<Boing::MultiContact>& Events, const Boing::AudioOptions& Options);
     /** Preview the floor timbre using the current gains and spatial choice. */
     bool Preview(UWorld& World, const Boing::AudioOptions& Options);
     /** Stop currently playing voices without rearming previously consumed events. */

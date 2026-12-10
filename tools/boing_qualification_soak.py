@@ -19,12 +19,13 @@ PATTERN = re.compile(r"^\[([^]]+)\].*LogBoingSimulation: Display: phase=(\w+) (.
 WARNINGS = re.compile(r"audio buffer underrun|audio.*buffer underflow|audio.*device invalidated", re.IGNORECASE)
 
 
-def telemetry(path):
+def telemetry(path, *, multi=False):
     """Read observed lifecycle samples and any mixer warnings from the owned log."""
     source = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
     observations = []
+    pattern = re.compile(PATTERN.pattern.replace("Display: phase", "Display: multi phase")) if multi else PATTERN
     for line in source.splitlines():
-        if match := PATTERN.match(line):
+        if match := pattern.match(line):
             stamp, phase, data = match.groups()
             fields = dict(re.findall(r"(\w+)=(\S+)", data))
             if not {"simulated_s", "dropped_s", "impacts", "out_of_bounds", "max_position_error_cm"} <= fields.keys():
@@ -34,7 +35,7 @@ def telemetry(path):
     return observations, [line for line in source.splitlines() if WARNINGS.search(line)]
 
 
-def verify(observations, warnings, minimum):
+def verify(observations, warnings, minimum, *, multi=False):
     """Require uninterrupted wall and simulation time with a final valid presentation."""
     if len(observations) < 2 or observations[0]["phase"] != "begin" or observations[-1]["phase"] != "end":
         raise ValueError("Missing observed begin/end samples")
@@ -56,9 +57,19 @@ def verify(observations, warnings, minimum):
         raise ValueError("Soak presentation exceeded the accepted position tolerance")
     if warnings:
         raise ValueError("Unreal logged an audio buffer warning")
-    return {"wall_seconds": wall, "simulated_seconds": simulation,
-            "impacts": hits, "samples": len(observations), "out_of_bounds": 0,
-            "dropped_seconds": 0, "audio_buffer_warnings": warnings}
+    result = {"wall_seconds": wall, "simulated_seconds": simulation,
+              "impacts": hits, "samples": len(observations), "out_of_bounds": 0,
+              "dropped_seconds": 0, "audio_buffer_warnings": warnings}
+    if multi:
+        failures = ("rejected_steps", "rejected_frames", "overlaps")
+        if any(int(row[key]) for row in observations for key in failures):
+            raise ValueError("Multi-ball soak logged a rejected step, rejected frame or overlap")
+        if (int(begin["balls"]) < 2 or any(row["balls"] != begin["balls"] for row in observations)
+                or int(end["pair_impacts"]) <= 0 or int(end["pair_tests"]) <= 0
+                or float(end["pending_s"]) >= 1.0 / 120 + 0.000001):
+            raise ValueError("Missing continuous multi-ball and complete fixed-step evidence")
+        result.update({key: int(end[key]) for key in ("balls", "pair_impacts", "pair_tests", *failures)})
+    return result
 
 
 def close_owned(process):
@@ -75,10 +86,16 @@ def close_owned(process):
         process.wait(timeout=10)
 
 
-def run(engine, output, seconds):
+def run(engine, output, seconds, *, fixture=None):
     """Start standalone gameplay with default rendering and record its independent lifecycle."""
     output.mkdir(parents=True, exist_ok=False)
     log = output / "unreal.log"
+    if fixture:
+        fixture_copy = output / "input-library.json"
+        shutil.copyfile(fixture, fixture_copy)
+        library = output / "user/Saved/Config/BoingPresets.json"
+        library.parent.mkdir(parents=True)
+        shutil.copyfile(fixture_copy, library)
     options = [str(engine), str(ROOT / "Demo_Amiga_Boing.uproject"), "/Game/Boing/Maps/L_Boing",
                "-game", "-windowed", "-ResX=1920", "-ResY=1080", f"-ABSLOG={log}",
                f"-UserDir={output / 'user'}", "-ExecCmds=boing.AudioTrace 1"]
@@ -106,9 +123,11 @@ def run(engine, output, seconds):
         while time.monotonic() - started < seconds + 180:
             if process.poll() is not None:
                 raise RuntimeError(f"Unreal exited during gameplay with code {process.returncode}")
-            observations, warnings = telemetry(log)
+            observations, warnings = telemetry(log, multi=bool(fixture))
             if warnings or any(sample["phase"] == "error" or int(sample["out_of_bounds"])
-                               or float(sample["dropped_s"]) for sample in observations):
+                               or float(sample["dropped_s"]) or any(int(sample.get(key, 0))
+                                   for key in ("rejected_steps", "rejected_frames", "overlaps"))
+                               for sample in observations):
                 raise ValueError("Unreal reported a gameplay bounds, timing or audio-buffer failure")
             if observations and float(observations[-1]["simulated_s"]) >= seconds:
                 break
@@ -120,8 +139,8 @@ def run(engine, output, seconds):
         if monitor is not None and monitor.poll() is None:
             monitor.terminate()
             monitor.wait(timeout=10)
-    observations, warnings = telemetry(log)
-    result = verify(observations, warnings, seconds)
+    observations, warnings = telemetry(log, multi=bool(fixture))
+    result = verify(observations, warnings, seconds, multi=bool(fixture))
     with (output / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
     if len(rows) < max(1, seconds // 60):
@@ -141,10 +160,11 @@ def main():
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=1800)
+    parser.add_argument("--fixture", type=Path)
     args = parser.parse_args()
     if args.seconds < 1 or not args.engine.is_file() or not shutil.which("powershell"):
         parser.error("A Windows UE executable, PowerShell and positive duration are required")
-    run(args.engine.resolve(), args.output.resolve(), args.seconds)
+    run(args.engine.resolve(), args.output.resolve(), args.seconds, fixture=args.fixture)
 
 
 if __name__ == "__main__":

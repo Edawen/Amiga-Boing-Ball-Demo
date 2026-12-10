@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0-alpha.3
+
+- Add reusable Ball Sets, per-instance overrides and deterministic placement.
+- Run sphere pairs and room boundaries through a separate continuous fixed-step solver.
+- Add independently owned mesh presentations and collision-driven pair audio.
+- Preserve Modern Original and add native scaling tests and a separate live multi-ball soak.
+
 ## v1.1.0-alpha.2
 
 - Added reusable one-ball definitions, validated diameter and mass settings, and seven protected materials.

@@ -9,12 +9,14 @@
 #include "BoingDemoSettings.h"
 #include "BoingPresetLibrary.h"
 #include "BoingRendering.h"
+#include "BoingMultiPlayback.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMeshComponent;
 class ACameraActor;
+class AStaticMeshActor;
 class FBoingControls;
 class FBoingAudioPlayback;
 
@@ -55,7 +57,7 @@ public:
     void TogglePlayback();
     /** Return true when demonstration playback is paused. */
     UFUNCTION(BlueprintPure, Category="Boing")
-    bool IsPlaybackPaused() const { return Simulation.IsPaused(); }
+    bool IsPlaybackPaused() const;
     /** Restart the run using saved physics settings. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool ResetPlayback();
@@ -74,13 +76,41 @@ public:
     FText GetDiagnostics() const;
     /** Return simulation time for live verification. */
     UFUNCTION(BlueprintPure, Category="Boing")
-    double GetSimulationSeconds() const { return Simulation.GetState().Seconds; }
+    double GetSimulationSeconds() const;
+    /** Resolve and apply a named Ball Set after the caller has confirmed any pending edits. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool ApplyBallSetPreset(const FString& PresetId);
+    /** Count visible presentation spheres for runtime diagnostics. */
+    UFUNCTION(BlueprintPure, Category="Boing")
+    int32 GetActiveBallCount() const { return MultiBalls.IsEmpty() ? (Ball.IsValid() ? 1 : 0) : MultiBalls.Num(); }
 
 protected:
     /** Restrict creation to gameplay worlds, including PIE. */
     virtual bool DoesSupportWorldType(EWorldType::Type WorldType) const override;
 
 private:
+    /** Transient sphere and its per-ball authored orientation and physical radius. */
+    struct FPresentedBall
+    {
+        uint64 Id;
+        TWeakObjectPtr<AStaticMeshActor> Actor;
+        FQuat Orientation;
+        double Radius;
+    };
+
+    /** Build a scratch solver and hidden presentations before the preset can commit. */
+    bool StageMulti(const FBoingPresetValue& Value, Boing::MultiPlayback& Playback, TArray<FPresentedBall>& Staging);
+    /** Destroy only the transient actors owned by the supplied world-local set. */
+    static void DestroyBalls(TArray<FPresentedBall>& Balls);
+    /** Install the prepared set and hide or restore the original presentation. */
+    void ActivateMulti(Boing::MultiPlayback&& Playback, TArray<FPresentedBall>&& Staging);
+    /** Present the current committed multi-ball transaction. */
+    void ApplyMultiPose();
+    /** Apply the renderer flags appropriate to the current set. */
+    void ApplyMultiRendering();
+    /** Report independently measured bounds, overlaps, impacts and recovery counters. */
+    void ReportMultiSample(const TCHAR* Phase) const;
+
     /** Present position and rotation without a second collision solver. */
     void ApplyPose(UStaticMeshComponent& Mesh);
 
@@ -120,6 +150,9 @@ private:
     /** Lazily create a world-local instance of the cooked custom material. */
     bool EnsureCustomMaterial();
     Boing::Playback Simulation;
+    Boing::MultiPlayback Multi;
+    TArray<FPresentedBall> MultiBalls;
+    uint64 OverlapSamples = 0;
     FBoingDemoSettings Preferences;
     FBoingPresetLibrary Presets;
     FBoingRendering Rendering;
@@ -140,6 +173,8 @@ private:
     TObjectPtr<UMaterialInterface> AuthoredMaterial;
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> CustomMaterial;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> CustomMaterialBase;
     FVector AuthoredScale = FVector::OneVector;
     FQuat AuthoredOrientation = FQuat::Identity;
     FQuat InitialOrientation = FQuat::Identity;

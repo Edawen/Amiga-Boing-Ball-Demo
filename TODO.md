@@ -17,7 +17,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.8.0 — Automated testing.
 - v0.9.0 — Release preparation.
 - v1.0.0 — Independently accepted internal Windows production baseline. Clean-machine testing and public distribution authorization remain open.
-- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Alpha.1 is technically accepted. Only alpha.2 is authorized.
+- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Alpha.2 is technically accepted. Only alpha.3 is authorized.
 - v1.x — Preserve the shared architecture's cross-platform suitability. Android development begins no earlier than v2.0.0.
 - v2.0.0 — Android support.
 

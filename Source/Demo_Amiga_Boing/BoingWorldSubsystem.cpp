@@ -81,6 +81,45 @@ FLinearColor AsMaterialVector(const FVector& Vector)
         static_cast<float>(Vector.Z));
 }
 
+/** Translate resolved definitions directly to the independent solver's native units. */
+Boing::MultiParameters MultiParameters(const FVector& Room, const FBoingPresetValue& Value)
+{
+    Boing::MultiParameters Result;
+    Result.RoomSize = ToSimulation(Room);
+    const auto& Physics = Value.Settings.Physics;
+    Result.Gravity = Physics.Gravity;
+    for (const auto& Row : Value.ResolvedBalls)
+    {
+        const auto& Ball = Row.Ball;
+        Result.Balls.push_back({Row.Id, Ball.Diameter / 2, Ball.EffectiveMassKg(), Physics.Restitution,
+            ToSimulation(Ball.Position), ToSimulation(Ball.Velocity),
+            Physics.Rotation ? ToSimulation(Ball.Angular) : Boing::Vector{}});
+    }
+    return Result;
+}
+
+/** Bind the already-qualified custom material graph on one private instance. */
+void SetMaterialParameters(UMaterialInstanceDynamic& Material, const FBoingBallMaterial& Value)
+{
+    Material.SetScalarParameterValue(TEXT("Pattern"), static_cast<float>(Value.Pattern));
+    Material.SetScalarParameterValue(TEXT("Longitude"), Value.Longitude);
+    Material.SetScalarParameterValue(TEXT("Latitude"), Value.Latitude);
+    Material.SetScalarParameterValue(TEXT("Metallic"), Value.Metallic);
+    Material.SetScalarParameterValue(TEXT("Roughness"), Value.Roughness);
+    Material.SetScalarParameterValue(TEXT("Specular"), Value.Specular);
+    Material.SetScalarParameterValue(TEXT("Emissive"), Value.Emissive);
+    Material.SetScalarParameterValue(TEXT("Coat"), Value.Coat);
+    Material.SetScalarParameterValue(TEXT("CoatRoughness"), Value.CoatRoughness);
+    Material.SetScalarParameterValue(TEXT("CapFraction"), Value.CapDegrees / 180);
+    Material.SetScalarParameterValue(TEXT("PanelCount"), Value.Panels.Num());
+    Material.SetVectorParameterValue(TEXT("Primary"), Value.Primary);
+    Material.SetVectorParameterValue(TEXT("Secondary"), Value.Secondary);
+    Material.SetVectorParameterValue(TEXT("North"), Value.North);
+    Material.SetVectorParameterValue(TEXT("South"), Value.South);
+    for (int32 I = 0; I < Value.Panels.Num(); ++I)
+        Material.SetVectorParameterValue(*FString::Printf(TEXT("Panel%d"), I), Value.Panels[I]);
+}
+
 /** Move the fixed camera back only as far as needed to fit the entire sphere envelope. */
 ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius, FVector& AuthoredLocation)
 {
@@ -168,12 +207,35 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
     bWideView = Presets.Working.bWide;
-    FitCamera();
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
-    PreviewAppearance(Presets.Working.Material);
     Audio = MakeShared<FBoingAudioPlayback>();
-    ApplyPose(*Mesh);
+    auto Effective = Presets.Working;
+    if (Presets.PrepareWorking(Effective) && !Effective.ResolvedBalls.IsEmpty())
+    {
+        Boing::MultiPlayback Prepared;
+        TArray<FPresentedBall> Staging;
+        if (StageMulti(Effective, Prepared, Staging))
+        {
+            Presets.Working = MoveTemp(Effective);
+            ActivateMulti(MoveTemp(Prepared), MoveTemp(Staging));
+        }
+        else
+        {
+            UE_LOG(LogBoingSimulation, Error, TEXT("Saved Ball Set failed to initialize: %s"), *Presets.Message);
+        }
+    }
+    FitCamera();
+    if (MultiBalls.IsEmpty())
+    {
+        PreviewAppearance(Presets.Working.Material);
+        ApplyPose(*Mesh);
+    }
+    else
+    {
+        ApplyMultiRendering();
+        ApplyMultiPose();
+    }
     ReportSample(TEXT("begin"));
 }
 
@@ -186,6 +248,7 @@ void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
         ReportSample(TEXT("end"));
         Ball.Reset();
     }
+    DestroyBalls(MultiBalls);
     FloorReflection = nullptr;
     Super::OnWorldEndPlay(InWorld);
 }
@@ -215,12 +278,42 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
             Controls = MakeShared<FBoingControls>(*this, *Player);
         }
     }
-    const double Previous = Simulation.GetState().Seconds;
+    const bool bMulti = !MultiBalls.IsEmpty();
+    const double Previous = GetSimulationSeconds();
     bool bAdvanced;
     {
         // Includes fixed-step scheduling and collision collection for the live frame.
         TRACE_CPUPROFILER_EVENT_SCOPE(BoingPlaybackAdvance);
-        bAdvanced = Simulation.Advance(DeltaTime);
+        bAdvanced = bMulti ? Multi.Advance(DeltaTime) : Simulation.Advance(DeltaTime);
+    }
+    if (bMulti)
+    {
+        if (GetSimulationSeconds() != Previous)
+        {
+            ApplyMultiPose();
+            Audio->PresentMulti(*GetWorld(), Multi.GetContacts(), Preferences.Audio);
+        }
+        if (!bAdvanced)
+        {
+            ReportMultiSample(TEXT("error"));
+            DiagnosticText = NSLOCTEXT("Boing", "MultiPaused", "Ball Set paused after rejecting an advance. Reset to recover.");
+        }
+        else if (Preferences.bDiagnostics && Multi.GetRejectedSteps() == 0 && Multi.GetRejectedFrames() == 0)
+        {
+            const auto& S = Multi.GetState();
+            if (FPlatformTime::Seconds() - DiagnosticsStart >= 0.25)
+            {
+                DiagnosticsStart = FPlatformTime::Seconds();
+                DiagnosticText = FText::FromString(FString::Printf(TEXT("%d balls  %.3f s  Pending %.3f s\nOutside %llu  Overlap %llu"),
+                    MultiBalls.Num(), S.Seconds, Multi.GetPendingSeconds(), OutOfBoundsSamples, OverlapSamples));
+            }
+        }
+        if (GetSimulationSeconds() >= NextSample)
+        {
+            ReportMultiSample(TEXT("interval"));
+            NextSample += 30;
+        }
+        return;
     }
     if (!bAdvanced)
     {
@@ -290,8 +383,22 @@ void UBoingWorldSubsystem::FitCamera()
 {
     if (bCameraBound && DemonstrationCamera.IsValid())
         DemonstrationCamera->SetActorLocation(AuthoredCameraLocation);
-    const double Radius = Presets.Working.Ball.Diameter / 2;
-    DemonstrationCamera = FrameMovement(*GetWorld(), Simulation.GetBounds(), Radius, AuthoredCameraLocation);
+    double Radius = Presets.Working.Ball.Diameter / 2;
+    Boing::CenterBounds Bounds = Simulation.GetBounds();
+    if (!MultiBalls.IsEmpty())
+    {
+        double Smallest = MultiBalls[0].Radius;
+        Radius = Smallest;
+        for (const auto& Item : MultiBalls)
+        {
+            Smallest = FMath::Min(Smallest, Item.Radius);
+            Radius = FMath::Max(Radius, Item.Radius);
+        }
+        // The smallest inset bounds all centers. The largest radius bounds every screen silhouette.
+        Bounds = {{-RoomSize.X / 2 + Smallest, -RoomSize.Y / 2 + Smallest, Smallest},
+            {RoomSize.X / 2 - Smallest, RoomSize.Y / 2 - Smallest, RoomSize.Z - Smallest}};
+    }
+    DemonstrationCamera = FrameMovement(*GetWorld(), Bounds, Radius, AuthoredCameraLocation);
     if (DemonstrationCamera.IsValid())
     {
         FittedLocation = DemonstrationCamera->GetActorLocation();
@@ -309,6 +416,18 @@ bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, boo
     return ApplyConfiguration(Next, bReset);
 }
 
+bool UBoingWorldSubsystem::ApplyBallSetPreset(const FString& PresetId)
+{
+    FBoingPresetRecord Record;
+    FBoingPresetValue Resolved;
+    if (!Presets.Find(PresetId, Record) || Record.Category != TEXT("ball-set") || !Presets.Resolve(PresetId, Resolved))
+    {
+        Presets.Message = TEXT("Choose a Ball Set with valid named components.");
+        return false;
+    }
+    return ApplyConfiguration(Resolved, true);
+}
+
 bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset)
 {
     auto NextValue = Value;
@@ -317,19 +436,54 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
     const auto& Angular = Next.Physics.AngularVelocity;
     NextValue.Ball.Velocity = FVector(Linear.X, Linear.Y, Linear.Z);
     NextValue.Ball.Angular = FVector(Angular.X, Angular.Y, Angular.Z);
-    bReset |= NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
-        || NextValue.Ball.Position != Presets.Working.Ball.Position || NextValue.Ball.Angles != Presets.Working.Ball.Angles;
-    Boing::Playback Check;
-    if (!Ball.IsValid() || !Next.IsValid() || !NextValue.Material.IsValid() || !NextValue.Ball.Fits(RoomSize)
-        || (bReset && !Check.Reset(GetSceneParameters(NextValue.Ball), Next.Physics)))
+    if (!Ball.IsValid() || !Next.IsValid() || !Presets.PrepareWorking(NextValue))
     {
-        Presets.Message = TEXT("Invalid parameters. Check diameter, initial placement and supported numerical ranges.");
+        Presets.Message = TEXT("Configuration rejected. Check values, referenced presets and nonoverlapping placement in the room.");
         return false;
     }
-    if (!NextValue.Material.IsOriginal() && !EnsureCustomMaterial()) return false;
-    const bool bResize = NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
-    if (!Presets.SaveWorking(NextValue)) return false;
-    if (bReset) PresentStructure(NextValue.Ball);
+    const bool bWasMulti = !MultiBalls.IsEmpty();
+    const bool bWillBeMulti = !NextValue.ResolvedBalls.IsEmpty();
+    const bool bChangedSet = NextValue.ResolvedBalls != Presets.Working.ResolvedBalls;
+    bReset |= bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
+        || NextValue.Ball.Position != Presets.Working.Ball.Position || NextValue.Ball.Angles != Presets.Working.Ball.Angles;
+
+    Boing::MultiPlayback Prepared;
+    TArray<FPresentedBall> Staging;
+    if (bWillBeMulti && bReset)
+    {
+        if (!StageMulti(NextValue, Prepared, Staging)) return false;
+    }
+    if (!bWillBeMulti)
+    {
+        Boing::Playback Check;
+        if (!NextValue.Material.IsValid() || !NextValue.Ball.Fits(RoomSize)
+            || (bReset && !Check.Reset(GetSceneParameters(NextValue.Ball), Next.Physics)))
+        {
+            Presets.Message = TEXT("Invalid parameters. Check diameter, initial placement and supported numerical ranges.");
+            return false;
+        }
+        if (!NextValue.Material.IsOriginal() && !EnsureCustomMaterial()) return false;
+    }
+
+    const bool bResize = bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
+    if (!Presets.SaveWorking(NextValue))
+    {
+        DestroyBalls(Staging);
+        return false;
+    }
+    const bool bPaused = IsPlaybackPaused();
+    if (bWillBeMulti && bReset)
+    {
+        ActivateMulti(MoveTemp(Prepared), MoveTemp(Staging));
+        Multi.SetPaused(bPaused);
+    }
+    else if (!bWillBeMulti)
+    {
+        if (bWasMulti) DestroyBalls(MultiBalls);
+        Ball->SetVisibility(true);
+        Simulation.SetPaused(bPaused);
+        if (bReset) PresentStructure(NextValue.Ball);
+    }
     bWideView = NextValue.bWide;
     if (!bResize) SetWideView(bWideView);
     if (Preferences.bDiagnostics != Next.bDiagnostics)
@@ -345,8 +499,25 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
     }
     Preferences = Next;
     Simulation.SetSpeed(Preferences.Speed);
-    PreviewAppearance(NextValue.Material);
-    if (bReset && !ResetPlayback()) return false;
+    Multi.SetSpeed(Preferences.Speed);
+    if (bWillBeMulti)
+    {
+        ApplyMultiRendering();
+        if (bReset)
+        {
+            NextSample = 30;
+            PresentedSamples = OutOfBoundsSamples = OverlapSamples = 0;
+            MaxPresentationError = 0;
+            Audio->Reset();
+            ApplyMultiPose();
+            ReportMultiSample(TEXT("reset"));
+        }
+    }
+    else
+    {
+        PreviewAppearance(NextValue.Material);
+        if (bReset && !ResetPlayback()) return false;
+    }
     if (bResize) FitCamera();
     return true;
 }
@@ -354,9 +525,9 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
 bool UBoingWorldSubsystem::EnsureCustomMaterial()
 {
     if (CustomMaterial) return true;
-    auto* Base = LoadObject<UMaterialInterface>(nullptr,
+    CustomMaterialBase = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/Boing/Materials/Ball/M_BoingBallCustom.M_BoingBallCustom"));
-    if (Base) CustomMaterial = UMaterialInstanceDynamic::Create(Base, this);
+    if (CustomMaterialBase) CustomMaterial = UMaterialInstanceDynamic::Create(CustomMaterialBase, this);
     if (!CustomMaterial) Presets.Message = TEXT("The customizable ball material is unavailable.");
     return CustomMaterial != nullptr;
 }
@@ -364,27 +535,16 @@ bool UBoingWorldSubsystem::EnsureCustomMaterial()
 bool UBoingWorldSubsystem::PreviewAppearance(const FBoingBallMaterial& Value)
 {
     if (!Ball.IsValid() || !Value.IsValid()) return false;
+    if (!MultiBalls.IsEmpty())
+    {
+        Presets.Message = TEXT("Choose the instance material in Ball Set and apply the set to preview it.");
+        return false;
+    }
     const bool bOriginal = Value.IsOriginal();
     if (!bOriginal)
     {
         if (!EnsureCustomMaterial()) return false;
-        CustomMaterial->SetScalarParameterValue(TEXT("Pattern"), static_cast<float>(Value.Pattern));
-        CustomMaterial->SetScalarParameterValue(TEXT("Longitude"), Value.Longitude);
-        CustomMaterial->SetScalarParameterValue(TEXT("Latitude"), Value.Latitude);
-        CustomMaterial->SetScalarParameterValue(TEXT("Metallic"), Value.Metallic);
-        CustomMaterial->SetScalarParameterValue(TEXT("Roughness"), Value.Roughness);
-        CustomMaterial->SetScalarParameterValue(TEXT("Specular"), Value.Specular);
-        CustomMaterial->SetScalarParameterValue(TEXT("Emissive"), Value.Emissive);
-        CustomMaterial->SetScalarParameterValue(TEXT("Coat"), Value.Coat);
-        CustomMaterial->SetScalarParameterValue(TEXT("CoatRoughness"), Value.CoatRoughness);
-        CustomMaterial->SetScalarParameterValue(TEXT("CapFraction"), Value.CapDegrees / 180);
-        CustomMaterial->SetScalarParameterValue(TEXT("PanelCount"), Value.Panels.Num());
-        CustomMaterial->SetVectorParameterValue(TEXT("Primary"), Value.Primary);
-        CustomMaterial->SetVectorParameterValue(TEXT("Secondary"), Value.Secondary);
-        CustomMaterial->SetVectorParameterValue(TEXT("North"), Value.North);
-        CustomMaterial->SetVectorParameterValue(TEXT("South"), Value.South);
-        for (int32 I = 0; I < Value.Panels.Num(); ++I)
-            CustomMaterial->SetVectorParameterValue(*FString::Printf(TEXT("Panel%d"), I), Value.Panels[I]);
+        SetMaterialParameters(*CustomMaterial, Value);
     }
     Ball->SetMaterial(0, bOriginal ? AuthoredMaterial.Get() : CustomMaterial.Get());
     auto Effective = Preferences;
@@ -395,12 +555,26 @@ bool UBoingWorldSubsystem::PreviewAppearance(const FBoingBallMaterial& Value)
 
 void UBoingWorldSubsystem::TogglePlayback()
 {
-    Simulation.SetPaused(!Simulation.IsPaused());
-    if (Audio && Simulation.IsPaused()) Audio->Stop();
+    const bool bPause = !IsPlaybackPaused();
+    if (MultiBalls.IsEmpty()) Simulation.SetPaused(bPause);
+    else Multi.SetPaused(bPause);
+    if (Audio && bPause) Audio->Stop();
 }
 
 bool UBoingWorldSubsystem::ResetPlayback()
 {
+    if (!MultiBalls.IsEmpty())
+    {
+        if (!Multi.Reset(MultiParameters(RoomSize, Presets.Working))) return false;
+        NextSample = 30;
+        Audio->Reset();
+        PresentedSamples = OutOfBoundsSamples = OverlapSamples = 0;
+        MaxPresentationError = 0;
+        DiagnosticText = FText::GetEmpty();
+        ApplyMultiPose();
+        ReportMultiSample(TEXT("reset"));
+        return true;
+    }
     if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball), Preferences.Physics))
     {
         return false;
@@ -416,6 +590,13 @@ bool UBoingWorldSubsystem::ResetPlayback()
 
 bool UBoingWorldSubsystem::StepPlayback()
 {
+    if (!MultiBalls.IsEmpty())
+    {
+        if (!Multi.Step()) return false;
+        ApplyMultiPose();
+        Audio->PresentMulti(*GetWorld(), Multi.GetContacts(), Preferences.Audio);
+        return true;
+    }
     if (!Ball.IsValid() || !Simulation.Step())
     {
         return false;
@@ -487,6 +668,11 @@ void UBoingWorldSubsystem::UpdateFloorReflection(const UStaticMeshComponent& Mes
 void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(BoingReportSample);
+    if (!MultiBalls.IsEmpty())
+    {
+        ReportMultiSample(Phase);
+        return;
+    }
     const auto& S = Simulation.GetState();
     UE_LOG(LogBoingSimulation, Display,
         TEXT("phase=%s simulated_s=%.6f dropped_s=%.6f center_cm=(%.6f,%.6f,%.6f) quaternion=(%.6f,%.6f,%.6f,%.6f) impacts=(-X:%llu,+X:%llu,-Y:%llu,+Y:%llu,floor:%llu,ceiling:%llu) presented=%llu out_of_bounds=%llu max_position_error_cm=%.9f"),
@@ -497,4 +683,160 @@ void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
         static_cast<unsigned long long>(S.Impacts[4]), static_cast<unsigned long long>(S.Impacts[5]),
         static_cast<unsigned long long>(PresentedSamples), static_cast<unsigned long long>(OutOfBoundsSamples),
         MaxPresentationError);
+}
+bool UBoingWorldSubsystem::StageMulti(const FBoingPresetValue& Value, Boing::MultiPlayback& Playback,
+    TArray<FPresentedBall>& Staging)
+{
+    if (!Playback.Reset(MultiParameters(RoomSize, Value)))
+    {
+        Presets.Message = TEXT("The Ball Set does not fit. Check sizes, initial placement and overlapping balls.");
+        return false;
+    }
+    Staging.Reserve(Value.ResolvedBalls.Num());
+    FActorSpawnParameters Spawn;
+    Spawn.ObjectFlags |= RF_Transient;
+    Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    for (const auto& Row : Value.ResolvedBalls)
+    {
+        auto* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(Row.Ball.Position, FRotator::ZeroRotator, Spawn);
+        if (!Actor)
+        {
+            DestroyBalls(Staging);
+            Presets.Message = TEXT("Could not create every sphere in the Ball Set.");
+            return false;
+        }
+        const double Radius = Row.Ball.Diameter / 2;
+        const FVector& Angles = Row.Ball.Angles;
+        const FQuat Orientation = FRotator(Angles.Y, Angles.Z, Angles.X).Quaternion() * AuthoredOrientation;
+        Staging.Add({Row.Id, Actor, Orientation, Radius});
+        Actor->SetActorHiddenInGame(true);
+        Actor->SetActorEnableCollision(false);
+        Actor->Tags.Add(FName(TEXT("BoingBallInstance")));
+        auto* Mesh = Actor->GetStaticMeshComponent();
+        Mesh->SetMobility(EComponentMobility::Movable);
+        Mesh->SetStaticMesh(Ball->GetStaticMesh());
+        Mesh->SetSimulatePhysics(false);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetWorldScale3D(AuthoredScale * (Radius / BallRadius));
+        if (Row.Material.IsOriginal())
+        {
+            Mesh->SetMaterial(0, AuthoredMaterial);
+        }
+        else if (EnsureCustomMaterial())
+        {
+            // Attach the MID to its component. Rebuild or destruction releases that instance.
+            auto* Instance = Mesh->CreateDynamicMaterialInstance(0, CustomMaterialBase);
+            if (!Instance)
+            {
+                DestroyBalls(Staging);
+                Presets.Message = TEXT("Could not assign an independent material to each sphere.");
+                return false;
+            }
+            SetMaterialParameters(*Instance, Row.Material);
+        }
+        else
+        {
+            DestroyBalls(Staging);
+            return false;
+        }
+    }
+    // The solver and presentation use deterministic lookup by identity, independent of the UI row order.
+    Staging.Sort([](const auto& A, const auto& B) { return A.Id < B.Id; });
+    return true;
+}
+
+void UBoingWorldSubsystem::DestroyBalls(TArray<FPresentedBall>& Balls)
+{
+    for (const auto& Item : Balls)
+        if (auto* Actor = Item.Actor.Get())
+        {
+            Actor->SetActorHiddenInGame(true);
+            Actor->Destroy();
+        }
+    Balls.Reset();
+}
+
+void UBoingWorldSubsystem::ActivateMulti(Boing::MultiPlayback&& Playback, TArray<FPresentedBall>&& Staging)
+{
+    DestroyBalls(MultiBalls);
+    Ball->SetVisibility(false);
+    Multi = MoveTemp(Playback);
+    Multi.SetSpeed(Preferences.Speed);
+    MultiBalls = MoveTemp(Staging);
+    for (const auto& Item : MultiBalls)
+        if (auto* Actor = Item.Actor.Get()) Actor->SetActorHiddenInGame(false);
+}
+
+void UBoingWorldSubsystem::ApplyMultiRendering()
+{
+    auto Effective = Preferences;
+    Effective.bReflection = false;
+    const bool bPolishedMetal = Presets.Working.ResolvedBalls.ContainsByPredicate([](const auto& Item) {
+        return Item.Material.Metallic >= 0.75f && Item.Material.Roughness <= 0.22f;
+    });
+    Rendering.Apply(Effective, bPolishedMetal);
+}
+
+void UBoingWorldSubsystem::ApplyMultiPose()
+{
+    TRACE_CPUPROFILER_EVENT_SCOPE(BoingApplyMultiPose);
+    const auto& States = Multi.GetState().Balls;
+    check(States.size() == static_cast<size_t>(MultiBalls.Num()));
+    constexpr double Tolerance = 1e-4;
+    for (int32 I = 0; I < MultiBalls.Num(); ++I)
+    {
+        const auto& Item = MultiBalls[I];
+        const auto& S = States[I];
+        check(Item.Id == S.Id);
+        auto* Actor = Item.Actor.Get();
+        if (!Actor)
+        {
+            ++OutOfBoundsSamples;
+            continue;
+        }
+        const FVector Position(S.Position.X, S.Position.Y, S.Position.Z);
+        const auto& Q = S.Rotation;
+        Actor->SetActorLocationAndRotation(Position, FQuat(Q.X, Q.Y, Q.Z, Q.W) * Item.Orientation,
+            false, nullptr, ETeleportType::TeleportPhysics);
+        const FVector Actual = Actor->GetActorLocation();
+        ++PresentedSamples;
+        MaxPresentationError = FMath::Max(MaxPresentationError, FVector::Dist(Actual, Position));
+        if (Actual.ContainsNaN() || FMath::Abs(Actual.X) > RoomSize.X / 2 - Item.Radius + Tolerance
+            || FMath::Abs(Actual.Y) > RoomSize.Y / 2 - Item.Radius + Tolerance
+            || Actual.Z < Item.Radius - Tolerance || Actual.Z > RoomSize.Z - Item.Radius + Tolerance)
+            ++OutOfBoundsSamples;
+        for (int32 Other = 0; Other < I; ++Other)
+            if (const auto* OtherActor = MultiBalls[Other].Actor.Get())
+            {
+                const double Margin = Item.Radius + MultiBalls[Other].Radius - Tolerance;
+                if (FVector::DistSquared(Actual, OtherActor->GetActorLocation()) < Margin * Margin) ++OverlapSamples;
+            }
+    }
+}
+
+void UBoingWorldSubsystem::ReportMultiSample(const TCHAR* Phase) const
+{
+    std::array<uint64, 6> Bounds{};
+    uint64 TotalPairs = 0;
+    for (const auto& State : Multi.GetState().Balls)
+    {
+        for (int32 I = 0; I < 6; ++I) Bounds[I] += State.BoundaryImpacts[I];
+        TotalPairs += State.PairImpacts;
+    }
+    UE_LOG(LogBoingSimulation, Display,
+        TEXT("multi phase=%s balls=%d simulated_s=%.6f pending_s=%.6f dropped_s=0 rejected_steps=%llu rejected_frames=%llu pair_tests=%llu pair_impacts=%llu impacts=(-X:%llu,+X:%llu,-Y:%llu,+Y:%llu,floor:%llu,ceiling:%llu) presented=%llu out_of_bounds=%llu overlaps=%llu max_position_error_cm=%.9f"),
+        Phase, MultiBalls.Num(), Multi.GetState().Seconds, Multi.GetPendingSeconds(),
+        Multi.GetRejectedSteps(), Multi.GetRejectedFrames(), Multi.GetPairTests(), TotalPairs / 2,
+        Bounds[0], Bounds[1], Bounds[2], Bounds[3], Bounds[4], Bounds[5], PresentedSamples,
+        OutOfBoundsSamples, OverlapSamples, MaxPresentationError);
+}
+
+double UBoingWorldSubsystem::GetSimulationSeconds() const
+{
+    return MultiBalls.IsEmpty() ? Simulation.GetState().Seconds : Multi.GetState().Seconds;
+}
+
+bool UBoingWorldSubsystem::IsPlaybackPaused() const
+{
+    return MultiBalls.IsEmpty() ? Simulation.IsPaused() : Multi.IsPaused();
 }

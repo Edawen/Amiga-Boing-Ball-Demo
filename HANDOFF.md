@@ -1,6 +1,12 @@
-# v1.1.0-alpha.2 development handoff
+# v1.1.0-alpha.3 development handoff
+
+Follow the [alpha.3 checklist](docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md) for multi-ball simulation and reusable Ball Sets. The fresh Release profile passed all 13 checks, including separate 30-minute Modern Original and four-ball soaks. [Test results](docs/TEST_RESULTS.md) identify the cooked gameplay, interface, audio/video and native performance evidence. Independent source candidate review gates the next authorized milestone.
+
+## v1.1.0-alpha.2 historical handoff
 
 Follow the [alpha.2 checklist](docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md) and the [ball and material guide](docs/BALL_MATERIALS.md). Alpha.2 authorizes one customizable ball.
+
+The frozen `releases/Amiga-Boing-v1.1.0-alpha.2.zip` contains 464 files and is 162,282,220 bytes. Its SHA-256 is `4b8981e226e076263399a1b50a44e624fd9168c19ce154be01a250c11d6babb3`. Fresh extraction verified all 463 manifest entries, the distribution fingerprint and the included media. The fresh Release run passed 13 of 13 checks, including the live soak. Post-promotion preservation verified the 15 earlier ZIPs and all 440 MCP fixtures. Independent technical acceptance is recorded in the separate alpha.2 receipt in releases.
 
 ## v1.1.0-alpha.1 historical handoff
 

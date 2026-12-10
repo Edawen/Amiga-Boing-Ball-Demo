@@ -28,9 +28,10 @@ MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
 ALPHA1 = "1.1.0-alpha.1"
 ALPHA2 = "1.1.0-alpha.2"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2)
+ALPHA3 = "1.1.0-alpha.3"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -512,7 +513,7 @@ def normalized_engine_config(config):
 def embed_qualification_evidence(path):
     """Keep portable evidence and inventory generated run data outside the release."""
     relative = PurePosixPath(path)
-    return (relative.parts[:2] != ("soak", "user")
+    return (relative.parts[:2] not in {("soak", "user"), ("multi-soak", "user")}
             and relative.suffix.lower() in {".json", ".txt", ".log", ".png", ".csv", ".wav", ".mp4"}
             and not relative.name.endswith("-preferences-before.json")
             and relative.name != "recording-video.mp4")
@@ -564,6 +565,11 @@ def stage_qualified_project(root, stage, args):
             inputs[name] = root / name
         for name, path in alpha2_material_evidence(args.alpha2_evidence, report).items():
             inputs[f"docs/evidence/alpha2/{name}"] = path
+    if args.version == ALPHA3:
+        inputs["docs/preset-library.schema.json"] = root / "docs/preset-library.schema.json"
+        inputs["docs/examples/ornament-materials.json"] = root / "docs/examples/ornament-materials.json"
+        for name, path in alpha3_visual_evidence(args.alpha3_evidence, report).items():
+            inputs[f"docs/evidence/alpha3/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -674,6 +680,29 @@ def alpha2_material_evidence(folder, report):
     return result
 
 
+def alpha3_visual_evidence(folder, report):
+    """Bind independently captured native Ball Set frames to the current source fingerprint."""
+    if folder is None:
+        raise ValueError("Supply the current native multi-ball screenshot evidence")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    if (review.get("project_fingerprint") != report["project_fingerprint"] or review.get("status") != "PASS"
+            or not str(review.get("reviewer", "")).strip()):
+        raise ValueError("Multi-ball visual review refers to a different project revision or is incomplete")
+    names = {f"{kind}-{label}.png": size for kind in ("showcase", "ball-set-controls") for label, size in
+             (("1080p", (1920, 1080)), ("2160p", (3840, 2160)))}
+    if set(review.get("images", {})) != names.keys() or len(set(review["images"].values())) != len(names):
+        raise ValueError("The multi-ball visual inventory must contain distinct native images")
+    outputs = {"review.json": review_path}
+    for name, size in names.items():
+        path = folder / name
+        verify_png(path, size)
+        if file_record(name, path.read_bytes())["sha256"] != review["images"][name]:
+            raise ValueError(f"Multi-ball screenshot changed: {name}")
+        outputs[name] = path
+    return outputs
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -709,6 +738,13 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md",
                              "docs/examples/ornament-materials.json", "tools/boing_ball_material.py",
                              "Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"))
+        if version == ALPHA3:
+            alpha3_visual_evidence(stage / "docs/evidence/alpha3", qualification)
+            required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md",
+                             "docs/examples/ornament-materials.json", "docs/evidence/run/multi-performance-1.csv",
+                             "docs/evidence/run/multi-soak/soak.json", "docs/evidence/run/multi-soak/resources.csv",
+                             "docs/evidence/run/multi-audible/gameplay-audio.mp4",
+                             "docs/evidence/run/multi-audible/pair-audio.json"))
         external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
         for rel, record in qualification["evidence"].items():
             packaged = stage / "docs/evidence/run" / rel
@@ -791,6 +827,7 @@ def main():
     parser.add_argument("--standalone-evidence", type=Path)
     parser.add_argument("--alpha1-evidence", type=Path)
     parser.add_argument("--alpha2-evidence", type=Path)
+    parser.add_argument("--alpha3-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

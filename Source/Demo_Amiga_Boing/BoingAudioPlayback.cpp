@@ -67,6 +67,27 @@ void FBoingAudioPlayback::Present(UWorld& World, const std::vector<Boing::Collis
     for (const auto& Event : Selected) Play(World, Event, Options, false);
 }
 
+void FBoingAudioPlayback::PresentMulti(UWorld& World, const std::vector<Boing::MultiContact>& Events,
+    const Boing::AudioOptions& Options)
+{
+    if (Events.empty()) return;
+    std::vector<Boing::CollisionEvent> AudioEvents;
+    AudioEvents.reserve(Events.size());
+    for (const auto& Event : Events)
+    {
+        // Pair contacts reuse the original wall timbre. A pair is emitted once,
+        // at its physical contact point, and follows the same simultaneous voice policy.
+        const auto Face = Event.BallB ? Boing::Boundary::PositiveX : Event.Face;
+        AudioEvents.push_back({Event.Seconds, Face, Event.CenterA, Event.Contact,
+            Event.IncomingSpeed, Event.OutgoingSpeed, Event.Sequence});
+        UE_CLOG(TraceAudio.GetValueOnGameThread(), LogBoingAudio, Display,
+            TEXT("multi_impact id=%llu sim=%.9f ball_a=%llu ball_b=%llu face=%d contact=(%.3f,%.3f,%.3f)"),
+            Event.Sequence, Event.Seconds, Event.BallA, Event.BallB, static_cast<int32>(Face),
+            Event.Contact.X, Event.Contact.Y, Event.Contact.Z);
+    }
+    Present(World, AudioEvents, Options);
+}
+
 bool FBoingAudioPlayback::Preview(UWorld& World, const Boing::AudioOptions& Options)
 {
     return Play(World, {0, Boing::Boundary::Floor, {}, {}, 1300, 0, 0}, Options, true);

@@ -182,7 +182,8 @@ FString Boing::PresetDialogs::Compose(const TSharedRef<SWidget>& Parent, FBoingP
                 return FText::FromString(Library.Find(Id, Record) ? Record.Name : FString());
             };
             auto SelectRow = SNew(SHorizontalBox);
-            SelectRow->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(93)[Text(Category)]];
+            const FString DisplayCategory = Category == TEXT("ball-set") ? TEXT("Ball Set") : Category;
+            SelectRow->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(93)[Text(DisplayCategory)]];
             SelectRow->AddSlot().FillWidth(1)[Selector(Pick, Caption)];
             SelectRow->AddSlot().AutoWidth().Padding(7, 0, 0, 0)[Action(TEXT("Update shared"), [&, Category, Lifetime] {
                 CategoryAction = Category; Result = EAction::UpdateComponent;
