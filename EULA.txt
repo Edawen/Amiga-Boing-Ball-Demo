@@ -1,0 +1,31 @@
+Amiga Boing — Windows End-User Terms
+
+Licensor: Edward Teach Computing, for project contributions it owns.
+Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
+
+The original project software is available under the PolyForm Noncommercial
+License 1.0.0, supplied as LICENSE and at the following address:
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+By using the software under that license, you agree to its terms. This notice
+preserves the permissions and exceptions in that license. Commercial use
+outside those permissions requires separate written authorization from Edward
+Teach Computing.
+
+The Windows package contains Unreal Engine Licensed Technology and may contain
+separately licensed Epic content. Use, reproduction, display and public
+performance of those components are permitted solely in object-code form as
+inseparably incorporated in Amiga Boing, and only to the extent needed for
+permitted uses of the product. These terms grant no right to extract those
+components for use in a separate product. Third-party components retain their
+applicable terms as documented in THIRD_PARTY_NOTICES.md and bundled notices.
+
+To the maximum extent permitted by applicable law, Edward Teach Computing
+and its licensors disclaim all representations, warranties, conditions and
+liabilities related to the Unreal Engine Licensed Technology and any Epic
+Licensed Content included with the product. These components are supplied
+as is. This disclaimer preserves rights that applicable law does not allow
+the parties to waive.
+
+Amiga Boing uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.

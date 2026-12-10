@@ -1,0 +1,64 @@
+{
+  "version": "0.1.0",
+  "original_accepted_sha256": "d4a52cf931da0c29a6eb0a4511dafcafb05b6218baaaf904e76cb847c77588e4",
+  "prior_prepared_source_sha256": "3b39973bc649d112570831671d9500df14420350fb6482926df1c476f1d8a6ea",
+  "reconstruction_commit": "95ef5c62c188a5017f825c8d499d12a58841f1c5",
+  "changed": [
+    {
+      "path": "ASSET_PROVENANCE.md",
+      "size": 1264,
+      "sha256": "ba3e02971c15df3e05a2778b20aa2a1fc95fcdc1b1ae22a282c70bde7d18d374"
+    },
+    {
+      "path": "EULA.txt",
+      "size": 1794,
+      "sha256": "c93906bf4a09ac8a55dd0b07fb83fd3a0f5b5b0cc6861be5e1304bc279f9e8f6"
+    },
+    {
+      "path": "LICENSE",
+      "size": 4563,
+      "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+    },
+    {
+      "path": "NOTICE",
+      "size": 496,
+      "sha256": "747782f0ae6f0d8fe65baa800117a089591c74d141f31e6870befe568020d529"
+    },
+    {
+      "path": "README.md",
+      "size": 1326,
+      "sha256": "ca81b269062398ce524c6cedea5a7e5864b99fe933ed86548d98d0745a4ae5a5"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 1769,
+      "sha256": "bd7d79a360575bedde5e5a159b8c222c8df55f33fbaa6aa20ee0e832bb74365a"
+    },
+    {
+      "path": "TRADEMARKS.md",
+      "size": 547,
+      "sha256": "3d33a06b0d7625b0901efdec4474223e2df1697776e97780d0208063815721d8"
+    },
+    {
+      "path": "docs/LICENSE.md",
+      "size": 1702,
+      "sha256": "40d04a3b5b4688f73654a5caf5bda2c202da2ba4dd3cf038d8a8a5272cdb3d8b"
+    },
+    {
+      "path": "docs/PUBLICATION_DECISIONS.md",
+      "size": 1776,
+      "sha256": "c3ef2f7565666a65ae53951c29e4c00dca9a655c1e9029a4b11feecb4bc33518"
+    },
+    {
+      "path": "docs/THIRD_PARTY_NOTICES.md",
+      "size": 1769,
+      "sha256": "bd7d79a360575bedde5e5a159b8c222c8df55f33fbaa6aa20ee0e832bb74365a"
+    },
+    {
+      "path": "tools/boing_scene.py",
+      "size": 6844,
+      "sha256": "4ffe4136dc7db74c38643c176cae25a7c682f4c1aaf2a9aa0725f0e72204e35f"
+    }
+  ],
+  "stage": "Public licensing was applied after the original internal acceptance."
+}

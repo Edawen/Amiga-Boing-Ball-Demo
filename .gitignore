@@ -1,0 +1,11 @@
+/Binaries/
+/Intermediate/
+/DerivedDataCache/
+/Saved/
+/.vs/
+/releases/
+/Content/MCPTests/
+/Unreal-Remote-CLI-v1.0.0/
+*.zip
+*.pdb
+__pycache__/

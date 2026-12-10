@@ -1,0 +1,29 @@
+{
+  "frozen_source_sha256": "d4a52cf931da0c29a6eb0a4511dafcafb05b6218baaaf904e76cb847c77588e4",
+  "version": "0.1.0",
+  "excluded": [
+    {
+      "path": "boing-v010-review-20261207-130918.json",
+      "size": 4251,
+      "sha256": "4446f813edcb3c9e2634dcf571df4fc5535799a9465ddeacd93fe1901c7867af"
+    },
+    {
+      "path": "test_remote_execution.py",
+      "size": 2556,
+      "sha256": "3af8a436c7cdda4dce96ce6312c40851ecfcfb3ecd8429b6bc3a68f98d672f05"
+    }
+  ],
+  "modified": [],
+  "added": [
+    {
+      "path": ".gitattributes",
+      "size": 99,
+      "sha256": "79de0af982d9c1b114553d45b315fc142b0f63420dabea0af915d089cde5af0b"
+    },
+    {
+      "path": ".gitignore",
+      "size": 141,
+      "sha256": "59c5ae6f7c8762fb8421eaf3ccc6fe36ab8d81600274d0493951b8e945e5467d"
+    }
+  ]
+}

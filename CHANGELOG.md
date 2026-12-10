@@ -1,0 +1,13 @@
+# Changelog
+
+Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
+
+## v0.1.0 — 2026-12-07
+
+- Added the independent `/Game/Boing/Maps/L_Boing` scene and two procedural project materials.
+- Added a fixed gameplay camera, room lighting, post process volume, and temporary static sphere.
+- Added a documented editor configuration script and release, design, construction, developer, and test documentation.
+- Verified saved level reload, actor bounds, screenshots, PIE start/stop, and unchanged MCP test assets.
+- Recorded independent strict CLI qualification: 6 passed, 0 failed, 0 skipped, qualified in 3.794 seconds.
+- Recorded accepted visual review limitations for v0.2.0 and the fact that C++ compilation was not performed.
+- Added repeatable release packaging documentation and the v0.1.0 archive.
