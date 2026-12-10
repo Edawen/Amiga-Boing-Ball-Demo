@@ -10,6 +10,7 @@
 #include "BoingPresetLibrary.h"
 #include "BoingRendering.h"
 #include "BoingMultiPlayback.h"
+#include "BoingCustomScene.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -50,6 +51,13 @@ public:
     bool ApplyConfiguration(const FBoingPresetValue& Value, bool bReset);
     /** Preview the appearance without saving a draft or touching the simulation. */
     bool PreviewAppearance(const FBoingBallMaterial& Value);
+    /** Preview room surfaces and lighting only; structure remains at its applied dimensions. */
+    bool PreviewScene(FBoingPresetValue Value);
+    /** Revert the world to the applied room surfaces and lighting. */
+    void DiscardScenePreview();
+    /** Resolve and apply a named preset for runtime verification. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool ApplyScenePreset(const FString& PresetId);
     /** Access the world-owned preset document from the local controls. */
     FBoingPresetLibrary& GetPresets() { return Presets; }
     /** Toggle playback without pausing Unreal's viewport or Slate. */
@@ -77,6 +85,9 @@ public:
     /** Return simulation time for live verification. */
     UFUNCTION(BlueprintPure, Category="Boing")
     double GetSimulationSeconds() const;
+    /** Report the most recent scheduled simulation update time for qualification. */
+    UFUNCTION(BlueprintPure, Category="Boing")
+    double GetLastPlaybackMicroseconds() const { return LastPlaybackMicroseconds; }
     /** Resolve and apply a named Ball Set after the caller has confirmed any pending edits. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool ApplyBallSetPreset(const FString& PresetId);
@@ -142,7 +153,14 @@ private:
     FVector AngularVelocity = FVector(0.9, 1.7, 0.45);
 
     /** Derive analytical initial conditions from the same diameter used by the mesh. */
-    Boing::Parameters GetSceneParameters(const FBoingBallDefinition& Definition) const;
+    Boing::Parameters GetSceneParameters(const FBoingBallDefinition& Definition, const FVector& Size) const;
+    /** Check framing at the exact dimensions before changing the world. */
+    bool CanFrame(const FBoingPresetValue& Value) const;
+    /** Stage a complete visible room and light arrangement without changing the active scene. */
+    bool StageScene(const FBoingPresetValue& Value);
+    /** Record committed dimensions and transient resources for live qualification. */
+    void ReportRoomState() const;
+    FBoingCustomScene CustomScene;
     /** Apply structural presentation using the original mesh as a scale reference. */
     void PresentStructure(const FBoingBallDefinition& Definition);
     /** Update the optical view after radius changes without accumulating camera retreat. */
@@ -153,6 +171,7 @@ private:
     Boing::MultiPlayback Multi;
     TArray<FPresentedBall> MultiBalls;
     uint64 OverlapSamples = 0;
+    double LastPlaybackMicroseconds = 0;
     FBoingDemoSettings Preferences;
     FBoingPresetLibrary Presets;
     FBoingRendering Rendering;

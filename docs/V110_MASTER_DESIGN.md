@@ -20,7 +20,7 @@ Independent physical ball properties include diameter, mass and density, startin
 
 ## Room, lighting and camera
 
-Generate geometry and collider boundaries from one validated width, depth and height definition. Structural changes reconstruct and reset. Assign independent floor, ceiling, back, left and right materials with Apply to All Surfaces. Immutable room materials include the original measurement grid, red-and-white checks, black-and-white checks and solid color. Support custom colors, physical cell dimensions, grid spacing, line width and color, optional overlay, roughness, metallic, specular and reflection. Extend multi-ball analytical floor reflections to actual material parameters. Modern Original retains the qualified implementation until a replacement is shown equivalent or better.
+Generate geometry and collider boundaries from one validated width, depth and height definition. Structural changes reconstruct and reset. Assign independent floor, ceiling, back, left and right materials with Apply to All Surfaces. Immutable room materials include the original measurement grid, red-and-white checks, black-and-white checks and solid color. Support custom colors, physical cell dimensions, grid spacing, line width and color, optional overlay, roughness, metallic, specular and reflection. Use live scene reflections for custom rooms and multiple spheres when supported and qualified. Modern Original retains its qualified analytical floor implementation.
 
 Named light arrangements contain multiple individually enabled lights with applicable type, position, orientation, color or temperature, intensity, attenuation radius, source dimensions and shadows. Protect the original arrangement. Camera profiles offer original and wide, front, side, overhead, orbit, pan, zoom, following a selected ball, automatic framing and close inspection. Distinguish envelope-safe demonstration views from intentional cropping. Keep pawn-free gameplay.
 
@@ -43,3 +43,5 @@ See the [feature matrix](V110_FEATURE_MATRIX.md), [roadmap](V110_DEVELOPMENT_ROA
 Alpha.2 activates one Ball and one Ball Material without replacing the accepted solver. See the [checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md), [structural values](BALL_DEFINITIONS.md) and [material guide](BALL_MATERIALS.md).
 
 The [alpha.3 checklist](V110_ALPHA3_ACCEPTANCE_CHECKLIST.md) tracks Ball Sets and the independent solver. See the [multi-ball architecture](MULTI_BALL_ARCHITECTURE.md) for application paths.
+
+The [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md) tracks independently reusable rooms, surfaces, lights and custom scene reflections.

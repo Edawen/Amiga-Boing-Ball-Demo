@@ -1,6 +1,6 @@
 # Amiga Boing v1.1.0-alpha.3
 
-The active milestone is v1.1.0-alpha.3. See the [alpha.3 checklist](docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md), [Ball Sets](docs/BALL_SETS.md) and [multi-ball architecture](docs/MULTI_BALL_ARCHITECTURE.md).
+The active milestone is v1.1.0-alpha.4. See the [alpha.4 checklist](docs/V110_ALPHA4_ACCEPTANCE_CHECKLIST.md), [room reconstruction](docs/SCENE_RECONSTRUCTION.md) and [lighting controls](docs/LIGHTING_PRESETS.md). See the [alpha.3 checklist](docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md), [Ball Sets](docs/BALL_SETS.md) and [multi-ball architecture](docs/MULTI_BALL_ARCHITECTURE.md).
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.

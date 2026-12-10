@@ -5,6 +5,7 @@
 #include "BoingControls.h"
 #include <array>
 #include "BoingPresetDialogs.h"
+#include "BoingSceneEditor.h"
 #include "BoingWorldSubsystem.h"
 
 #include "Dom/JsonObject.h"
@@ -104,7 +105,11 @@ constexpr const TCHAR* EmbeddedReference = TEXT(":embedded");
 /** Expose the added category by its display name without changing its persisted key. */
 FText CategoryCaption(const FString& Category)
 {
-    return Category == TEXT("ball-set") ? Label(TEXT("Ball Set")) : FText::FromString(Category);
+    if (Category == TEXT("ball-set")) return Label(TEXT("Ball Set"));
+    if (Category == TEXT("room")) return Label(TEXT("Room"));
+    if (Category == TEXT("room-material")) return Label(TEXT("Room Material"));
+    if (Category == TEXT("lighting")) return Label(TEXT("Lighting"));
+    return FText::FromString(Category);
 }
 }
 
@@ -162,6 +167,7 @@ public:
 
         BuildBallAppearance();
         BuildBallSet();
+        Sections->AddSlot().AutoHeight()[SAssignNew(SceneEditor, SBoingSceneEditor).Owner(Owner)];
         Section(TEXT("View and rendering"));
         auto Cameras = SNew(SHorizontalBox);
         Cameras->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
@@ -432,7 +438,7 @@ private:
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
-        if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged()) return true;
+        if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged() || SceneEditor->HasDraft()) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
             || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
             return true;
@@ -458,7 +464,9 @@ private:
         const auto& Value = Owner->GetPresets().Working;
         return Value.bWide != LoadedWorking.bWide || Value.Settings.Encode() != LoadedWorking.Settings.Encode()
             || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material
-            || Value.BallSet != LoadedWorking.BallSet;
+            || Value.BallSet != LoadedWorking.BallSet || Value.Room != LoadedWorking.Room
+            || Value.RoomMaterial != LoadedWorking.RoomMaterial || Value.Surfaces != LoadedWorking.Surfaces
+            || Value.Lighting != LoadedWorking.Lighting;
     }
 
     /** Apply every edited field through one validated preference transaction. */
@@ -485,6 +493,11 @@ private:
         const bool bSet = BallSetChanged();
         if (!ReadAppearance(Working, true) || !ReadAppearance(Working, false)) return false;
         if (bSet && !ReadBallSet(Working.BallSet)) return false;
+        if (SceneEditor->HasDraft() && !SceneEditor->ReadDraft(Working, Working))
+        {
+            Feedback = Label(TEXT("Check the room, surface and lighting draft fields."));
+            return false;
+        }
         if (!Owner->ApplyConfiguration(Working, bPhysics || bBall || bSet))
         {
             Feedback = Next.IsValid() ? FText::FromString(Owner->GetPresets().Message)
@@ -866,6 +879,7 @@ private:
         RefreshAppearance(true);
         RefreshAppearance(false);
         ResetBallSet();
+        SceneEditor->ResetDraft();
     }
 
     /** Keep the selected identity when the presentation order changes. */
@@ -1546,6 +1560,7 @@ private:
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;
     TSharedPtr<SVerticalBox> Body, Sections;
+    TSharedPtr<SBoingSceneEditor> SceneEditor;
     TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields;
     TSharedPtr<SCheckBox> RotationBox;
     TArray<FString> FieldBaseline;

@@ -1,0 +1,9 @@
+﻿# Multi-ball reflections
+
+Modern Original continues to use the accepted analytical checkerboard-sphere projection and the exact authored room lights. The analytical projection uses the sphere transform and the authored floor shader. That path is disabled for a Ball Set, a custom room, or custom lighting.
+
+Custom rooms use Unreal's Lumen scene reflections on the live rendered meshes. A ball therefore contributes its own transform, silhouette, pattern and material, including rotation. The shader's floor reflection value controls Clear Coat weight. The existing Floor Reflection toggle zeros that extra coat while leaving the material's ordinary PBR response intact. Metallic, roughness and specular remain separately editable. The authored floor keeps the toggle's accepted meaning of enabling its analytical ball projection.
+
+Polished balls and reflective custom floors request Lumen hit lighting through the same per-world post-process override used by alpha.2. Hardware ray tracing is used when the accepted project configuration and the platform support it. The renderer's supported scene reflection method remains available when hardware ray tracing is unavailable. Lumen can use screen traces, cached lighting and scene approximations depending on the path. Roughness, occlusion, the camera aperture and which geometry enters the reflection scene affect visible reflections. This is an approximate reflection method.
+
+The visual qualification captures the same reflective four-ball pose with the default setting, Lumen reflections disabled and hardware reflection rays disabled. RGB difference images and timings record visible changes and cost without attributing every changed floor pixel to a ball reflection. The isolated native solver and live 1/4/8 ball trials measure simulation and presentation at different levels. See [test results](TEST_RESULTS.md).

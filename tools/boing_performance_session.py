@@ -44,7 +44,7 @@ profile_fields = ("lumen_final_gather_quality", "lumen_reflection_quality",
 initial_post = {key: post_volume.get_editor_property("settings").get_editor_property(key) for key in profile_fields}
 profiles = {"Low": (0.5, 0.5), "Medium": (1.0, 0.75), "High": (2.0, 1.0), "Ultra": (4.0, 2.0)}
 diagnostic_cvars = ("r.Lumen.DiffuseIndirect.Allow", "r.Lumen.Reflections.Allow",
-                    "r.TSR.History.ScreenPercentage", "r.Shadow.Virtual.SMRT.RayCountLocal")
+                    "r.TSR.History.ScreenPercentage", "r.Shadow.Virtual.SMRT.RayCountLocal", "r.Lumen.HardwareRayTracing")
 applied_ui = "hidden"
 audio_muted = False
 

@@ -1,6 +1,12 @@
-# v1.1.0-alpha.3 development handoff
+# v1.1.0-alpha.4 development handoff
+
+Track the active room, surface, lighting and reflection work in the [alpha.4 checklist](docs/V110_ALPHA4_ACCEPTANCE_CHECKLIST.md). The final Release retry passed 13 of 13 checks. The packaged evidence preserves the first performance failure, the passing repeat and two full live soaks verified against the same compiled runtime. [Test results](docs/TEST_RESULTS.md) record the native 1080p, 4K cooked, shadow and rendering evidence.
+
+## v1.1.0-alpha.3 historical handoff
 
 Follow the [alpha.3 checklist](docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md) for multi-ball simulation and reusable Ball Sets. The fresh Release profile passed all 13 checks, including separate 30-minute Modern Original and four-ball soaks. [Test results](docs/TEST_RESULTS.md) identify the cooked gameplay, interface, audio/video and native performance evidence. Independent source candidate review gates the next authorized milestone.
+
+The frozen candidate is `releases/Amiga-Boing-v1.1.0-alpha.3.zip`. Fresh extraction verified 572 manifest entries, the distribution fingerprint, 18 PNGs, five WAVs and three MP4s. The archive contains 573 files and 97,246,520 bytes. SHA-256 is `de4e55b97d388b4122f6652dc575fcd90b2a25939c7132b3f46b458b10c28b9c`. The post-freeze preservation check verified the 16 earlier ZIPs and all 440 MCP fixtures. The release owner independently accepted alpha.3 and recorded that decision in a separate receipt.
 
 ## v1.1.0-alpha.2 historical handoff
 

@@ -1,4 +1,4 @@
-﻿# Preset migration
+# Preset migration
 
 The library file `BoingPresets.json` lives beside the legacy preferences. The packaged Windows location remains under the per-user local application data directory. Editors use the project's Saved configuration directory.
 
@@ -9,3 +9,7 @@ Qualification uses an isolated copy of both preference files when exercising mig
 Alpha.3 reads alpha.2 version-2 local files, library exchanges and bundles. Custom IDs, names, defaults, Ball definitions, materials, embedded snapshots and existing component references carry forward. A linked demonstration gains the Factory Original `ball-set` reference. Its single-ball behavior remains identical. Working values migrate with an empty Ball Set and continue through the existing single-ball path.
 
 Version-1 alpha.1 documents continue to gain the authored Ball and Ball Material values and the corresponding factory links. Existing physics velocity and spin continue through the factory Ball link. A new save writes schema version 3, with the previous valid primary retained in the backup. Opening a valid older library alone leaves its bytes intact.
+
+## Alpha.3 to alpha.4
+
+Version 3 libraries and portable documents load as the exact authored room, surface material and lights. Existing linked demonstrations gain explicit factory Room, Room Material and Lighting components. Ball, Ball Material and Ball Set IDs, overrides, record names and default assignments are preserved. The next ordinary save writes version 4 under the existing atomic backup policy. Loading older version 1 and 2 documents still applies the previous migration steps.

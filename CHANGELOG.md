@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0-alpha.4
+
+- Added reusable rectangular rooms, independent world-scaled surface materials and named light arrangements.
+- Added validated scene staging, normal/Wide framing, explicit recommended Ball Set loads and Room/Material/Lighting editors.
+- Enabled live scene reflections in custom rooms, retaining Modern Original's analytical floor projection.
+- Migrated preset libraries to version 4 and extended the Release evidence for custom rooms and lights.
+
 ## v1.1.0-alpha.3
 
 - Add reusable Ball Sets, per-instance overrides and deterministic placement.

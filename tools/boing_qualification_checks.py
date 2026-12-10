@@ -27,6 +27,7 @@ ACCEPTED = {
     "1.0.0": "d721174e8ec5ad865f7434627edd99a48faa1a4e9632f38fe558f1107e5356ed",
     "1.1.0-alpha.1": "02d41d4f01c4414dee1f46692141b40af2fdd7f470578033cef3f080758b465c",
     "1.1.0-alpha.2": "4b8981e226e076263399a1b50a44e624fd9168c19ce154be01a250c11d6babb3",
+    "1.1.0-alpha.3": "de4e55b97d388b4122f6652dc575fcd90b2a25939c7132b3f46b458b10c28b9c",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -119,7 +120,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() == "1.1.0-alpha.3"
+    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -194,7 +195,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -291,7 +292,13 @@ def alpha1_preservation(run, fixtures, version):
     edits = {"BoingControls.cpp", "BoingControls.h", "BoingWorldSubsystem.cpp", "BoingWorldSubsystem.h"}
     alpha2 = version == "1.1.0-alpha.2"
     alpha3 = version == "1.1.0-alpha.3"
-    baseline = "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    alpha4 = version == "1.1.0-alpha.4"
+    baseline = "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if alpha4:
+        edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingBallJson.cpp", "BoingBallSetTests.cpp"))
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.3-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Alpha.3 technical acceptance is missing or inconsistent")
     if alpha3:
         edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingPresetDialogs.cpp",
                       "BoingAudioPlayback.h", "BoingAudioPlayback.cpp"))
@@ -323,6 +330,8 @@ def alpha1_preservation(run, fixtures, version):
                 expected = accepted.replace(f"ProjectVersion={baseline}", f"ProjectVersion={version}")
                 if alpha2:
                     expected = expected.replace('+MapsToCook=', '+DirectoriesToAlwaysCook=(Path="/Game/Boing/Materials/Ball")\n+MapsToCook=')
+                if alpha4:
+                    expected = expected.replace('+MapsToCook=', '+DirectoriesToAlwaysCook=(Path="/Game/Boing/Materials/Room")\n+MapsToCook=')
                 match = path.read_text(encoding="utf-8-sig") == expected
             else:
                 match = digest(path) == row["sha256"]
@@ -331,6 +340,8 @@ def alpha1_preservation(run, fixtures, version):
             preserved[name] = row["sha256"]
     assets = {path.relative_to(ROOT).as_posix() for path in (ROOT / "Content/Boing").rglob("*") if path.is_file()}
     added = {"Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"} if alpha2 else set()
+    if alpha4:
+        added.add("Content/Boing/Materials/Room/M_BoingRoomSurface.uasset")
     if assets != {name for name in preserved if name.startswith("Content/Boing/")} | added:
         raise ValueError("The Boing asset inventory changed outside the permitted additions")
     details = {"archives": len(ACCEPTED) + len(ACCEPTED_WIN64) + 2, "fixtures": len(fixtures),

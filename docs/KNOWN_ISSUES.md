@@ -23,3 +23,10 @@ The alpha.2 custom materials use scene reflections. Only the exact authored chec
 The alpha.2 default-scene performance run retained warnings for fixed 1080p frame-time P95 and P99. Visual and functional gates passed. Polished-metal Lumen reflection quality and cost depend on hardware and capture conditions. The reflection benchmark still describes the original default scene. The Development cook requires the established portable-source transformation to disable development-only editor automation.
 
 Alpha.3 models frictionless spherical contacts with fixed spin, a deterministic simultaneous-contact solve and explicit numerical limits. The analytical floor projection remains scoped to the original sphere. Multi-ball scenes use scene reflections.
+
+## Alpha.4
+
+- Custom surfaces use Unreal Lumen scene reflections. Reflected detail varies with roughness, the room aperture, view angle and hardware capabilities. The custom floor strength controls the additional clear coat. Ordinary material sheen remains after that coat is disabled.
+- Room edits keep the accepted backdrop look. The background remains a fixed appearance in this milestone.
+- The 64-ball implementation cap is inherited from alpha.3. Its archived native test recorded a 34.614 ms maximum step duration. The extended live custom-room qualification covers a four-ball configuration.
+- The first alpha.4 Release performance run crossed the fixed-1080p P99 gate at 10.8877 ms. The unchanged retry gate passed at 10.8242 ms. The fixed and moving 1080p timing warnings remain. Raw timings and the failed comparison are retained. See [test results](TEST_RESULTS.md).

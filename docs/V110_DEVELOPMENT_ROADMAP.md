@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.2 is independently accepted. Only alpha.3 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.3 is independently accepted. Only alpha.4 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -37,3 +37,12 @@ See the [master design](V110_MASTER_DESIGN.md) and the [alpha.1 checklist](V110_
 Progress and evidence are tracked in the [alpha.2 checklist](V110_ALPHA2_ACCEPTANCE_CHECKLIST.md).
 
 The alpha.3 milestone preserves both existing camera modes. Its independent native solver, Ball Set editor, and both continuous gameplay tests are tracked in the [alpha.3 acceptance checklist](V110_ALPHA3_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.4 execution
+
+1. Add protected room, material and lighting values and migrate version-3 libraries. Keep preset reference and persistence rules.
+2. Derive camera framing, analytical room boundaries and room surfaces from a single candidate size. Stage the solver and Unreal scene before persisting. Preserve the authored rendering path for Modern Original.
+3. Use the procedural world-anchored material and private material instances for custom surfaces. Use scene reflections for custom scenes, compare against Modern Original and check hardware quality where supported.
+4. Extend the categorized Slate editors and the Release profile. Measure multiple ball and light counts, run both 30-minute soaks and verify the temporary source ZIP.
+
+See the [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md).

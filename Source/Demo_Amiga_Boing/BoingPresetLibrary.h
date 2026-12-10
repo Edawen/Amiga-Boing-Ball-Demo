@@ -6,6 +6,7 @@
 
 #include "BoingDemoSettings.h"
 #include "BoingBallSet.h"
+#include "BoingSceneDefinition.h"
 
 class FJsonObject;
 
@@ -18,6 +19,10 @@ struct FBoingPresetValue
     FBoingBallMaterial Material;
     FBoingBallSet BallSet;
     TArray<FBoingResolvedBall> ResolvedBalls;
+    FBoingRoomDefinition Room;
+    FBoingRoomMaterial RoomMaterial;
+    TArray<FBoingRoomMaterial> Surfaces {FBoingRoomMaterial{}, FBoingRoomMaterial{}, FBoingRoomMaterial{}, FBoingRoomMaterial{}, FBoingRoomMaterial{}};
+    FBoingLighting Lighting;
 };
 
 /** An independently identified component or complete demonstration. */
@@ -89,7 +94,10 @@ public:
     /** Validate and prepare the complete applied value without changing the library. */
     bool PrepareWorking(FBoingPresetValue& Value) const;
     /** Resolve named and embedded instances. An empty set selects the single-ball path. */
-    bool ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out) const;
+    bool ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out,
+        const FVector& RoomSize = FVector(1219.2)) const;
+    /** Resolve named surface materials without mutating the candidate on failure. */
+    bool ResolveRoom(FBoingPresetValue& Value) const;
     /** Find a custom or protected factory record by stable ID. */
     bool Find(const FString& Id, FBoingPresetRecord& Out) const;
     /** Read the selected default with factory fallback. */

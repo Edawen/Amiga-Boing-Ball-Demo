@@ -302,14 +302,17 @@ def automation(run):
     offset = LOG.stat().st_size
     remote_python(run, "automation-request",
         "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
-        "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing.Controls')")
+        "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing')")
     expected = set(AUTOMATION_NAMES)
-    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"}:
+    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"}:
         expected.update(("PresetLibrary", "PresetReview"))
-    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3"}:
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"}:
         expected.update(("BallDefinition", "BallLibrary"))
-    if project_version() == "1.1.0-alpha.3":
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}:
         expected.update(("BallSets", "BallSetPortable"))
+    if project_version() == "1.1.0-alpha.4":
+        expected.update(("RoomLibrary", "RuntimeRoomGeometry", "RuntimeRoomFrustum",
+                         "RoomDefinition", "MaterialPattern", "LightingDefinition"))
 
     def results():
         """Read only new native automation results from this requested run."""
@@ -317,7 +320,7 @@ def automation(run):
             stream.seek(offset)
             text = stream.read().decode("utf-8", errors="replace")
         matches = dict((name, outcome) for outcome, name in re.findall(
-            r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.Controls\.(\w+)\}", text))
+            r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.(?:Controls|Scene)\.(\w+)\}", text))
         return matches if expected <= matches.keys() else None
 
     observed = wait_for(results, run.timeout, "Unreal automation did not produce all expected results")
@@ -359,7 +362,7 @@ def runtime(run):
         modified = library["working"]["settings"] if library else json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
         if modified["version"] != 2 or not modified["audio"]["muted"]:
             raise ValueError("Legacy settings did not migrate or persist the mute action")
-        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3"} and not library:
+        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"} and not library:
             raise ValueError("Preset library migration was not observed")
     with owned_pie(run, "runtime-restart", legacy if library else modified, preset_library=library):
         result = remote_python(run, "runtime-restart-policy",
@@ -368,10 +371,12 @@ def runtime(run):
             "assert not o.test_audio(); assert o.get_simulation_seconds()>0")
     report.update(legacy_migrated=True, mute_persisted=bool(result["success"]), defaults_restored=True)
     report["playback_rates"] = playback_rates(run, output, defaults)
-    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3"}:
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4"}:
         report["ball_materials"] = alpha2_material_trials(run, defaults)
-    if project_version() == "1.1.0-alpha.3":
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}:
         report["ball_sets"] = alpha3_set_trials(run, defaults)
+    if project_version() == "1.1.0-alpha.4":
+        report["custom_rooms"] = alpha4_scene_trials(run, defaults)
     json_write(output / "result.json", report)
     return report
 
@@ -428,6 +433,34 @@ def alpha3_set_trials(run, defaults):
     return results
 
 
+def alpha4_scene_trials(run, defaults):
+    """Collect actual custom geometry, camera and production timings in owned PIE."""
+    from tools.boing_alpha4_trials import custom_library
+
+    results = {}
+    for count in (1, 4, 8):
+        label = f"runtime-room-{count}"
+        output = run.path / "runtime" / f"room-{count}"
+        output.mkdir()
+        fixture = custom_library("reflective", count, defaults)
+        size = fixture["working"]["room"]["size_cm"]
+        json_write(output / "fixture.json", fixture)
+        with owned_pie(run, label, defaults, preset_library=fixture):
+            script = ROOT / "tools/boing_alpha4_trials.py"
+            remote_python(run, label + "-probe",
+                f"import runpy; p=runpy.run_path({str(script)!r}); p['observe']({str(output)!r},{count},{size!r})")
+            results[str(count)] = _async_result(output, "result.json", 30)
+    label = "runtime-scene-switches"
+    output = run.path / "runtime" / "scene-switches"
+    output.mkdir()
+    with owned_pie(run, label, defaults, preset_library=custom_library("reflective", 4, defaults)):
+        script = ROOT / "tools/boing_alpha4_trials.py"
+        remote_python(run, label + "-probe",
+            f"import runpy; p=runpy.run_path({str(script)!r}); p['switch_scenes']({str(output)!r})")
+        _async_result(output, "result.json", 40)
+    return results
+
+
 def playback_rates(run, output, defaults):
     """Load all four playback rates in PIE and observe an audible enabled front event."""
     observations = []
@@ -477,13 +510,13 @@ def audio_observation(run, label):
         remote_python(run, label + "-trace-restored", command.format(int(previous[0][1])))
 
 
-def trials(run, label, request):
+def trials(run, label, request, *, preset_library=None):
     """Run the existing render/capture harness with a unique run-local request."""
     work = run.path / f"{label}-request"
     work.mkdir()
     json_write(work / "bench-request.json", {"label": "captures", "trials": request})
     folder = work / "captures"
-    with owned_pie(run, label, unchanged_defaults()):
+    with owned_pie(run, label, unchanged_defaults(), preset_library=preset_library):
         try:
             editor_script(run, f"{label}-script", "boing_performance_session.py", work)
             done = _async_result(folder, "complete.json", max(run.timeout, 20 * len(request)))
@@ -507,6 +540,52 @@ def install_check(*modules):
     unavailable = [name for name in modules if importlib.util.find_spec(name) is None]
     if unavailable:
         raise Blocked(f"Install profiling dependencies: {', '.join(unavailable)}")
+
+
+def alpha4_visual_matrix(run, output):
+    """Capture custom rooms at exact native viewports and matched reflection comparisons."""
+    from PIL import Image
+    import numpy as np
+    from tools.boing_alpha4_trials import custom_library
+
+    dimensions = {"1080p": (1920, 1080), "2160p": (3840, 2160)}
+    defaults = unchanged_defaults()
+    root = output / "custom"
+    root.mkdir()
+    records = {}
+    for label in ("red", "black", "independent", "solid", "metallic", "ornaments"):
+        style = "reflective" if label == "metallic" else label
+        count = 6 if label == "ornaments" else 4 if label in {"metallic", "independent"} else 1
+        fixture = custom_library(style, count, defaults)
+        request = [{"name": res, "size": size, "cap": 0, "frames": 60, "screenshot": res}
+                   for res, size in dimensions.items()]
+        if label == "metallic":
+            request.extend([
+                {"name": "scene-reflections-disabled", "size": dimensions["1080p"], "cap": 0, "frames": 150,
+                 "screenshot": "scene-reflections-disabled", "diagnostic_overrides": {"r.Lumen.Reflections.Allow": 0}},
+                {"name": "hardware-reflections-disabled", "size": dimensions["1080p"], "cap": 0, "frames": 150,
+                 "screenshot": "hardware-reflections-disabled", "diagnostic_overrides": {"r.Lumen.HardwareRayTracing": 0}},
+            ])
+        captures = trials(run, f"visual-room-{label}", request, preset_library=fixture)
+        for trial in request:
+            name, (width, height) = trial["name"], trial["size"]
+            with Image.open(captures / f"{name}.png") as raw:
+                frame = raw.crop((6, 70, 6 + width, 70 + height)) if raw.size == (width + 12, height + 76) else raw.copy()
+                assert frame.size == (width, height), (label, name, frame.size)
+                frame.convert("RGB").save(root / f"{label}-{name}.png")
+        records[label] = json.loads((captures / "trials.json").read_text(encoding="utf-8"))
+    with Image.open(root / "metallic-1080p.png") as image:
+        baseline = np.asarray(image, dtype=np.int16)
+    for name in ("scene-reflections-disabled", "hardware-reflections-disabled"):
+        with Image.open(root / f"metallic-{name}.png") as image:
+            candidate = np.asarray(image, dtype=np.int16)
+        subtract = np.abs(baseline - candidate)
+        floor = subtract[780:1050, 480:1440]
+        records[name] = {"floor_mean_rgb_codes": float(floor.mean()),
+                         "floor_p99_rgb_codes": float(np.percentile(floor, 99))}
+        Image.fromarray(np.minimum(subtract * 8, 255).astype("uint8")).save(root / f"{name}-difference.png")
+    json_write(root / "comparison.json", records)
+    return {name: records[name] for name in ("scene-reflections-disabled", "hardware-reflections-disabled")}
 
 
 def visual(run):
@@ -556,6 +635,8 @@ def visual(run):
     if any(m["mean_rgb_codes"] > 2.5 or m["p99_rgb_codes"] > 12
            for frame in measurements.values() for m in frame.values()):
         raise ValueError("Visual threshold exceeded. Inspect native screenshots and region differences")
+    if project_version() == "1.1.0-alpha.4":
+        measurements["custom_reflections"] = alpha4_visual_matrix(run, output)
     return measurements
 
 
@@ -686,7 +767,7 @@ def audible(run):
                                                             "maximum": max(offsets)},
               "unsounded_front_impacts": report["unsounded_front_events"],
               "scope": "Windows mix plus recording clock"}
-    if project_version() == "1.1.0-alpha.3":
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}:
         result["sphere_pairs"] = alpha3_audible(run)
     return result
 
@@ -743,7 +824,12 @@ def soak(run):
         run.managed_editor()
         run.cleanup.remove(run.managed_editor)
         run.managed_editor = None
-    if run.args.soak_evidence:
+    adopted = None
+    if getattr(run.args, "adopt_soaks_from", None):
+        from tools.boing_soak_adoption import adopt
+
+        adopted = adopt(run, run.args.adopt_soaks_from)
+    elif run.args.soak_evidence:
         evidence = run.args.soak_evidence.resolve()
         if not evidence.is_dir():
             raise Blocked("The supplied live soak evidence directory is unavailable")
@@ -781,21 +867,42 @@ def soak(run):
             raw.get("maximum_observed_active_voices", 0)) <= 6:
         raise ValueError("Soak evidence lacks observed voice delivery and cleanup")
     result.update(resource_samples=len(samples), settled_resource_ranges=ranges,
-                  adopted_existing_measurement=bool(run.args.soak_evidence))
-    if project_version() == "1.1.0-alpha.3":
+                  adopted_existing_measurement=bool(run.args.soak_evidence or adopted))
+    if adopted:
+        result["paired_evidence_adoption"] = adopted
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4"}:
         from tools.boing_alpha3_trials import library_for
 
         multi = run.path / "multi-soak"
         fixture = run.path / "multi-soak-input.json"
-        json_write(fixture, library_for("metallic", unchanged_defaults()))
-        run.command("multi-live-soak", [sys.executable, ROOT / "tools/boing_qualification_soak.py",
-                    "--engine", engine_executable(run), "--output", multi, "--seconds", seconds,
-                    "--fixture", fixture], timeout=seconds + 240)
+        if project_version() == "1.1.0-alpha.4":
+            from tools.boing_alpha4_trials import custom_library
+
+            json_write(fixture, custom_library("reflective", 4, unchanged_defaults()))
+        else:
+            json_write(fixture, library_for("metallic", unchanged_defaults()))
+        if adopted:
+            if json.loads(fixture.read_bytes()) != json.loads((multi / "input-library.json").read_bytes()):
+                raise ValueError("Adopted custom scene differs from the current qualification fixture")
+        else:
+            run.command("multi-live-soak", [sys.executable, ROOT / "tools/boing_qualification_soak.py",
+                        "--engine", engine_executable(run), "--output", multi, "--seconds", seconds,
+                        "--fixture", fixture], timeout=seconds + 240)
         live = json.loads((multi / "soak.json").read_text(encoding="utf-8"))
+        observed, warnings = soak_checks.telemetry(multi / "unreal.log", multi=True)
+        live.update(soak_checks.verify(observed, warnings, seconds, multi=True))
+        if live.get("minimum_observed_active_voices") != 1 or not 1 <= live.get("maximum_observed_active_voices", 0) <= 6:
+            raise ValueError("The customized soak lacks bounded audio voice delivery")
+        live["adopted_existing_measurement"] = bool(adopted)
         log = (multi / "unreal.log").read_text(encoding="utf-8", errors="replace")
         if f"Set ProjectVersion to {run.report['application_version']}." not in log or not re.search(
                 r"Callback Buffer Frame Size To Use:\s+512", log):
             raise ValueError("Multi-ball soak application or audio mixer mismatch")
+        if project_version() == "1.1.0-alpha.4":
+            room = re.findall(r"committed_room_cm=\(([\d.,]+)\) custom_meshes=(\d+) custom_lights=(\d+)", log)
+            if room != [("1500.000,1450.000,1320.000", "6", "3")]:
+                raise ValueError(f"Customized soak did not retain its expected room and lights: {room}")
+            live["custom_room"] = {"size_cm": [1500, 1450, 1320], "mesh_count": 6, "light_count": 3}
         with (multi / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         if len(rows) < max(2, seconds // 60 - 1) or float(rows[-1]["elapsed_s"]) < seconds - 70:

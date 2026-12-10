@@ -177,7 +177,16 @@
             "factory:checkerboard-set",
             "factory:metallic-set",
             "factory:beach-set",
-            "factory:ornaments-set"
+            "factory:ornaments-set",
+            "factory:checkered-room",
+            "factory:black-white-room",
+            "factory:solid-room",
+            "factory:reflective-room",
+            "factory:red-white-room-material",
+            "factory:black-white-room-material",
+            "factory:solid-room-material",
+            "factory:festive-lighting",
+            "factory:studio-lighting"
           ]
         }
       ]
@@ -1017,6 +1026,844 @@
           }
         }
       ]
+    },
+    "sceneReference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "const": ""
+        }
+      ]
+    },
+    "linearRgba": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "size_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 400,
+            "maximum": 5000
+          }
+        },
+        "materials": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/sceneReference"
+          }
+        },
+        "recommended_ball_set": {
+          "$ref": "#/$defs/sceneReference"
+        }
+      },
+      "required": [
+        "size_cm",
+        "materials",
+        "recommended_ball_set"
+      ],
+      "additionalProperties": false,
+      "$comment": "Material order is floor, ceiling, back, left and right. Empty IDs select the embedded surface value or no Ball Set recommendation."
+    },
+    "roomMaterial": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "cell_size_cm": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 5000
+          }
+        },
+        "primary": {
+          "$ref": "#/$defs/linearRgba"
+        },
+        "secondary": {
+          "$ref": "#/$defs/linearRgba"
+        },
+        "grid_color": {
+          "$ref": "#/$defs/linearRgba"
+        },
+        "grid_spacing_cm": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 5000
+        },
+        "grid_width_cm": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2500
+        },
+        "grid_overlay": {
+          "type": "boolean"
+        },
+        "metallic": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "specular": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "reflection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "pattern",
+        "cell_size_cm",
+        "primary",
+        "secondary",
+        "grid_color",
+        "grid_spacing_cm",
+        "grid_width_cm",
+        "grid_overlay",
+        "metallic",
+        "roughness",
+        "specular",
+        "reflection"
+      ],
+      "additionalProperties": false,
+      "$comment": "Pattern order is Original Grid, Checkerboard, Solid. The runtime additionally limits full line width to half the grid spacing."
+    },
+    "light": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "type": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "cast_shadows": {
+          "type": "boolean"
+        },
+        "position_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20000,
+            "maximum": 20000
+          }
+        },
+        "orientation_deg": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "color": {
+          "$ref": "#/$defs/linearRgba"
+        },
+        "use_temperature": {
+          "type": "boolean"
+        },
+        "temperature_k": {
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 15000
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "attenuation_radius_cm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15000
+        },
+        "source_radius_cm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2500
+        },
+        "source_width_cm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "source_height_cm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "inner_cone_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 89
+        },
+        "outer_cone_deg": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 89
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "enabled",
+        "cast_shadows",
+        "position_cm",
+        "orientation_deg",
+        "color",
+        "use_temperature",
+        "temperature_k",
+        "intensity",
+        "attenuation_radius_cm",
+        "source_radius_cm",
+        "source_width_cm",
+        "source_height_cm",
+        "inner_cone_deg",
+        "outer_cone_deg"
+      ],
+      "additionalProperties": false,
+      "$comment": "Type order is Point, Spot, Rect, Directional, Sky. The runtime also compares spot cone angles and rejects leading and trailing whitespace in names.",
+      "if": {
+        "properties": {
+          "type": {
+            "const": 4
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "intensity": {
+            "maximum": 20
+          }
+        }
+      }
+    },
+    "lighting": {
+      "type": "object",
+      "properties": {
+        "authored": {
+          "type": "boolean"
+        },
+        "lights": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/light"
+          },
+          "contains": {
+            "properties": {
+              "type": {
+                "const": 4
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      },
+      "required": [
+        "authored",
+        "lights"
+      ],
+      "additionalProperties": false,
+      "$comment": "Light IDs are unique within the arrangement.",
+      "if": {
+        "properties": {
+          "authored": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "lights": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    "valueV4": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ballV4"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSetV4"
+        },
+        "room": {
+          "$ref": "#/$defs/room"
+        },
+        "room_material": {
+          "$ref": "#/$defs/roomMaterial"
+        },
+        "lighting": {
+          "$ref": "#/$defs/lighting"
+        },
+        "surfaces": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/roomMaterial"
+          }
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set",
+        "room",
+        "room_material",
+        "lighting",
+        "surfaces"
+      ],
+      "additionalProperties": false
+    },
+    "workingV4": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ballV4"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSetV4"
+        },
+        "resolved_balls": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/resolvedBallV4"
+          }
+        },
+        "room": {
+          "$ref": "#/$defs/room"
+        },
+        "room_material": {
+          "$ref": "#/$defs/roomMaterial"
+        },
+        "lighting": {
+          "$ref": "#/$defs/lighting"
+        },
+        "surfaces": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/roomMaterial"
+          }
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set",
+        "resolved_balls",
+        "room",
+        "room_material",
+        "lighting",
+        "surfaces"
+      ],
+      "additionalProperties": false
+    },
+    "recordV4": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/customId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "enum": [
+            "physics",
+            "audio",
+            "rendering",
+            "camera",
+            "visualization",
+            "ball",
+            "ball-material",
+            "ball-set",
+            "room",
+            "room-material",
+            "lighting",
+            "demonstration"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/valueV4"
+        },
+        "links": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "physics": {
+                  "$ref": "#/$defs/id"
+                },
+                "audio": {
+                  "$ref": "#/$defs/id"
+                },
+                "rendering": {
+                  "$ref": "#/$defs/id"
+                },
+                "camera": {
+                  "$ref": "#/$defs/id"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-material": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-set": {
+                  "$ref": "#/$defs/id"
+                },
+                "room": {
+                  "$ref": "#/$defs/id"
+                },
+                "room-material": {
+                  "$ref": "#/$defs/id"
+                },
+                "lighting": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "physics",
+                "audio",
+                "rendering",
+                "camera",
+                "visualization",
+                "ball",
+                "ball-material",
+                "ball-set",
+                "room",
+                "room-material",
+                "lighting"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "value",
+        "links"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "demonstration"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "links": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ballV4": {
+      "type": "object",
+      "properties": {
+        "diameter_cm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 600
+        },
+        "mass_kg": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+        },
+        "use_density": {
+          "type": "boolean"
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "position_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -2500,
+              "maximum": 2500
+            },
+            {
+              "type": "number",
+              "minimum": -2500,
+              "maximum": 2500
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000
+            }
+          ],
+          "items": false,
+          "$comment": "The runtime checks the complete sphere against the room actually selected."
+        },
+        "velocity_cm_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -5000,
+            "maximum": 5000
+          }
+        },
+        "orientation_deg": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "angular_rad_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          }
+        }
+      },
+      "required": [
+        "diameter_cm",
+        "mass_kg",
+        "use_density",
+        "density_kg_m3",
+        "material",
+        "position_cm",
+        "velocity_cm_s",
+        "orientation_deg",
+        "angular_rad_s"
+      ],
+      "additionalProperties": false
+    },
+    "embeddedBallV4": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/ballV4"
+        },
+        {
+          "properties": {
+            "material": {
+              "const": ""
+            }
+          }
+        }
+      ]
+    },
+    "ballInstanceV4": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instanceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ball_id": {
+          "$ref": "#/$defs/id"
+        },
+        "material_id": {
+          "$ref": "#/$defs/id"
+        },
+        "ball": {
+          "$ref": "#/$defs/embeddedBallV4"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "diameter_cm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 600
+        },
+        "mass_kg": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "position_cm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -2500,
+              "maximum": 2500
+            },
+            {
+              "type": "number",
+              "minimum": -2500,
+              "maximum": 2500
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000
+            }
+          ],
+          "items": false,
+          "$comment": "The runtime checks the complete sphere against the room actually selected."
+        },
+        "velocity_cm_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -5000,
+            "maximum": 5000
+          }
+        },
+        "orientation_deg": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "angular_rad_s": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "ball_id"
+          ]
+        },
+        {
+          "required": [
+            "ball"
+          ]
+        }
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "material",
+              "material_id"
+            ]
+          },
+          {
+            "required": [
+              "mass_kg",
+              "density_kg_m3"
+            ]
+          }
+        ]
+      },
+      "additionalProperties": false
+    },
+    "ballSetV4": {
+      "type": "object",
+      "properties": {
+        "placement": {
+          "enum": [
+            "manual",
+            "grid"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "last_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "instances": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/ballInstanceV4"
+          }
+        }
+      },
+      "required": [
+        "placement",
+        "seed",
+        "last_id",
+        "instances"
+      ],
+      "additionalProperties": false
+    },
+    "resolvedBallV4": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instanceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ball": {
+          "$ref": "#/$defs/embeddedBallV4"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "ball",
+        "material"
+      ],
+      "additionalProperties": false
     }
   },
   "oneOf": [
@@ -1279,6 +2126,97 @@
           "maxItems": 512,
           "items": {
             "$ref": "#/$defs/recordV3"
+          }
+        },
+        "selected": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "selected"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "format": {
+          "const": "library"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV4"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        },
+        "working": {
+          "$ref": "#/$defs/workingV4"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults",
+        "working"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "format": {
+          "const": "library-export"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV4"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "format": {
+          "const": "bundle"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV4"
           }
         },
         "selected": {

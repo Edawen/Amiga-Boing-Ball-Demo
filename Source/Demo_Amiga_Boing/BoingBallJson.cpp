@@ -1,8 +1,9 @@
-﻿// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Symmetric JSON representation for centimeter-scale physics and linear RGB.
 #include "BoingBallJson.h"
+#include "BoingSceneDefinition.h"
 #include "Dom/JsonObject.h"
 
 namespace
@@ -113,7 +114,7 @@ bool Boing::BallJson::Decode(const FJsonObject& Node, FBoingBallDefinition& Data
         && Number(Node, TEXT("diameter_cm"), Data.Diameter) && Number(Node, TEXT("mass_kg"), Data.MassKg)
         && Number(Node, TEXT("density_kg_m3"), Data.Density) && Vector(Node, TEXT("position_cm"), Data.Position)
         && Vector(Node, TEXT("velocity_cm_s"), Data.Velocity) && Vector(Node, TEXT("orientation_deg"), Data.Angles)
-        && Vector(Node, TEXT("angular_rad_s"), Data.Angular) && Data.Fits(FVector(1219.2));
+        && Vector(Node, TEXT("angular_rad_s"), Data.Angular) && Data.Fits(FVector(FBoingRoomDefinition::MaximumSize));
 }
 
 bool Boing::BallJson::Decode(const FJsonObject& Node, FBoingBallMaterial& Data)

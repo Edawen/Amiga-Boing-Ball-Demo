@@ -2,6 +2,46 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v1.1.0-alpha.4 development verification
+
+The alpha.3 archive matched the independently accepted SHA-256. Its workspace checklist records 27 PASS. A separate receipt records the extended four-ball live coverage and the 34.614 ms maximum native step in the archived 64-ball test.
+
+The isolated offline profile passed Python, WAV, native GCC, exact 72,000-state and 897-event legacy comparison and preservation. Preservation covered 17 earlier ZIPs, all 440 MCP files and 57 protected runtime inputs. The initial integration probes reached all four stages, including Unreal automation and one-, four- and eight-ball custom geometry tests. That development run preceded the final Slate revision and recorded a fingerprint change. The current Release report provides the final evidence.
+
+The actual 1080p input test used interface scale 0.75 with a four-ball 1,500 x 1,300 x 1,420 cm room. Changing width to 400 cm displayed a fit error and kept the original room. Cancel cleared the reset confirmation. Applying width 1,800 cm after confirmation changed the committed geometry and restarted playback. The 4K editor evidence uses the isolated Win64 Development cook and a 1.5 interface scale.
+
+UE BuildCookRun compiled, cooked, staged and archived the portable Win64 Development project in 179.04 seconds. The actual cooked 4K client ran six colored ornaments and three festive lights. In 13.425 simulated seconds it recorded five pair impacts and zero bounds violations, overlaps, dropped time, or rejected work. That short check hit five room boundaries. The separate Release soak measures all six boundaries.
+
+The final runtime matrix passed for actual 1, 4 and 8-ball gameplay in a 1,500 x 1,450 x 1,320 cm reflective room with three custom lights at 1080p. Each trial captured roughly 700 settled Slate frames under the existing cap and measured fixed-step scheduling and advancement through the native production Tick. Per-process memory includes the Unreal Editor and should not be read as a shipping-client footprint.
+
+| Balls | Frame median (ms) | Frame P95 (ms) | Playback median (us) | Working set (GiB) | Private commit (GiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 8.3231 | 9.0694 | 3.40 | 4.661 | 9.363 |
+| 4 | 8.3291 | 9.0662 | 6.40 | 4.651 | 9.343 |
+| 8 | 8.3274 | 9.0741 | 8.30 | 4.657 | 9.346 |
+
+Normal/Wide complete-envelope clearances were 2.00/167.32 cm, 26.00/191.32 cm and 8.00/173.32 cm in count order. A seven-transition live matrix applied checkerboards, festive lighting, Metallic Ball Set, Reflective Studio, Original Room, Original Lighting and Modern Original. Applying a room retained the active balls. Returning to the original demonstration left zero custom room or lighting actors. The renderer reported Lumen hardware ray tracing enabled in all three short custom trials.
+
+The final native 1080p Slate test moved the floor slider from 0.85 to 0.194268. Preview left the saved fraction at 0.85. Apply committed the new fraction. A subsequent red swatch applied the sRGB value #CA162F to the floor, with the other four surface values unchanged.
+
+The visual matrix passed and was reviewed at native 1080p and 4K. It shows Modern Original, both checkerboard rooms, separately assigned faces, Solid Color, Chrome/Gold/Silver with Original Checkerboard in a reflective room, and six ornament colors under the festive lighting. Modern Original fixed-view mean RGB differences against the accepted reference were 0.291 at 1080p and 0.281 at 4K, with P99 of two RGB codes for both.
+
+At a matched 1080p reflective-room pose, disabling Lumen scene reflections changed the sampled floor by 2.958 mean RGB codes and 14 at P99. Disabling hardware reflection rays changed it by 0.614 mean codes and 3 at P99. The shadow and reflection shapes are pose dependent. The sample includes all changes in the floor region. Median GPU time for the four-ball room was 4.426 ms at 1080p with the default reflections, 4.373 ms with hardware reflection rays disabled and 3.840 ms with scene reflections disabled. Those diagnostic timings are from 60, 150 and 150 frames respectively. The matched default 4K custom-room trial yielded a 13.030 ms frame median and 12.107 ms median GPU time.
+
+The Modern Original standalone Unreal soak recorded 1,833.554 wall seconds and 1,802.325 simulated seconds. Counts in -X, +X, -Y, +Y, floor and ceiling order were 369, 370, 203, 204, 776 and 776. There were zero dropped seconds, bounds violations or audio buffer warnings. Live audio submissions ranged from one to two active voices and the run recorded 31 process samples.
+
+The first current-runtime Release performance comparison retained a failure for fixed-1080p P99. Its three 300-frame trials recorded P99 of 10.5926, 10.8877 and 11.7301 ms. The median of those results was 30.256% above the 8.3587 ms reference and 0.021 ms above the existing 30% numerical threshold. All original performance evidence was preserved. The qualification kept both live soaks running so their evidence could be evaluated independently from the benchmark comparison.
+
+Three native 1080p images captured about 0.89 seconds apart during the warm customized soak show the changing sphere positions, their wall and floor shadows, and the floor reflection of the near-floor checkerboard sphere. The capture wrote no temporary render or gameplay settings. These files and capture hashes are in the paired-soak evidence. The motion evidence is separate from the matched static Lumen comparison.
+
+The separate customized standalone Unreal soak ran for 1,840.987 wall seconds and 1,805.483333 simulated seconds. It committed the 1,500 x 1,450 x 1,320 cm room at startup with six transient visual actors and three live lights. Four spheres produced 931 pair impacts in 1,379,400 candidate pair tests. Boundary hits in -X, +X, -Y, +Y, floor and ceiling order were 1,833, 1,793, 1,848, 1,856, 4,217 and 764. It recorded zero dropped time, out-of-bounds samples, unresolved overlaps, rejected frames, rejected steps and audio buffer warnings. The 31 process samples put settled working set at 3.538-3.568 GiB, private commit at 5.894-5.922 GiB and WDDM dedicated allocation at 2.450-2.451 GiB. The observed audio voice range was one to six at submission.
+
+The paired-soak adoption check independently read both sessions' original logs and resource data. It verified the complete prior source inventory, exact editor module and Unreal executable hashes, and original report evidence. Two new Python regression cases reject changed runtime inputs and replaced evidence. The subsequent Release profile still evaluates visual quality, performance and all the other required checks independently.
+
+The latest isolated cooked Win64 payload completed a 4K run after the slider and swatch changes. The room started with six ornaments, six custom visual actors and three lights. The native editor exercised light add, duplicate and remove, then changed the key light color in a draft. Its Preview changed the inspected room region by 30.248 mean RGB codes. Discard restored the lighting to within 0.400 mean codes at the same paused pose. The persisted arrangement contained the same three lights and original warm key before preview, during preview and after discard. Clean exit recorded 17.575 simulated seconds, five pair impacts and zero bounds violations, overlaps, dropped time or rejected work. The raw runtime log and executable checksum accompany the source candidate.
+
+The final Release retry passed all 13 checks, including all 41 Python tests, both GCC and MSVC native suites, exact 72,000-state and 897-contact equivalence, Unreal compilation, automation, actual PIE and loopback audio. The runtime and asset fingerprints and compiled Unreal module/executable hashes matched the original paired-soak run. The unchanged gate passed with fixed-1080p P99 of 10.8242 ms, 29.496% above the reference and still a warning. Fixed 1080p median and P95 were 9.2912 and 10.2196 ms. Fixed 4K measured 10.7907 ms median, 11.8432 ms P99 and 9.958 ms median GPU time. The first failed comparison and its three raw fixed-1080p trials are retained in the adopted evidence. The final visual run measured Modern Original mean RGB differences of 0.300 and 0.263 at 1080p and 4K, with two codes at P99 for each. The final audible run matched 16 original submissions and three pair contacts, whose median submission-to-loopback offset was 60.200 ms.
+
 ## v1.1.0-alpha.3 development verification
 
 The alpha.2 ZIP matched its independently accepted SHA-256 and remains frozen. The separate alpha.2 receipt records the external verification. The alpha.2 workspace checklist has 21 passing requirements.

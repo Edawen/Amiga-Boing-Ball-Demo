@@ -29,13 +29,17 @@ bool WriteAlpha2(const FString& Source, const FString& Destination, FString& Wri
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Document)) return false;
     Document->SetNumberField(TEXT("version"), 2);
     const auto& Working = Document->GetObjectField(TEXT("working"));
+    for (const TCHAR* Field : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces")})
+        Working->RemoveField(Field);
     Working->RemoveField(TEXT("ball_set"));
     Working->RemoveField(TEXT("resolved_balls"));
     for (const auto& Row : Document->GetArrayField(TEXT("records")))
     {
         const auto& Record = Row->AsObject();
-        Record->GetObjectField(TEXT("value"))->RemoveField(TEXT("ball_set"));
-        Record->GetObjectField(TEXT("links"))->RemoveField(TEXT("ball-set"));
+        for (const TCHAR* Field : {TEXT("ball_set"), TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces")})
+            Record->GetObjectField(TEXT("value"))->RemoveField(Field);
+        for (const TCHAR* Field : {TEXT("ball-set"), TEXT("room"), TEXT("room-material"), TEXT("lighting")})
+            Record->GetObjectField(TEXT("links"))->RemoveField(Field);
     }
     return FJsonSerializer::Serialize(Document.ToSharedRef(), TJsonWriterFactory<>::Create(&Written))
         && FFileHelper::SaveStringToFile(Written, *Destination);

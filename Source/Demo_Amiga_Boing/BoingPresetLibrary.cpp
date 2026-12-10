@@ -21,19 +21,23 @@ namespace
 {
 constexpr int64 MaxDocument = 4 * 1024 * 1024;
 constexpr int32 MaxPresets = 512;
-const FVector PresetRoom(1219.2);
+const FVector LargestRoom(FBoingRoomDefinition::MaximumSize);
 
 /** Validate the existing single-ball fields even while a Ball Set is active. */
 bool ValidLegacyValue(const FBoingPresetValue& Value)
 {
-    return Value.Settings.IsValid() && Value.Ball.Fits(PresetRoom) && Value.Material.IsValid();
+    return Value.Settings.IsValid() && Value.Material.IsValid()
+        && Value.Ball.Fits(LargestRoom) && Value.Room.IsValid() && Value.RoomMaterial.IsValid()
+        && Value.Lighting.IsValid() && Value.Surfaces.Num() == 5
+        && !Value.Surfaces.ContainsByPredicate([](const auto& Material) { return !Material.IsValid(); });
 }
 
 /** The working rows must describe the same identities as the editable display rows. */
 bool ValidWorkingRows(const FBoingPresetValue& Value)
 {
     if (Value.BallSet.Instances.Num() != Value.ResolvedBalls.Num()
-        || !FBoingBallSet::Fits(Value.ResolvedBalls, PresetRoom)) return false;
+        || !FBoingBallSet::Fits(Value.ResolvedBalls, Value.Room.Size)
+        || (Value.ResolvedBalls.IsEmpty() && !Value.Ball.Fits(Value.Room.Size))) return false;
     TSet<uint64> Seen;
     for (const auto& Row : Value.BallSet.Instances)
     {
@@ -50,6 +54,22 @@ void FreezeValue(FBoingPresetValue& Value)
 {
     Value.BallSet.Freeze(Value.ResolvedBalls);
     Value.Ball.MaterialId.Reset();
+    for (FString& Material : Value.Room.Materials) Material.Reset();
+    Value.Room.RecommendedBallSet.Reset();
+}
+
+/** A component stores only the scene fields it owns. */
+void ProjectSceneFields(FBoingPresetRecord& Item)
+{
+    if (Item.Category == TEXT("demonstration") && Item.Links.IsEmpty()) return;
+    const FBoingPresetValue Factory;
+    if (Item.Category != TEXT("room"))
+    {
+        Item.Value.Room = Factory.Room;
+        Item.Value.Surfaces = Factory.Surfaces;
+    }
+    if (Item.Category != TEXT("room-material")) Item.Value.RoomMaterial = Factory.RoomMaterial;
+    if (Item.Category != TEXT("lighting")) Item.Value.Lighting = Factory.Lighting;
 }
 
 /** Write GUIDs in one canonical case and representation across systems. */
@@ -260,6 +280,14 @@ TSharedRef<FJsonObject> EncodeValue(const FBoingPresetValue& Value, bool bWorkin
     Result->SetObjectField(TEXT("material"), Boing::BallJson::Encode(Value.Material));
     Result->SetObjectField(TEXT("ball_set"), EncodeBallSet(Value.BallSet));
     if (bWorking) Result->SetArrayField(TEXT("resolved_balls"), EncodeResolved(Value.ResolvedBalls));
+    using namespace Boing::SceneDefinitions;
+    Result->SetObjectField(TEXT("room"), EncodeRoom(Value.Room));
+    Result->SetObjectField(TEXT("room_material"), EncodeRoomMaterial(Value.RoomMaterial));
+    Result->SetObjectField(TEXT("lighting"), EncodeLighting(Value.Lighting));
+    TArray<TSharedPtr<FJsonValue>> Surfaces;
+    for (const auto& Material : Value.Surfaces)
+        Surfaces.Add(MakeShared<FJsonValueObject>(EncodeRoomMaterial(Material)));
+    Result->SetArrayField(TEXT("surfaces"), MoveTemp(Surfaces));
     return Result;
 }
 
@@ -282,7 +310,7 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
     const TSharedPtr<FJsonObject>* Audio = nullptr;
     double Version = 0, Master, Bounce;
     bool Flag;
-    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : bWorking ? 6 : 5;
+    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion == 4 ? 4 : 0);
     return Parent.TryGetObjectField(Key, Node) && (*Node)->Values.Num() == FieldCount
         && (*Node)->TryGetBoolField(TEXT("wide"), Value.bWide)
         && (*Node)->TryGetObjectField(TEXT("settings"), Settings) && (*Settings)->Values.Num() == 15
@@ -307,6 +335,22 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
             const TSharedPtr<FJsonObject>* Set;
             return (*Node)->TryGetObjectField(TEXT("ball_set"), Set) && DecodeBallSet(**Set, Value.BallSet)
                 && (!bWorking || DecodeResolved(**Node, Value.ResolvedBalls));
+        }()) && (LibraryVersion < 4 || [&] {
+            using namespace Boing::SceneDefinitions;
+            const TSharedPtr<FJsonObject>* Room;
+            const TSharedPtr<FJsonObject>* Material;
+            const TSharedPtr<FJsonObject>* Lighting;
+            const TArray<TSharedPtr<FJsonValue>>* Surfaces;
+            if (!(*Node)->TryGetObjectField(TEXT("room"), Room) || !DecodeRoom(**Room, Value.Room)
+                || !(*Node)->TryGetObjectField(TEXT("room_material"), Material) || !DecodeRoomMaterial(**Material, Value.RoomMaterial)
+                || !(*Node)->TryGetObjectField(TEXT("lighting"), Lighting) || !DecodeLighting(**Lighting, Value.Lighting)
+                || !(*Node)->TryGetArrayField(TEXT("surfaces"), Surfaces) || Surfaces->Num() != 5) return false;
+            for (int32 Index = 0; Index < Surfaces->Num(); ++Index)
+            {
+                const TSharedPtr<FJsonObject>* Field;
+                if (!(*Surfaces)[Index]->TryGetObject(Field) || !DecodeRoomMaterial(**Field, Value.Surfaces[Index])) return false;
+            }
+            return true;
         }());
 }
 
@@ -376,7 +420,8 @@ bool ValidId(const FString& Id)
 const TArray<FString>& FBoingPresetLibrary::RuntimeCategories()
 {
     static const TArray<FString> Result{TEXT("physics"), TEXT("audio"), TEXT("rendering"),
-        TEXT("camera"), TEXT("visualization"), TEXT("ball"), TEXT("ball-material"), TEXT("ball-set"), TEXT("demonstration")};
+        TEXT("camera"), TEXT("visualization"), TEXT("ball"), TEXT("ball-material"), TEXT("room"),
+        TEXT("room-material"), TEXT("lighting"), TEXT("ball-set"), TEXT("demonstration")};
     return Result;
 }
 
@@ -393,6 +438,8 @@ TArray<FString> FBoingPresetLibrary::FactoryIds(const FString& Category)
 {
     if (Category == TEXT("ball-material")) return Boing::BallMaterials::FactoryIds();
     if (Category == TEXT("ball-set")) return Boing::BallSets::FactoryIds();
+    if (Category == TEXT("room") || Category == TEXT("room-material") || Category == TEXT("lighting"))
+        return Boing::SceneDefinitions::FactoryIds(Category);
     return {FactoryId(Category)};
 }
 
@@ -460,6 +507,24 @@ bool FBoingPresetLibrary::Find(const FString& Id, FBoingPresetRecord& Out) const
         Out.Value.BallSet = MoveTemp(Set);
         return true;
     }
+    using namespace Boing::SceneDefinitions;
+    FBoingPresetValue Scene;
+    if (FactoryRoom(Id, Name, Scene.Room))
+    {
+        FactoryRoomOverrides(Id, Scene.Surfaces);
+        Out = {Id, TEXT("room"), Name, MoveTemp(Scene), {}};
+        return true;
+    }
+    if (FactoryMaterial(Id, Name, Scene.RoomMaterial))
+    {
+        Out = {Id, TEXT("room-material"), Name, MoveTemp(Scene), {}};
+        return true;
+    }
+    if (FactoryLighting(Id, Name, Scene.Lighting))
+    {
+        Out = {Id, TEXT("lighting"), Name, MoveTemp(Scene), {}};
+        return true;
+    }
     for (const FString& Category : Categories())
     {
         if (!Id.Equals(FactoryId(Category), ESearchCase::CaseSensitive)) continue;
@@ -480,7 +545,7 @@ FString FBoingPresetLibrary::DefaultId(const FString& Category) const
     return Selected ? *Selected : FactoryId(Category);
 }
 
-bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out) const
+bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out, const FVector& RoomSize) const
 {
     if (Set.Instances.Num() > FBoingBallSet::MaxBalls) return false;
     TArray<FBoingResolvedBall> Candidate;
@@ -496,7 +561,7 @@ bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoing
         if (Instance.EmbeddedBall.IsSet())
         {
             Row.Ball = *Instance.EmbeddedBall;
-            if (!Row.Ball.MaterialId.IsEmpty() || !Row.Ball.Fits(PresetRoom)) return false;
+            if (!Row.Ball.MaterialId.IsEmpty() || !Row.Ball.Fits(LargestRoom)) return false;
         }
         else
         {
@@ -522,17 +587,44 @@ bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoing
         if (Instance.Angular.IsSet()) Row.Ball.Angular = *Instance.Angular;
     }
     Candidate.Sort([](const auto& A, const auto& B) { return A.Id < B.Id; });
-    if (!Set.Layout(Candidate, PresetRoom)) return false;
+    if (!Set.Layout(Candidate, RoomSize)) return false;
     Out = MoveTemp(Candidate);
+    return true;
+}
+
+bool FBoingPresetLibrary::ResolveRoom(FBoingPresetValue& Value) const
+{
+    if (!Value.Room.IsValid() || Value.Surfaces.Num() != 5) return false;
+    auto Effective = Value.Surfaces;
+    for (int32 Face = 0; Face < Effective.Num(); ++Face)
+    {
+        const auto& Reference = Value.Room.Materials[Face];
+        if (Reference.IsEmpty()) continue;
+        FBoingPresetRecord Material;
+        if (!Find(Reference, Material) || Material.Category != TEXT("room-material")) return false;
+        Effective[Face] = Material.Value.RoomMaterial;
+    }
+    if (!Value.Room.RecommendedBallSet.IsEmpty())
+    {
+        FBoingPresetRecord Set;
+        if (!Find(Value.Room.RecommendedBallSet, Set) || Set.Category != TEXT("ball-set")) return false;
+    }
+    Value.Surfaces = MoveTemp(Effective);
     return true;
 }
 
 bool FBoingPresetLibrary::PrepareWorking(FBoingPresetValue& Value) const
 {
     if (!ValidLegacyValue(Value)) return false;
+    // Applied effective surfaces survive shared preset edits until explicitly reloaded.
+    auto EffectiveRoom = Value;
+    if (!ResolveRoom(EffectiveRoom)) return false;
+    if (Value.Room.Materials != Working.Room.Materials || Value.Surfaces != Working.Surfaces)
+        Value.Surfaces = MoveTemp(EffectiveRoom.Surfaces);
+    // A room-only structural change validates actual applied positions, including previously placed rows.
     if (Value.BallSet == Working.BallSet && Value.ResolvedBalls == Working.ResolvedBalls)
         return ValidWorkingRows(Value);
-    return ResolveBallSet(Value.BallSet, Value.ResolvedBalls);
+    return ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size) && ValidWorkingRows(Value);
 }
 
 void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoingPresetValue& Value) const
@@ -557,6 +649,13 @@ void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoin
         Value.Ball.MaterialId = Record.Id;
     }
     else if (Record.Category == TEXT("ball-set")) Value.BallSet = Record.Value.BallSet;
+    else if (Record.Category == TEXT("room"))
+    {
+        Value.Room = Record.Value.Room;
+        Value.Surfaces = Record.Value.Surfaces;
+    }
+    else if (Record.Category == TEXT("room-material")) Value.RoomMaterial = Record.Value.RoomMaterial;
+    else if (Record.Category == TEXT("lighting")) Value.Lighting = Record.Value.Lighting;
     else if (Record.Category == TEXT("camera")) Value.bWide = Record.Value.bWide;
     else if (Record.Category == TEXT("visualization")) Target.bDiagnostics = Source.bDiagnostics;
     else if (Record.Category == TEXT("rendering"))
@@ -579,15 +678,16 @@ bool FBoingPresetLibrary::Resolve(const FString& Id, FBoingPresetValue& Out) con
         if (Record.Links.IsEmpty() && Record.Id != FactoryId(TEXT("demonstration")))
         {
             Value.Ball.MaterialId.Reset(); // An independent demo owns its resolved appearance.
-            if (!ResolveBallSet(Value.BallSet, Value.ResolvedBalls)) return false;
+            if (!ResolveRoom(Value) || !ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size)) return false;
         }
     }
     else
     {
         ApplyComponent(Record, Value);
+        if (Record.Category == TEXT("room") && !ResolveRoom(Value)) return false;
         if (Record.Category == TEXT("ball-set"))
         {
-            if (!ResolveBallSet(Value.BallSet, Value.ResolvedBalls)) return false;
+            if (!ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size)) return false;
             // Directly loading Factory Original restores its authored sphere. Legacy
             // linked demos use the empty factory selection with their explicit Ball and Material.
             if (Record.Id == FactoryId(TEXT("ball-set")))
@@ -599,7 +699,8 @@ bool FBoingPresetLibrary::Resolve(const FString& Id, FBoingPresetValue& Out) con
             }
         }
     }
-    Out = Value;
+    if (!ValidWorkingRows(Value)) return false;
+    Out = MoveTemp(Value);
     return true;
 }
 
@@ -630,15 +731,22 @@ bool FBoingPresetLibrary::Compose(const TMap<FString, FString>& Links, FBoingPre
         }
         ApplyComponent(Component, Value);
     }
-    return ResolveBallSet(Value.BallSet, Value.ResolvedBalls);
+    return ResolveRoom(Value) && ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size) && ValidWorkingRows(Value);
 }
 
 TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FString>& Links) const
 {
     TArray<FString> Result;
+    auto Composed = Working;
+    const bool bComposed = Compose(Links, Composed);
     for (const FString& Category : RuntimeCategories())
     {
         if (Category == TEXT("demonstration")) continue;
+        if (Category == TEXT("room") && (!bComposed || Composed.Room != Working.Room || Composed.Surfaces != Working.Surfaces))
+        {
+            Result.Add(Category);
+            continue;
+        }
         FBoingPresetRecord Chosen;
         auto Projected = Working;
         const FString* Id = Links.Find(Category);
@@ -646,7 +754,7 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
         if (Category == TEXT("ball-set"))
         {
             TArray<FBoingResolvedBall> Rows;
-            if (!ResolveBallSet(Chosen.Value.BallSet, Rows) || Rows != Working.ResolvedBalls) Result.Add(Category);
+            if (!ResolveBallSet(Chosen.Value.BallSet, Rows, Working.Room.Size) || Rows != Working.ResolvedBalls) Result.Add(Category);
             continue;
         }
         ApplyComponent(Chosen, Projected);
@@ -657,7 +765,9 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
             Ball.Velocity = Working.Ball.Velocity;
             Ball.Angular = Working.Ball.Angular;
         }
-        if ((Category == TEXT("ball") && Ball != Working.Ball)
+        if ((Category == TEXT("room-material") && Projected.RoomMaterial != Working.RoomMaterial)
+            || (Category == TEXT("lighting") && Projected.Lighting != Working.Lighting)
+            || (Category == TEXT("ball") && Ball != Working.Ball)
             || (Category == TEXT("ball-material") && Projected.Material != Working.Material)
             || (Category != TEXT("ball") && (Projected.bWide != Working.bWide
                 || Projected.Settings.Encode() != Working.Settings.Encode())))
@@ -683,7 +793,9 @@ bool FBoingPresetLibrary::Validate() const
 {
     if (!ValidLegacyValue(Working) || !ValidWorkingRows(Working) || Records.Num() > MaxPresets) return false;
     TArray<FBoingResolvedBall> Rows;
-    if (!ResolveBallSet(Working.BallSet, Rows)) return false;
+    if (!ResolveBallSet(Working.BallSet, Rows, Working.Room.Size)) return false;
+    auto WorkingRoom = Working;
+    if (!ResolveRoom(WorkingRoom)) return false;
     TSet<FString> Ids, Names;
     for (const auto& Item : Records)
     {
@@ -711,12 +823,16 @@ bool FBoingPresetLibrary::Validate() const
         }
         if (Item.Category == TEXT("ball-set") || (Item.Category == TEXT("demonstration") && Item.Links.IsEmpty()))
         {
-            if (!ResolveBallSet(Item.Value.BallSet, Rows)) return false;
+            const auto& Size = Item.Category == TEXT("ball-set") ? LargestRoom : Item.Value.Room.Size;
+            if (!ResolveBallSet(Item.Value.BallSet, Rows, Size)) return false;
+            if (Item.Category == TEXT("demonstration") && Rows.IsEmpty() && !Item.Value.Ball.Fits(Size)) return false;
             if (Item.Category == TEXT("demonstration") && Item.Value.BallSet.Instances.ContainsByPredicate([](const auto& Row) {
                 return !Row.BallId.IsEmpty() || !Row.MaterialId.IsEmpty();
             })) return false;
         }
         else if (Item.Value.BallSet != FBoingBallSet{}) return false;
+        auto Scene = Item.Value;
+        if (!ResolveRoom(Scene) || (!Item.Links.IsEmpty() && !Compose(Item.Links, Scene))) return false;
         for (const auto& Link : Item.Links)
         {
             FBoingPresetRecord Found;
@@ -745,6 +861,12 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
         if (!Find(Next, Record)) continue;
         for (const auto& Link : Record.Links) Pending.Add(Link.Value);
         if (Record.Category == TEXT("ball")) Pending.Add(Record.Value.Ball.MaterialId);
+        if (Record.Category == TEXT("room"))
+        {
+            for (const auto& Reference : Record.Value.Room.Materials)
+                if (!Reference.IsEmpty()) Pending.Add(Reference);
+            if (!Record.Value.Room.RecommendedBallSet.IsEmpty()) Pending.Add(Record.Value.Room.RecommendedBallSet);
+        }
         if (Record.Category == TEXT("ball-set"))
             for (const auto& Instance : Record.Value.BallSet.Instances)
             {
@@ -758,7 +880,7 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
 FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibrary) const
 {
     auto Doc = MakeShared<FJsonObject>();
-    Doc->SetNumberField(TEXT("version"), 3);
+    Doc->SetNumberField(TEXT("version"), 4);
     Doc->SetStringField(TEXT("format"), Selected.IsEmpty()
         ? (bPortableLibrary ? TEXT("library-export") : TEXT("library")) : TEXT("bundle"));
     TArray<TSharedPtr<FJsonValue>> Entries;
@@ -796,7 +918,7 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
     if (!Doc || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : 5)
         || !HasFields(*Doc, EJson::Number, {TEXT("version")})
-        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3)
+        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4)
         || !Doc->TryGetStringField(TEXT("format"), Format)
         || !Format.Equals(bBundle ? TEXT("bundle") : bPortableLibrary ? TEXT("library-export") : TEXT("library"), ESearchCase::CaseSensitive)
         || !Doc->TryGetArrayField(TEXT("records"), Entries) || Entries->Num() > MaxPresets)
@@ -830,6 +952,15 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
             if (Item.Category == TEXT("demonstration") && !Item.Links.IsEmpty())
                 Item.Links.Add(TEXT("ball-set"), FactoryId(TEXT("ball-set")));
         }
+        if (Version < 4)
+        {
+            for (const FString& Category : {FString(TEXT("room")), FString(TEXT("room-material")), FString(TEXT("lighting"))})
+            {
+                if (Item.Category == Category || Item.Links.Contains(Category)) return false;
+                if (Item.Category == TEXT("demonstration") && !Item.Links.IsEmpty())
+                    Item.Links.Add(Category, FactoryId(Category));
+            }
+        }
         Records.Add(MoveTemp(Item));
     }
     if (!Validate()) return false;
@@ -847,8 +978,14 @@ bool FBoingPresetLibrary::Commit(FBoingPresetLibrary&& Candidate)
     // An applied set owns its effective values. A removed or incompatible source
     // can leave those values editable as an independent working configuration.
     TArray<FBoingResolvedBall> CurrentRows;
-    if (ValidWorkingRows(Candidate.Working) && !Candidate.ResolveBallSet(Candidate.Working.BallSet, CurrentRows))
+    if (ValidWorkingRows(Candidate.Working) && !Candidate.ResolveBallSet(Candidate.Working.BallSet, CurrentRows, Candidate.Working.Room.Size))
         Candidate.Working.BallSet.Freeze(Candidate.Working.ResolvedBalls);
+    // Removing an otherwise unused working reference keeps its last applied material value.
+    FBoingPresetRecord Referenced;
+    for (FString& Material : Candidate.Working.Room.Materials)
+        if (!Material.IsEmpty() && !Candidate.Find(Material, Referenced)) Material.Reset();
+    auto& Recommendation = Candidate.Working.Room.RecommendedBallSet;
+    if (!Recommendation.IsEmpty() && !Candidate.Find(Recommendation, Referenced)) Recommendation.Reset();
     if (bProtected || !Candidate.Validate())
         return Fail(TEXT("Invalid preset, duplicate name, missing dependency, or protected library."));
     FSystemWideCriticalSection Lock(MutexName(Path), FTimespan::FromMilliseconds(250));
@@ -875,7 +1012,7 @@ bool FBoingPresetLibrary::SaveWorking(const FBoingPresetValue& Value)
 {
     auto Candidate = *this;
     Candidate.Working = Value;
-    if (!PrepareWorking(Candidate.Working)) return Fail(TEXT("Invalid or overlapping Ball Set. Check the references and positions."));
+    if (!PrepareWorking(Candidate.Working)) return Fail(TEXT("Invalid room, light, surface, or Ball Set configuration."));
     return Commit(MoveTemp(Candidate));
 }
 
@@ -893,6 +1030,7 @@ FString FBoingPresetLibrary::Add(FBoingPresetRecord Item, const FString& Name)
 {
     auto Candidate = *this;
     Item.Value.ResolvedBalls.Reset();
+    ProjectSceneFields(Item);
     if (Item.Category != TEXT("ball-set") && (Item.Category != TEXT("demonstration") || !Item.Links.IsEmpty()))
         Item.Value.BallSet = {};
     Item.Id = NewId();
@@ -927,6 +1065,7 @@ bool FBoingPresetLibrary::EditLinks(const FString& Id, const TMap<FString, FStri
     if (!Item || Item->Category != TEXT("demonstration") || !Compose(Links, Item->Value))
         return Fail(TEXT("Choose a complete set of components for a custom demonstration."));
     Item->Links = Links;
+    ProjectSceneFields(*Item);
     Item->Value.BallSet = {};
     Item->Value.ResolvedBalls.Reset();
     return Commit(MoveTemp(Candidate));
@@ -974,6 +1113,7 @@ bool FBoingPresetLibrary::Update(const FString& Id, bool bConfirmShared)
     if (Item->Category == TEXT("ball") && !WorkingMaterialIsNamed())
         return Fail(TEXT("Save the material under a name and load it before updating this ball."));
     Item->Value = Working;
+    ProjectSceneFields(*Item);
     if (Item->Category == TEXT("demonstration")) FreezeValue(Item->Value);
     else if (Item->Category != TEXT("ball-set")) Item->Value.BallSet = {};
     Item->Value.ResolvedBalls.Reset();
@@ -1169,6 +1309,12 @@ bool FBoingPresetLibrary::ApplyImport(const FBoingImportPreview& Preview, const 
                 if (const FString* Id = Remap.Find(Link.Value)) Link.Value = *Id;
             if (Item.Category == TEXT("ball"))
                 if (const FString* Id = Remap.Find(Item.Value.Ball.MaterialId)) Item.Value.Ball.MaterialId = *Id;
+            if (Item.Category == TEXT("room"))
+            {
+                for (auto& Reference : Item.Value.Room.Materials)
+                    if (const FString* Id = Remap.Find(Reference)) Reference = *Id;
+                if (const FString* Id = Remap.Find(Item.Value.Room.RecommendedBallSet)) Item.Value.Room.RecommendedBallSet = *Id;
+            }
             if (Item.Category == TEXT("ball-set"))
                 for (auto& Instance : Item.Value.BallSet.Instances)
                 {

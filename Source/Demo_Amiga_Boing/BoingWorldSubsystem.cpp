@@ -121,7 +121,7 @@ void SetMaterialParameters(UMaterialInstanceDynamic& Material, const FBoingBallM
 }
 
 /** Move the fixed camera back only as far as needed to fit the entire sphere envelope. */
-ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius, FVector& AuthoredLocation)
+ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius, const FVector& Room, FVector& AuthoredLocation)
 {
     ACameraActor* Camera = nullptr;
     for (TActorIterator<ACameraActor> It(&World); It; ++It)
@@ -162,6 +162,8 @@ ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, do
         const double NeedY = (FMath::Abs(Relative.Z) + Margin * FMath::Sqrt(1 + TanY * TanY)) / TanY;
         Retreat = FMath::Max(Retreat, FMath::Max(NeedX, NeedY) - Relative.X);
     }
+    if (Room != FVector(1219.2) && Forward.Y > UE_SMALL_NUMBER)
+        Retreat = FMath::Max(Retreat, (View.Location.Y + Room.Y / 2 + 20) / Forward.Y);
     if (Retreat > 0)
     {
         Camera->AddActorWorldOffset(-Forward * Retreat);
@@ -187,7 +189,20 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     UStaticMeshComponent* Mesh = FindBall(InWorld);
     Presets.Open(FBoingPresetLibrary::UserPath(), FBoingDemoSettings::UserPath());
     Preferences = Presets.Working.Settings;
-    if (!Mesh || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball), Preferences.Physics))
+    auto Initial = Presets.Working;
+    CustomScene.Bind(InWorld);
+    if (!Presets.PrepareWorking(Initial) || !CanFrame(Initial) || !StageScene(Initial))
+    {
+        UE_LOG(LogBoingSimulation, Warning, TEXT("Saved scene could not start; using Modern Original for this session."));
+        Initial = {};
+        if (!StageScene(Initial)) return;
+    }
+    RoomSize = Initial.Room.Size;
+    Presets.Working = MoveTemp(Initial);
+    Preferences = Presets.Working.Settings;
+    // The legacy solver needs a valid inactive state while a room-fitted Ball Set controls playback.
+    const FVector InitialSingleRoom = Presets.Working.ResolvedBalls.IsEmpty() ? RoomSize : FVector(5000);
+    if (!Mesh || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball, InitialSingleRoom), Preferences.Physics))
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing requires one approved sphere mesh and valid simulation settings"));
         return;
@@ -209,6 +224,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     bWideView = Presets.Working.bWide;
     Simulation.SetSpeed(Preferences.Speed);
     Rendering.Bind(InWorld, FloorReflection);
+    CustomScene.Commit();
+    ReportRoomState();
     Audio = MakeShared<FBoingAudioPlayback>();
     auto Effective = Presets.Working;
     if (Presets.PrepareWorking(Effective) && !Effective.ResolvedBalls.IsEmpty())
@@ -249,6 +266,7 @@ void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
         Ball.Reset();
     }
     DestroyBalls(MultiBalls);
+    CustomScene.Reset();
     FloorReflection = nullptr;
     Super::OnWorldEndPlay(InWorld);
 }
@@ -284,7 +302,9 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     {
         // Includes fixed-step scheduling and collision collection for the live frame.
         TRACE_CPUPROFILER_EVENT_SCOPE(BoingPlaybackAdvance);
+        const uint64 Started = FPlatformTime::Cycles64();
         bAdvanced = bMulti ? Multi.Advance(DeltaTime) : Simulation.Advance(DeltaTime);
+        LastPlaybackMicroseconds = FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - Started) * 1000;
     }
     if (bMulti)
     {
@@ -365,9 +385,9 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     }
 }
 
-Boing::Parameters UBoingWorldSubsystem::GetSceneParameters(const FBoingBallDefinition& Definition) const
+Boing::Parameters UBoingWorldSubsystem::GetSceneParameters(const FBoingBallDefinition& Definition, const FVector& Size) const
 {
-    return {ToSimulation(RoomSize), Definition.Diameter / 2, Gravity, ToSimulation(Definition.Position),
+    return {ToSimulation(Size), Definition.Diameter / 2, Gravity, ToSimulation(Definition.Position),
         ToSimulation(Definition.Velocity), Restitution, ToSimulation(Definition.Angular)};
 }
 
@@ -398,7 +418,7 @@ void UBoingWorldSubsystem::FitCamera()
         Bounds = {{-RoomSize.X / 2 + Smallest, -RoomSize.Y / 2 + Smallest, Smallest},
             {RoomSize.X / 2 - Smallest, RoomSize.Y / 2 - Smallest, RoomSize.Z - Smallest}};
     }
-    DemonstrationCamera = FrameMovement(*GetWorld(), Bounds, Radius, AuthoredCameraLocation);
+    DemonstrationCamera = FrameMovement(*GetWorld(), Bounds, Radius, RoomSize, AuthoredCameraLocation);
     if (DemonstrationCamera.IsValid())
     {
         FittedLocation = DemonstrationCamera->GetActorLocation();
@@ -428,6 +448,77 @@ bool UBoingWorldSubsystem::ApplyBallSetPreset(const FString& PresetId)
     return ApplyConfiguration(Resolved, true);
 }
 
+bool UBoingWorldSubsystem::CanFrame(const FBoingPresetValue& Value) const
+{
+    const ACameraActor* Camera = nullptr;
+    for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
+        if (It->GetLevel() == GetWorld()->PersistentLevel)
+        {
+            if (Camera) return false;
+            Camera = *It;
+        }
+    if (!Camera || !Camera->GetCameraComponent()) return false;
+    FMinimalViewInfo View;
+    Camera->GetCameraComponent()->GetCameraView(0, View);
+    if (bCameraBound) View.Location += AuthoredCameraLocation - Camera->GetActorLocation();
+
+    double Smallest = Value.Ball.Diameter / 2;
+    double Largest = Smallest;
+    if (!Value.ResolvedBalls.IsEmpty())
+    {
+        Smallest = Largest = Value.ResolvedBalls[0].Ball.Diameter / 2;
+        for (const auto& Row : Value.ResolvedBalls)
+        {
+            Smallest = FMath::Min(Smallest, Row.Ball.Diameter / 2);
+            Largest = FMath::Max(Largest, Row.Ball.Diameter / 2);
+        }
+    }
+    const auto& Size = Value.Room.Size;
+    const FVector Minimum{-Size.X / 2 + Smallest, -Size.Y / 2 + Smallest, Smallest};
+    const FVector Maximum{Size.X / 2 - Smallest, Size.Y / 2 - Smallest, Size.Z - Smallest};
+    const auto Retreat = Boing::RequiredCameraRetreat(View, Minimum, Maximum, Largest);
+    return Retreat.IsSet() && *Retreat < 16000 && View.Rotation.Vector().Y > 0.1;
+}
+
+bool UBoingWorldSubsystem::StageScene(const FBoingPresetValue& Value)
+{
+    const FBoingPresetValue Factory;
+    const bool bAuthored = Value.Room.Size == Factory.Room.Size && Value.Surfaces == Factory.Surfaces;
+    FString Error;
+    if (CustomScene.Prepare(*GetWorld(), Value.Room, bAuthored, Value.Surfaces, Value.Lighting, Error)) return true;
+    Presets.Message = MoveTemp(Error);
+    return false;
+}
+
+void UBoingWorldSubsystem::ReportRoomState() const
+{
+    const FIntPoint Resources = CustomScene.VisibleResourceCounts();
+    UE_LOG(LogBoingSimulation, Display, TEXT("committed_room_cm=(%.3f,%.3f,%.3f) custom_meshes=%d custom_lights=%d"),
+        RoomSize.X, RoomSize.Y, RoomSize.Z, Resources.X, Resources.Y);
+}
+
+bool UBoingWorldSubsystem::ApplyScenePreset(const FString& PresetId)
+{
+    FBoingPresetValue Value;
+    return Presets.Resolve(PresetId, Value) && ApplyConfiguration(Value, false);
+}
+
+bool UBoingWorldSubsystem::PreviewScene(FBoingPresetValue Value)
+{
+    if (Value.Room.Size != RoomSize || !Presets.PrepareWorking(Value) || !StageScene(Value)) return false;
+    CustomScene.Preview();
+    if (MultiBalls.IsEmpty()) PreviewAppearance(Presets.Working.Material);
+    else ApplyMultiRendering();
+    return true;
+}
+
+void UBoingWorldSubsystem::DiscardScenePreview()
+{
+    CustomScene.Discard();
+    if (MultiBalls.IsEmpty()) PreviewAppearance(Presets.Working.Material);
+    else ApplyMultiRendering();
+}
+
 bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset)
 {
     auto NextValue = Value;
@@ -441,13 +532,22 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         Presets.Message = TEXT("Configuration rejected. Check values, referenced presets and nonoverlapping placement in the room.");
         return false;
     }
+    const bool bRoomResize = NextValue.Room.Size != RoomSize;
+    const bool bSceneChange = bRoomResize || NextValue.Surfaces != Presets.Working.Surfaces
+        || NextValue.Lighting != Presets.Working.Lighting;
+    if (!CanFrame(NextValue))
+    {
+        Presets.Message = TEXT("The room cannot be framed by the demonstration camera.");
+        return false;
+    }
     const bool bWasMulti = !MultiBalls.IsEmpty();
     const bool bWillBeMulti = !NextValue.ResolvedBalls.IsEmpty();
     const bool bChangedSet = NextValue.ResolvedBalls != Presets.Working.ResolvedBalls;
-    bReset |= bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
+    bReset |= bRoomResize || bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
         || NextValue.Ball.Position != Presets.Working.Ball.Position || NextValue.Ball.Angles != Presets.Working.Ball.Angles;
 
     Boing::MultiPlayback Prepared;
+    Boing::Playback Check;
     TArray<FPresentedBall> Staging;
     if (bWillBeMulti && bReset)
     {
@@ -455,9 +555,8 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
     }
     if (!bWillBeMulti)
     {
-        Boing::Playback Check;
-        if (!NextValue.Material.IsValid() || !NextValue.Ball.Fits(RoomSize)
-            || (bReset && !Check.Reset(GetSceneParameters(NextValue.Ball), Next.Physics)))
+        if (!NextValue.Material.IsValid() || !NextValue.Ball.Fits(NextValue.Room.Size)
+            || (bReset && !Check.Reset(GetSceneParameters(NextValue.Ball, NextValue.Room.Size), Next.Physics)))
         {
             Presets.Message = TEXT("Invalid parameters. Check diameter, initial placement and supported numerical ranges.");
             return false;
@@ -465,12 +564,21 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         if (!NextValue.Material.IsOriginal() && !EnsureCustomMaterial()) return false;
     }
 
-    const bool bResize = bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
-    if (!Presets.SaveWorking(NextValue))
+    if (bSceneChange && !StageScene(NextValue))
     {
         DestroyBalls(Staging);
         return false;
     }
+    const bool bResize = bRoomResize || bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
+    if (!Presets.SaveWorking(NextValue))
+    {
+        DestroyBalls(Staging);
+        if (bSceneChange) CustomScene.Discard();
+        return false;
+    }
+    if (bSceneChange) CustomScene.Commit();
+    RoomSize = NextValue.Room.Size;
+    if (bSceneChange) ReportRoomState();
     const bool bPaused = IsPlaybackPaused();
     if (bWillBeMulti && bReset)
     {
@@ -548,8 +656,10 @@ bool UBoingWorldSubsystem::PreviewAppearance(const FBoingBallMaterial& Value)
     }
     Ball->SetMaterial(0, bOriginal ? AuthoredMaterial.Get() : CustomMaterial.Get());
     auto Effective = Preferences;
-    Effective.bReflection &= bOriginal;
-    Rendering.Apply(Effective, !bOriginal && Value.Metallic >= 0.75f && Value.Roughness <= 0.22f);
+    Effective.bReflection &= bOriginal && CustomScene.UsesAuthoredRoomAndLights();
+    CustomScene.ApplyRenderOptions(Preferences.bShadows, Preferences.bReflection);
+    Rendering.Apply(Effective, CustomScene.IsCustomReflectionEnabled()
+        || (!bOriginal && Value.Metallic >= 0.75f && Value.Roughness <= 0.22f));
     return true;
 }
 
@@ -575,7 +685,7 @@ bool UBoingWorldSubsystem::ResetPlayback()
         ReportMultiSample(TEXT("reset"));
         return true;
     }
-    if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball), Preferences.Physics))
+    if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(Presets.Working.Ball, RoomSize), Preferences.Physics))
     {
         return false;
     }
@@ -687,7 +797,7 @@ void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
 bool UBoingWorldSubsystem::StageMulti(const FBoingPresetValue& Value, Boing::MultiPlayback& Playback,
     TArray<FPresentedBall>& Staging)
 {
-    if (!Playback.Reset(MultiParameters(RoomSize, Value)))
+    if (!Playback.Reset(MultiParameters(Value.Room.Size, Value)))
     {
         Presets.Message = TEXT("The Ball Set does not fit. Check sizes, initial placement and overlapping balls.");
         return false;
@@ -774,7 +884,8 @@ void UBoingWorldSubsystem::ApplyMultiRendering()
     const bool bPolishedMetal = Presets.Working.ResolvedBalls.ContainsByPredicate([](const auto& Item) {
         return Item.Material.Metallic >= 0.75f && Item.Material.Roughness <= 0.22f;
     });
-    Rendering.Apply(Effective, bPolishedMetal);
+    CustomScene.ApplyRenderOptions(Preferences.bShadows, Preferences.bReflection);
+    Rendering.Apply(Effective, bPolishedMetal || CustomScene.IsCustomReflectionEnabled());
 }
 
 void UBoingWorldSubsystem::ApplyMultiPose()

@@ -291,7 +291,7 @@ def validate_release(path, version, root=ROOT):
             or soak.get("out_of_bounds") != 0 or soak.get("dropped_seconds") != 0
             or soak.get("audio_buffer_warnings") != [] or len(soak.get("impacts", {})) != 6):
         raise ValueError("The Release report lacks a completed 30-minute live soak")
-    if version == "1.1.0-alpha.3":
+    if version in {"1.1.0-alpha.3", "1.1.0-alpha.4"}:
         names = {
             "multi-soak/soak.json", "multi-soak/resources.csv", "multi-soak/unreal.log",
             "multi-soak/launch.json", "multi-soak/input-library.json", "multi-audible/gameplay-audio.mp4",
@@ -307,6 +307,16 @@ def validate_release(path, version, root=ROOT):
                 or len(multi.get("impacts", {})) != 6
                 or results["audible"].get("details", {}).get("sphere_pairs", {}).get("matched_pair_impacts", 0) <= 0):
             raise ValueError("Alpha.3 Release lacks independently measured multi-ball qualification")
+    if version == "1.1.0-alpha.4":
+        fixture = json.loads((path.parent / "multi-soak/input-library.json").read_text(encoding="utf-8-sig"))
+        working = fixture.get("working", {})
+        timings = results["runtime"].get("details", {}).get("custom_rooms", {})
+        if (set(timings) != {"1", "4", "8"} or fixture.get("version") != 4
+                or working.get("room", {}).get("size_cm") == [1219.2] * 3
+                or len(working.get("lighting", {}).get("lights", [])) < 2
+                or working.get("lighting", {}).get("authored", True)
+                or working.get("surfaces", [{}])[0].get("reflection", 0) <= 0):
+            raise ValueError("Alpha.4 Release lacks a customized live soak and runtime scaling measurements")
     return report
 
 
@@ -333,7 +343,10 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--soak-seconds", type=int, default=1800)
-    parser.add_argument("--soak-evidence", type=Path)
+    existing_soak = parser.add_mutually_exclusive_group()
+    existing_soak.add_argument("--soak-evidence", type=Path)
+    existing_soak.add_argument("--adopt-soaks-from", type=Path,
+        help="Use hash-verified paired soak data from the same compiled runtime")
     parser.add_argument("--engine", type=Path)
     parser.add_argument("--start-editor", action="store_true",
                         help="Launch and later close an owned editor when none is running")

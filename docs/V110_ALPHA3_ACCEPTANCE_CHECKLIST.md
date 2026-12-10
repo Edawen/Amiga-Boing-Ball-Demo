@@ -29,5 +29,11 @@ Reread after context compaction. PASS records verified success. FAIL records an 
 | Q03 | Run the complete Release profile and the original 30-minute soak. | PASS | Fresh Release passed 13 of 13 checks. Modern Original ran 1,833.665 wall seconds and 1,804.308 simulated seconds. |
 | Q04 | Run and measure a separate 30-minute live multi-ball soak. | PASS | Four independent spheres ran 1,832.162 wall seconds and 1,802.592 simulated seconds. The run logged 1,578 pair impacts and no dropped time, bounds violations, overlaps, rejected work or audio buffer warnings. |
 | D01 | Document architecture, numerical methods, Ball Sets, placement and measured limits. | PASS | Numerical, placement and performance documentation and the v3 JSON schema are published. |
-| Z01 | Temporarily stage, independently verify and promote the source candidate. | NOT TESTED | Verified the temporary rehearsal. Exact candidate promotion and its fresh extraction follow staging. |
-| R01 | Obtain independent alpha.3 acceptance. | BLOCKED | Review follows a verified candidate. |
+| Z01 | Temporarily stage, independently verify and promote the source candidate. | PASS | The final temporary ZIP passed the promotion gate and the promoted bytes passed separate fresh extraction and all 572 manifest entries. |
+| R01 | Obtain independent alpha.3 acceptance. | PASS | The release owner recorded independent technical acceptance. The separate receipt identifies the frozen ZIP. |
+
+## Post-promotion verification
+
+Workspace totals confirm 27 PASS, 0 BLOCKED, 0 FAIL, 0 NOT TESTED and 0 WAIVED. The archived checklist records Z01 at staging. The separate fresh extraction and preservation checks completed after promotion.
+
+The frozen source candidate contains 573 files and 97,246,520 bytes. Its SHA-256 is `de4e55b97d388b4122f6652dc575fcd90b2a25939c7132b3f46b458b10c28b9c`. The release owner independently accepted those exact bytes. The original archive remains frozen.

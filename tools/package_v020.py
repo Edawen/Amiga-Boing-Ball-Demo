@@ -29,9 +29,10 @@ MANIFEST = "RELEASE_MANIFEST.json"
 ALPHA1 = "1.1.0-alpha.1"
 ALPHA2 = "1.1.0-alpha.2"
 ALPHA3 = "1.1.0-alpha.3"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3)
+ALPHA4 = "1.1.0-alpha.4"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
@@ -570,6 +571,11 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/ornament-materials.json"] = root / "docs/examples/ornament-materials.json"
         for name, path in alpha3_visual_evidence(args.alpha3_evidence, report).items():
             inputs[f"docs/evidence/alpha3/{name}"] = path
+    if args.version == ALPHA4:
+        inputs["docs/preset-library.schema.json"] = root / "docs/preset-library.schema.json"
+        inputs["docs/examples/ornament-materials.json"] = root / "docs/examples/ornament-materials.json"
+        for name, path in alpha4_visual_evidence(args.alpha4_evidence, report).items():
+            inputs[f"docs/evidence/alpha4/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -703,6 +709,30 @@ def alpha3_visual_evidence(folder, report):
     return outputs
 
 
+def alpha4_visual_evidence(folder, report):
+    """Bind the inspected custom-scene matrix to this qualified revision."""
+    if folder is None:
+        raise ValueError("Supply the current native custom-scene evidence")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    if (review.get("project_fingerprint") != report["project_fingerprint"]
+            or review.get("status") != "PASS" or not str(review.get("reviewer", "")).strip()):
+        raise ValueError("Custom-scene review refers to another revision or is incomplete")
+    names = {f"{kind}-{label}.png": size
+             for kind in ("red", "black", "independent", "solid", "metallic", "ornaments", "editors")
+             for label, size in (("1080p", (1920, 1080)), ("2160p", (3840, 2160)))}
+    if set(review.get("images", {})) != names.keys() or len(set(review["images"].values())) != len(names):
+        raise ValueError("Custom-scene review requires distinct native screenshot pairs")
+    outputs = {"review.json": review_path}
+    for name, size in names.items():
+        path = folder / name
+        verify_png(path, size)
+        if file_record(name, path.read_bytes())["sha256"] != review["images"][name]:
+            raise ValueError(f"Custom-scene screenshot changed: {name}")
+        outputs[name] = path
+    return outputs
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -738,6 +768,10 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md",
                              "docs/examples/ornament-materials.json", "tools/boing_ball_material.py",
                              "Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"))
+        if version == ALPHA4:
+            alpha4_visual_evidence(stage / "docs/evidence/alpha4", qualification)
+            required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA4_ACCEPTANCE_CHECKLIST.md",
+                             "Content/Boing/Materials/Room/M_BoingRoomSurface.uasset", "tools/boing_room_material.py"))
         if version == ALPHA3:
             alpha3_visual_evidence(stage / "docs/evidence/alpha3", qualification)
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA3_ACCEPTANCE_CHECKLIST.md",
@@ -828,6 +862,7 @@ def main():
     parser.add_argument("--alpha1-evidence", type=Path)
     parser.add_argument("--alpha2-evidence", type=Path)
     parser.add_argument("--alpha3-evidence", type=Path)
+    parser.add_argument("--alpha4-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

@@ -1,4 +1,4 @@
-﻿# Preset JSON schema
+# Preset JSON schema
 
 The [versioned schema](preset-library.schema.json) describes three document kinds. All use stable identifiers and the validated version-2 settings value.
 
@@ -18,3 +18,7 @@ Alpha.3 writes library schema version 3. Every preset value has the version-2 se
 Local `working` additionally stores `resolved_balls` in ascending ID order. Each row contains the matching ID and name, an effective `ball` with an empty material ID, and the effective `material`. Portable independent demonstrations store those values as embedded instances, with placement already resolved. A linked demonstration stores an explicit `ball-set` component ID. Bundles follow custom Ball Set, Ball and Ball Material references transitively. Factory IDs are available from the program.
 
 Schema versions 1 and 2 remain readable. The JSON schema checks document shape and scalar ranges. The native validator also checks numeric identity uniqueness, typed references, room bounds and starting overlap.
+
+## Version 4
+
+Version 4 adds `room`, `room_material`, `surfaces` and `lighting` to each preset value. Room size is `size_cm` in X/Y/Z order. Its `materials` array has five stable IDs or empty local slots. `surfaces` contains five complete material values in Floor, Ceiling, Back, Left and Right order. Lighting records store an `authored` flag and a bounded array of identified emitters. Version 4 retains the version-3 Ball Set representation and keeps the older document definitions available for migration.
