@@ -13,10 +13,12 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "DynamicRHI.h"
+#include "HAL/IConsoleManager.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -223,6 +225,9 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     PresentedSamples = 0;
     OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
+    Display.Initialize(InWorld);
+    if (Presets.Working.Display != FBoingDisplayProfile{})
+        Display.Apply(InWorld, Presets.Working.Display, false);
     LiveCamera = Presets.Working.EffectiveCamera();
     bWideView = LiveCamera.Mode == EBoingCameraMode::Wide;
     Simulation.SetSpeed(Preferences.Speed);
@@ -263,6 +268,11 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
 {
+    Screenshot.Cancel();
+    Benchmark.Cancel();
+    BeforeBenchmark.Reset();
+    PendingDisplay.Reset();
+    Display.Restore(InWorld);
     Controls.Reset();
     Audio.Reset();
     if (Ball.IsValid())
@@ -302,6 +312,14 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
             Controls = MakeShared<FBoingControls>(*this, *Player);
         }
     }
+    if (Display.IsPending() && Display.Tick(*GetWorld()))
+    {
+        PendingDisplay.Reset();
+        Presets.Message = Display.Message;
+        FitCamera();
+    }
+    if (Benchmark.IsActive() && Benchmark.NeedsTrial())
+        PrepareBenchmarkTrial();
     const bool bMulti = !MultiBalls.IsEmpty();
     if (bAdvancedCamera)
     {
@@ -334,6 +352,12 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         if (!bAdvanced)
         {
             ReportMultiSample(TEXT("error"));
+            if (Benchmark.IsActive())
+            {
+                Benchmark.Fail(TEXT("Multi-ball playback rejected an advance."));
+                RestoreBenchmark();
+                return;
+            }
             DiagnosticText = NSLOCTEXT("Boing", "MultiPaused", "Ball Set paused after rejecting an advance. Reset to recover.");
         }
         else if (Preferences.bDiagnostics && Multi.GetRejectedSteps() == 0 && Multi.GetRejectedFrames() == 0)
@@ -351,12 +375,19 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
             ReportMultiSample(TEXT("interval"));
             NextSample += 30;
         }
+        if (Benchmark.IsActive()) UpdateBenchmark();
         return;
     }
     if (!bAdvanced)
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing stopped after rejecting a simulation frame"));
         ReportSample(TEXT("error"));
+        if (Benchmark.IsActive())
+        {
+            Benchmark.Fail(TEXT("Single-ball playback rejected an advance."));
+            RestoreBenchmark();
+            return;
+        }
         Ball.Reset();
         return;
     }
@@ -401,6 +432,7 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         ReportSample(TEXT("interval"));
         NextSample += 30;
     }
+    if (Benchmark.IsActive()) UpdateBenchmark();
 }
 
 Boing::Parameters UBoingWorldSubsystem::GetSceneParameters(const FBoingBallDefinition& Definition, const FVector& Size) const
@@ -466,12 +498,20 @@ TOptional<FVector> UBoingWorldSubsystem::FollowPosition() const
     return {};
 }
 
+FBoingCameraProfile UBoingWorldSubsystem::DisplayCamera(const FBoingCameraProfile& Profile) const
+{
+    auto Result = Profile;
+    if (Display.Requested.Aspect != EBoingDisplayAspect::Inherit)
+        Result.bFourThree = Display.Requested.Aspect == EBoingDisplayAspect::ClassicFourThree;
+    return Result;
+}
+
 bool UBoingWorldSubsystem::PresentCamera(const FBoingCameraProfile& Profile, double Aspect, TOptional<FVector> Follow)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(BoingCameraPresentation);
     auto* Camera = DemonstrationCamera.Get();
     if (!Camera) return false;
-    const auto View = Boing::Cameras::Plan(Profile, AuthoredCameraView, RoomSize, MinimumCameraRadius,
+    const auto View = Boing::Cameras::Plan(DisplayCamera(Profile), AuthoredCameraView, RoomSize, MinimumCameraRadius,
         MaximumCameraRadius, Aspect, Follow);
     if (!View) return false;
     auto* Lens = Camera->GetCameraComponent();
@@ -550,7 +590,7 @@ void UBoingWorldSubsystem::FitCamera()
     }
     MinimumCameraRadius = Smallest;
     MaximumCameraRadius = Radius;
-    bAdvancedCamera = !Boing::Cameras::UsesAuthoredView(LiveCamera);
+    bAdvancedCamera = !Boing::Cameras::UsesAuthoredView(DisplayCamera(LiveCamera));
     if (bAdvancedCamera)
     {
         bCameraViewValid = PresentCamera(LiveCamera, CameraAspect(), FollowPosition());
@@ -635,7 +675,7 @@ bool UBoingWorldSubsystem::CanFrame(const FBoingPresetValue& Value) const
         }
     }
     const auto& Size = Value.Room.Size;
-    const auto Profile = Value.EffectiveCamera();
+    const auto Profile = Value.EffectivePresentationCamera();
     if (!Boing::Cameras::UsesAuthoredView(Profile))
         return Boing::Cameras::Plan(Profile, View, Size, Smallest, Largest, CameraAspect()).IsSet();
     const FVector Minimum{-Size.X / 2 + Smallest, -Size.Y / 2 + Smallest, Smallest};
@@ -693,6 +733,17 @@ void UBoingWorldSubsystem::DiscardScenePreview()
 
 bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bool bReset, bool bReapplyCamera)
 {
+    return ApplyConfigurationInternal(Value, bReset, bReapplyCamera, false, false);
+}
+
+bool UBoingWorldSubsystem::ApplyConfigurationInternal(const FBoingPresetValue& Value, bool bReset,
+    bool bReapplyCamera, bool bTemporary, bool bConfirmedDisplay)
+{
+    if (!bTemporary && (Benchmark.IsActive() || Display.IsPending()))
+    {
+        Presets.Message = TEXT("Complete or cancel the benchmark or display preview first.");
+        return false;
+    }
     auto NextValue = Value;
     const auto& Next = NextValue.Settings;
     const auto& Linear = Next.Physics.InitialVelocity;
@@ -705,7 +756,9 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         return false;
     }
     const auto Camera = NextValue.EffectiveCamera();
-    const bool bCameraChanged = bReapplyCamera || Camera != Presets.Working.EffectiveCamera();
+    const bool bCameraChanged = bReapplyCamera || Camera != Presets.Working.EffectiveCamera()
+        || NextValue.Display.Aspect != Presets.Working.Display.Aspect;
+    const bool bDisplayChanged = NextValue.Display != Presets.Working.Display;
     const bool bRoomResize = NextValue.Room.Size != RoomSize;
     const bool bSceneChange = bRoomResize || NextValue.Surfaces != Presets.Working.Surfaces
         || NextValue.Lighting != Presets.Working.Lighting;
@@ -752,12 +805,31 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         return false;
     }
     const bool bResize = bRoomResize || bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter;
-    if (!Presets.SaveWorking(NextValue))
+    if (!bTemporary && !bConfirmedDisplay && bDisplayChanged
+        && Display.RequiresConfirmation(*GetWorld(), NextValue.Display))
+    {
+        DestroyBalls(Staging);
+        if (bSceneChange) CustomScene.Discard();
+        if (Display.Apply(*GetWorld(), NextValue.Display, true) && Display.IsPending())
+        {
+            PendingDisplay = NextValue;
+            bPendingDisplayReset = bReset;
+            bPendingDisplayCamera = bReapplyCamera;
+            Presets.Message = TEXT("Review the new display in Display, then keep or revert it.");
+            return false;
+        }
+        Presets.Message = Display.Message;
+        return false;
+    }
+    if (!bTemporary && !Presets.SaveWorking(NextValue))
     {
         DestroyBalls(Staging);
         if (bSceneChange) CustomScene.Discard();
         return false;
     }
+    if (bTemporary) Presets.Working = NextValue;
+    if (bDisplayChanged && !bTemporary && !bConfirmedDisplay)
+        Display.Apply(*GetWorld(), NextValue.Display, false);
     if (bSceneChange) CustomScene.Commit();
     RoomSize = NextValue.Room.Size;
     if (bSceneChange) ReportRoomState();
@@ -967,7 +1039,7 @@ FText UBoingWorldSubsystem::GetDiagnostics() const
 
 void UBoingWorldSubsystem::SetVisualization(const FBoingVisualizationProfile& Value)
 {
-    if (!Value.IsValid() || Value == VisualizationProfile) return;
+    if (!Value.IsValid() || (Value == VisualizationProfile && (Visualization || !Value.IsEnabled()))) return;
     VisualizationProfile = Value;
     Visualization.Reset();
     if (VisualizationProfile.IsEnabled() && Ball.IsValid())

@@ -15,7 +15,7 @@ public class Demo_Amiga_Boing : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "EngineSettings", "CinematicCamera" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore", "EngineSettings", "CinematicCamera", "ApplicationCore" });
 		RuntimeDependencies.Add("$(ProjectDir)/etc-identity.json", StagedFileType.NonUFS);
 
 		// Uncomment if you are using Slate UI

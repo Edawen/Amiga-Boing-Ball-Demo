@@ -1,8 +1,54 @@
 # Amiga Boing test results
 
+## v1.1.0-alpha.7 development verification
+
+The first offline profile passed all five checks, including preservation of 20 earlier archives and candidates and 440 MCP fixtures. GCC reproduced all 72,000 states and 897 collisions exactly. The current Python suite passed 47 tests. Independent alpha.6 acceptance is recorded separately without rewriting the accepted ZIP.
+
+The initial Unreal compile found a pointer argument mismatch in the PNG writer. The corrected Editor and isolated cooked Win64 Development builds compiled. The first Unreal automation run then found three older test fixtures were still serializing current fields into historical library shapes, and a viewport fixture had the wrong Unreal object outer. Correcting those fixtures preserved strict historical validation; the next Unreal automation run passed all 32 cases. That run was marked stale at finalization because qualification source files changed during it. Its results and the initial failures remain in their separate run reports.
+
+The first cooked F12 request exposed that the native game viewport broadcasts pixel data on the UGameViewportClient delegate. After correcting the subscription and rebuilding, the cooked Windows game produced a 1920 x 1080 clean PNG through F12. Desktop focus interruptions stopped two local scripted UI passes, and their partial observations do not establish the complete standalone review.
+
+The first alpha.7 Release report completed with 11 PASS, one FAIL and one BLOCKED. The retained internal report is `Saved/Qualification/v110-alpha7-release/report.json` with SHA-256 `4ac9c281325daf2bd230ea7ff263adcbc43e34c9aea80e2495e8012569704946`. Its quality summary SHA-256 is `949631e36304f3ef82991c8597a135b2d997b74f9793dc084305032cab67da29`. Strict editor checks and all 32 Unreal automation cases passed. The live runtime test still expected legacy preference format 2 after migration, while alpha.7 writes format 3 with the new screenshot shortcut. The two required soaks were blocked at preflight. The packager rejected this report, and no candidate was promoted.
+
+Visual comparison passed at both resolutions. Mean RGB scene distances were 0.3254 code values at 1080p and 0.2630 at 4K, with a P99 of two codes in both. The unchanged performance gate passed and reported a fixed-1080p P99 warning at 9.4105 ms. The complete 32-trial optional quality matrix and native captures are summarized in [Graphics Quality](GRAPHICS_QUALITY_PRESETS.md). Actual speaker-output verification passed, including the inherited synthesized profiles.
+
+The corrected full PIE runtime profile passed on its own, including version-3 migration, legacy Christmas snapshot preservation and subsequent startup. Standalone evidence confirmed a clean F12 PNG, a native interface-inclusive PNG and JSON sidecar, a 15-second Quick benchmark and completed standard, multi-ball, audio, current-demo and graphics trial paths. JSON and CSV export succeeded. A later live display preview exposed an early-startup window baseline: timeout showed recovery feedback but left the preview size active. The corrective build re-reads the inherited native viewport before staging a preview and reports automatic render scale explicitly instead of 0%. The first observed behavior remains recorded in the review evidence.
+
+A corrected cooked run held the 1280 x 720 preview for the confirmation window and recovered the prior 1920 x 1080 viewport. The explicit Revert action achieved the same output dimensions, and the working library was unchanged. The recovered window was repositioned within the selected monitor. The complete Extended benchmark option used a one-second custom interval and recorded 292 frames in 1.0031 seconds. Its JSON and CSV share a run identifier, agree on the frame count, and leave automatic internal scale unavailable numerically. The visible Cancel action returned to the same paused initial pose, simulation time zero and unchanged settings. The 15-second Quick run and the configured one-second paths exercised all seven profile choices.
+
+The 4K cooked check saved clean and interface-inclusive native PNGs and rejected an output location that named an existing file. A captured sidecar recorded 3840 ? 2160 and interface inclusion. An initial attempt to apply render scale had been refused by Unreal's constructor-priority rules. After correction, 33 current Unreal automation cases passed, including a real registered CVar priority test. The final 1080p cooked benchmark measured 900 frames with the configured 60 FPS limit, VSync on and 75% internal scale. Native Keep Changes persisted the 1280 ? 720 window, and a secondary-monitor preview moved the window and automatically returned it to the primary monitor. The Windows close dialog preserved the unsaved Display draft on Cancel and allowed a deliberate Discard.
+
+### Final Release qualification
+
+The final current-revision Release passed all 13 checks. Its JSON report SHA-256 is `3d44674b54cf105dbe48d6c2b0b84390adfbf65dc80e3defffb6728673814e27`. Native tests ran with GCC and MSVC. Numerical comparison retained all 72,000 sampled states and 897 collision events exactly.
+
+| Condition | Median frame | P95 frame | P99 frame | Median GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p fixed | 8.3336 ms | 8.7151 ms | 9.4176 ms | 3.8384 ms |
+| 1080p moving | 8.3336 ms | 9.0060 ms | 9.4820 ms | 3.9783 ms |
+| 4K fixed | 10.9329 ms | 11.3903 ms | 11.6647 ms | 10.0305 ms |
+
+The unchanged performance gate recorded one warning and no failures.
+
+- 1080p-fixed FrameTime/p99_ms exceeds warning margin.
+
+| Live soak | Wall-clock seconds | Simulated seconds | Bounds violations | Dropped seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Modern Original | 1834.179 | 1801.250000 | 0 | 0 |
+| Custom four-ball Follow Ball | 1835.325 | 1802.175000 | 0 | 0 |
+
+Both live sessions registered all six boundaries and no audio-buffer warnings. The customized run recorded 928 sphere-pair impacts and 0 unresolved overlaps. It retained at most 204 trajectory samples, 20,864 bytes of history and 12 contact markers during the sampled windows. Its peak was 6 tracked audio voices.
+
+The final 4K quality comparison produced the following frame medians from two 240-frame trials per cell at native internal scale.
+
+| Scene | Low | Medium | High | Ultra |
+| --- | ---: | ---: | ---: | ---: |
+| Modern Original | 8.8433 ms | 9.2857 ms | 10.9664 ms | 11.0314 ms |
+| Metallic Showcase | 9.0011 ms | 11.0923 ms | 12.4328 ms | 12.6845 ms |
+
 ## v1.1.0-alpha.6 development verification
 
-The accepted alpha.5 archive matched its reviewed SHA-256 and has a separate technical acceptance receipt. Offline alpha.6 verification passed 45 Python tests, authored WAV format checks, five native C++ programs under GCC, the exact 72,000-state and 897-collision comparison, and preservation of 19 historical archives and 440 MCP fixtures. Native audio policy also passed the targeted MSVC C++17 warnings-as-errors check. The current Editor target compiled and linked. A development editor run loaded a previous binary and timed out waiting for the new test. After rebuilding, the current editor passed 24 production automation cases, including the typed presentation preset, audio codec and visualization suites.
+The accepted alpha.5 archive matched its reviewed SHA-256 and has a separate technical acceptance receipt. Final alpha.6 verification passed 46 Python tests, authored WAV format checks, five native C++ programs under GCC, the exact 72,000-state and 897-collision comparison, and preservation of 19 historical archives and 440 MCP fixtures. Native audio policy also passed the targeted MSVC C++17 warnings-as-errors check. The current Editor target compiled and linked. A development editor run loaded a previous binary and timed out waiting for the new test. After rebuilding, the current editor passed 24 production automation cases, including the typed presentation preset, audio codec and visualization suites.
 
 All 20 newly synthesized WAVs were validated and all matching cooked SoundWave assets saved using supported UE import. The import script completed successfully. The Editor commandlet process returned an error after reporting two unrelated GameFeatureData startup validation errors. The imported packages and original sound files were verified independently. The isolated Win64 Development cook later completed successfully.
 

@@ -170,9 +170,11 @@ public:
 
         BuildBallAppearance();
         BuildBallSet();
-        Sections->AddSlot().AutoHeight()[SAssignNew(SceneEditor, SBoingSceneEditor).Owner(Owner)];
-        Sections->AddSlot().AutoHeight()[SAssignNew(CameraSlot, SBox)];
-        Section(TEXT("Rendering"));
+        Sections->AddSlot().AutoHeight()[SAssignNew(SceneEditor, SBoingSceneEditor).Owner(Owner)
+            .IsEnabled_Lambda([this] { return CanEditConfiguration(); })];
+        Sections->AddSlot().AutoHeight()[SAssignNew(CameraSlot, SBox)
+            .IsEnabled_Lambda([this] { return CanEditConfiguration(); })];
+        Section(TEXT("Graphics Quality"));
         auto Presets = SNew(SHorizontalBox);
         for (int32 Index = 0; Index < 4; ++Index)
         {
@@ -186,10 +188,12 @@ public:
             return FText::FromString(FString::Printf(TEXT("Preset: %s"), FBoingRenderProfile::Name(Owner->GetPreferences().Quality))); })];
         Option(TEXT("Dynamic shadows"), &FBoingDemoSettings::bShadows,
             TEXT("Toggle shadow casting for the room lights authored to cast shadows."));
-        Option(TEXT("Floor reflection"), &FBoingDemoSettings::bReflection,
-            TEXT("Toggle the original analytical projection or the additional clear-coat contribution on custom floors. Ordinary PBR reflections may remain visible."));
+        Option(TEXT("Additional floor reflection"), &FBoingDemoSettings::bReflection,
+            TEXT("Modern Original toggles its analytical sphere reflection. Custom rooms toggle the additional floor clear-coat contribution. Ordinary material reflections remain governed by the material and scene reflection method."));
         Option(TEXT("Diagnostics and performance stats"), &FBoingDemoSettings::bDiagnostics,
             TEXT("Show measured frame, GPU and simulation counters. This does not change render quality."));
+
+        BuildRuntimeTools();
 
         Section(TEXT("Audio"));
         AudioOption(TEXT("Audio enabled"), &Boing::AudioOptions::Enabled);
@@ -222,7 +226,7 @@ public:
 
         Section(TEXT("Keyboard"));
         for (const TCHAR* Name : {TEXT("Show / hide"), TEXT("Pause / resume"), TEXT("Reset"),
-            TEXT("Diagnostics"), TEXT("Close"), TEXT("Mute")})
+            TEXT("Diagnostics"), TEXT("Close"), TEXT("Mute"), TEXT("Screenshot")})
         {
             auto Row = SNew(SHorizontalBox);
             Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Name))];
@@ -275,10 +279,34 @@ public:
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
                     [Button(TEXT("Close controls"), [this] { SetOpen(false); })]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(SVerticalBox).Visibility_Lambda([this] {
+                            return Owner->GetDisplay().IsPending() ? EVisibility::Visible : EVisibility::Collapsed;
+                        })
+                        + SVerticalBox::Slot().AutoHeight()
+                        [SNew(STextBlock).Text_Lambda([this] {
+                            return FText::FromString(FString::Printf(TEXT("Display preview reverts in %d seconds."),
+                                FMath::CeilToInt(Owner->GetDisplay().SecondsRemaining())));
+                        })]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 7, 0)
+                            [Button(TEXT("Keep Changes"), [this] { KeepDisplayChanges(); })]
+                            + SHorizontalBox::Slot().AutoWidth()
+                            [Button(TEXT("Revert"), [this] {
+                                Owner->RevertDisplay();
+                                DisplayDraft.Reset();
+                                PendingDisplayPreset.Reset();
+                                Feedback = FText::FromString(Owner->GetDisplay().Message);
+                            })]
+                        ]
+                    ]
                     + SVerticalBox::Slot().FillHeight(1)
                     [SNew(SScrollBox) + SScrollBox::Slot()[Sections.ToSharedRef()]]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-                    [SNew(STextBlock).Text_Lambda([this] { return Feedback; })
+                    [SNew(STextBlock).Text_Lambda([this] { return CurrentFeedback(); })
                         .ColorAndOpacity(FSlateColor(FLinearColor(0.55f, 0.82f, 1))).AutoWrapText(true)]
                 ]
             ]
@@ -369,6 +397,8 @@ public:
     bool PermitExit()
     {
         if (bReviewingClose) return false;
+        Owner->CancelBenchmark();
+        Owner->RevertDisplay();
         const bool bDraft = HasDraft();
         const bool bNamed = !ActivePresetId.IsEmpty() && WorkingChanged();
         if (!bDraft && !bNamed) return true;
@@ -389,6 +419,8 @@ public:
     /** Route one scoped keyboard action through the same runtime methods as the buttons. */
     bool Dispatch(EBoingAction Action)
     {
+        if (Action != EBoingAction::Panel && Action != EBoingAction::Close
+            && Action != EBoingAction::Screenshot && !CanEditConfiguration()) return false;
         switch (Action)
         {
         case EBoingAction::Panel: SetOpen(!bOpen); return true;
@@ -396,6 +428,7 @@ public:
         case EBoingAction::Reset: Owner->ResetPlayback(); return true;
         case EBoingAction::Diagnostics: Change([](auto& S) { S.bDiagnostics = !S.bDiagnostics; }); return true;
         case EBoingAction::Mute: Change([](auto& S) { S.Audio.Muted = !S.Audio.Muted; }); return true;
+        case EBoingAction::Screenshot: TakeScreenshot(); return true;
         case EBoingAction::Close:
             if (bOpen) { SetOpen(false); return true; }
             return false;
@@ -743,30 +776,279 @@ private:
         return ActionButton(Label(Text), MoveTemp(Action), Label(Help));
     }
 
-    /** Start one independently collapsible category. */
-    void Section(const TCHAR* Text, bool bCollapsed = true, TAttribute<bool> Enabled = true)
+    /** Block changes to the measured trial or to a scene awaiting display confirmation. */
+    bool CanEditConfiguration() const
     {
-        Body = SNew(SVerticalBox).IsEnabled(Enabled);
+        return !Owner->GetBenchmark().IsActive() && !Owner->GetDisplay().IsPending();
+    }
+
+    /** Replace a display preview prompt with its actual outcome when the deadline has elapsed. */
+    FText CurrentFeedback() const
+    {
+        const auto& Display = Owner->GetDisplay();
+        if (!DisplayPreviewNotice.IsEmpty() && Feedback.EqualTo(DisplayPreviewNotice)
+            && !Display.IsPending() && !Display.Message.IsEmpty())
+            return FText::FromString(Display.Message);
+        return Feedback;
+    }
+
+    /** Keep the expiry and rollback banner associated with the action which started it. */
+    void RememberDisplayPreview()
+    {
+        if (Owner->GetDisplay().IsPending()) DisplayPreviewNotice = Feedback;
+    }
+
+    /** Match the active named demonstration while describing an unnamed working copy honestly. */
+    FString DemonstrationName() const
+    {
+        FBoingPresetRecord Record;
+        return Owner->GetPresets().Find(ActiveDemoId, Record) ? Record.Name : FString(TEXT("Working demonstration"));
+    }
+
+    /** Configure a local output directory without adding host paths to reusable presets. */
+    TSharedRef<SEditableTextBox> OutputPath(const TCHAR* Hint)
+    {
+        return SNew(SEditableTextBox).Padding(FMargin(6, 6)).HintText(Label(Hint));
+    }
+
+    /** Share the panel and keybinding request path, including validation feedback. */
+    void TakeScreenshot()
+    {
+        auto Options = CaptureOptions;
+        Options.OutputDirectory = ScreenshotPath->GetText().ToString().TrimStartAndEnd();
+        FString Error;
+        if (!Owner->CaptureScreenshot(Options, DemonstrationName(), Error))
+            Feedback = FText::FromString(Error);
+    }
+
+    /** Present independent benchmark and screenshot operation controls. */
+    void BuildRuntimeTools()
+    {
+        Section(TEXT("Benchmarks"), true, true, true);
+        PresentationChoice(TEXT("Trial profile"), [] {
+            TArray<FString> Choices;
+            for (int32 Index = 0; Index <= static_cast<int32>(EBoingBenchmarkProfile::Current); ++Index)
+                Choices.Add(LexToString(Index));
+            return Choices;
+        }, [](const FString& Id) {
+            return Label(FBoingBenchmark::ProfileName(static_cast<EBoingBenchmarkProfile>(FCString::Atoi(*Id))));
+        }, [this] { return Label(FBoingBenchmark::ProfileName(BenchmarkProfile)); },
+        [this](const FString& Id) {
+            if (!CanEditConfiguration()) return;
+            BenchmarkProfile = static_cast<EBoingBenchmarkProfile>(FCString::Atoi(*Id));
+            BenchmarkSeconds = FBoingBenchmark::DefaultSeconds(BenchmarkProfile);
+            if (BenchmarkProfile == EBoingBenchmarkProfile::Audio) bBenchmarkFixed = false;
+        });
+        PresentationNumber(TEXT("Seconds per trial"), 1, 300, [this] { return BenchmarkSeconds; },
+            [this](double Value) { BenchmarkSeconds = Value; return true; });
+        ToolToggle(TEXT("Fixed initial pose"), bBenchmarkFixed);
+        Body->AddSlot().AutoHeight().Padding(0, 5)[SNew(STextBlock).AutoWrapText(true).Text(Label(
+            TEXT("Trials settle for 3 seconds. Moving trials start at the configured initial state. Your pre-trial motion and camera are restored.")))];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+            [ActionButton(Label(TEXT("Start benchmark")), [this] {
+                if (HasDraft())
+                {
+                    Feedback = Label(TEXT("Apply or discard pending edits before starting a benchmark."));
+                    return;
+                }
+                FString Error;
+                if (!Owner->StartBenchmark(BenchmarkProfile, BenchmarkSeconds, bBenchmarkFixed, DemonstrationName(), Error))
+                    Feedback = FText::FromString(Error);
+            }, FText::GetEmpty(), TAttribute<bool>::CreateLambda([this] { return CanEditConfiguration(); }))]
+            + SHorizontalBox::Slot().AutoWidth()
+            [ActionButton(Label(TEXT("Cancel")), [this] { Owner->CancelBenchmark(); }, FText::GetEmpty(),
+                TAttribute<bool>::CreateLambda([this] { return Owner->GetBenchmark().IsActive(); }))]];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true)
+            .Text_Lambda([this] { return Owner->GetBenchmark().Status(); })];
+        BenchmarkPath = OutputPath(TEXT("Optional benchmark output folder"));
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(SBox).MinDesiredHeight(34)[BenchmarkPath.ToSharedRef()]];
+        for (const bool bJson : {true, false})
+            Body->AddSlot().AutoHeight().Padding(0, 3)[ActionButton(
+                Label(bJson ? TEXT("Export benchmark JSON") : TEXT("Export benchmark CSV")), [this, bJson] {
+                    FString Path, Error;
+                    const bool bSaved = Owner->GetBenchmark().Export(BenchmarkPath->GetText().ToString().TrimStartAndEnd(), bJson, Path, Error);
+                    Feedback = FText::FromString(bSaved ? TEXT("Saved benchmark: ") + Path : Error);
+                }, FText::GetEmpty(), TAttribute<bool>::CreateLambda([this] { return Owner->GetBenchmark().IsExportAvailable(); }))];
+
+        Section(TEXT("Screenshots"));
+        ScreenshotPath = OutputPath(TEXT("Optional screenshot output folder"));
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(SBox).MinDesiredHeight(34)[ScreenshotPath.ToSharedRef()]];
+        ToolToggle(TEXT("Include visible interface and overlays"), CaptureOptions.bIncludeInterface);
+        ToolToggle(TEXT("Include demonstration in filename"), CaptureOptions.bIncludeDemonstrationName);
+        ToolToggle(TEXT("Write JSON metadata"), CaptureOptions.bWriteMetadata);
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Capture native PNG"), [this] { TakeScreenshot(); },
+            TEXT("Capture the game viewport. The screenshot shortcut defaults to F12 and can be remapped under Keyboard."))];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true)
+            .Text_Lambda([this] { return Owner->GetScreenshot().IsPending() ? FText::GetEmpty()
+                : FText::FromString(Owner->GetScreenshot().GetStatus()); })];
+        BuildDisplayTools();
+    }
+
+    /** Bind a checkbox to an interface-local option. */
+    void ToolToggle(const TCHAR* Name, bool& Value)
+    {
+        bool* OptionValue = &Value;
+        Body->AddSlot().AutoHeight().Padding(0, 3)[SNew(SBox).MinDesiredHeight(34)[SNew(SCheckBox)
+            .IsChecked_Lambda([OptionValue] { return *OptionValue ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+            .OnCheckStateChanged_Lambda([OptionValue](ECheckBoxState State) { *OptionValue = State == ECheckBoxState::Checked; })
+            [SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)]]];
+    }
+
+    /** Read a draft without turning a field refresh into a new edit. */
+    const FBoingDisplayProfile& ReadDisplay() const
+    {
+        return DisplayDraft ? *DisplayDraft : Owner->GetPresets().Working.Display;
+    }
+
+    /** Stage a display edit; the separate Apply button starts the confirmation flow. */
+    void EditDisplay(TFunctionRef<void(FBoingDisplayProfile&)> Edit)
+    {
+        if (!CanEditConfiguration()) return;
+        auto Candidate = ReadDisplay();
+        Edit(Candidate);
+        DisplayDraft = MoveTemp(Candidate);
+    }
+
+    /** Keep an accepted display edit or a complete presentation that was waiting on it. */
+    void KeepDisplayChanges()
+    {
+        if (Owner->KeepDisplay())
+        {
+            FBoingPresetRecord Record;
+            if (Owner->GetPresets().Find(PendingDisplayPreset, Record))
+            {
+                if (Record.Category == TEXT("demonstration")) ActiveDemoId = Record.Id;
+                ActivePresetId = FBoingPresetLibrary::FactoryIds(Record.Category).Contains(Record.Id) ? FString() : Record.Id;
+                LoadedWorking = Owner->GetPresets().Working;
+            }
+            DisplayDraft.Reset();
+            RefreshFields();
+            Feedback = Label(TEXT("Display changes kept."));
+        }
+        else Feedback = FText::FromString(Owner->GetPresets().Message);
+        PendingDisplayPreset.Reset();
+    }
+
+    /** Stage locally discovered window and raster modes through a portable Display profile. */
+    void BuildDisplayTools()
+    {
+        Section(TEXT("Display"));
+        PresentationPreset(TEXT("Display preset"), TEXT("display"));
+        static const TArray<FString> Modes{TEXT("Unchanged"), TEXT("Windowed"), TEXT("Borderless"), TEXT("Fullscreen")};
+        static const TArray<FString> Aspects{TEXT("Use camera aspect"), TEXT("Native"), TEXT("4:3 presentation")};
+        auto LabeledChoice = [this](const TCHAR* Caption, const TArray<FString>& Names,
+            TFunction<int32()> Read, TFunction<void(int32)> Write) {
+            PresentationChoice(Caption, [Names] { return Names; },
+                [](const FString& Item) { return FText::FromString(Item); },
+                [Names, Read] { return FText::FromString(Names[Read()]); },
+                [Names, Write](const FString& Item) { Write(Names.IndexOfByKey(Item)); });
+        };
+        LabeledChoice(TEXT("Window mode"), Modes, [this] { return static_cast<int32>(ReadDisplay().Mode); },
+            [this](int32 Choice) { EditDisplay([Choice](auto& P) { P.Mode = static_cast<EBoingDisplayMode>(Choice); }); });
+        PresentationChoice(TEXT("Monitor"), [this] {
+            DisplayMonitors = Boing::Display::Discover();
+            TArray<FString> Choices{FString()};
+            for (const auto& Monitor : DisplayMonitors) Choices.Add(Monitor.Id);
+            return Choices;
+        }, [this](const FString& Id) { return MonitorCaption(Id); },
+        [this] { return MonitorCaption(ReadDisplay().MonitorId); },
+        [this](const FString& Id) { EditDisplay([&Id](auto& P) { P.MonitorId = Id; }); });
+        PresentationChoice(TEXT("Physical output resolution"), [this] {
+            DisplayMonitors = Boing::Display::Discover();
+            const auto* Monitor = DisplayMonitors.FindByPredicate([this](const auto& Item) {
+                return ReadDisplay().MonitorId.IsEmpty() ? Item.bPrimary : Item.Id == ReadDisplay().MonitorId;
+            });
+            TArray<FString> Choices{ResolutionCaption(FIntPoint::ZeroValue)};
+            if (Monitor)
+            {
+                Choices.AddUnique(ResolutionCaption(Monitor->Desktop));
+                for (FIntPoint Mode : Monitor->Fullscreen)
+                    if (ReadDisplay().Mode != EBoingDisplayMode::Windowed
+                        || (Mode.X <= Monitor->WorkArea.X && Mode.Y <= Monitor->WorkArea.Y))
+                        Choices.AddUnique(ResolutionCaption(Mode));
+            }
+            return Choices;
+        }, [](const FString& Name) { return FText::FromString(Name); },
+        [this] { return FText::FromString(ResolutionCaption(ReadDisplay().Resolution)); },
+        [this](const FString& Size) {
+            FString Width, Height;
+            FIntPoint Resolution = FIntPoint::ZeroValue;
+            if (Size.Split(TEXT(" x "), &Width, &Height))
+                Resolution = {FCString::Atoi(*Width), FCString::Atoi(*Height)};
+            EditDisplay([Resolution](auto& P) { P.Resolution = Resolution; });
+        });
+        LabeledChoice(TEXT("VSync"), {TEXT("Inherited"), TEXT("Off"), TEXT("On")},
+            [this] { return ReadDisplay().VSync + 1; },
+            [this](int32 Choice) { EditDisplay([Choice](auto& P) { P.VSync = Choice - 1; }); });
+        PresentationNumber(TEXT("FPS limit (-1 inherited, 0 uncapped)"), -1, 1000,
+            [this] { return ReadDisplay().FrameLimit; }, [this](double Value) {
+                if (Value != -1 && Value != 0 && Value < 15)
+                {
+                    Feedback = Label(TEXT("Enter -1, 0, or a limit of 15 to 1000 FPS."));
+                    return false;
+                }
+                EditDisplay([Value](auto& P) { P.FrameLimit = Value; }); return true;
+            });
+        PresentationNumber(TEXT("Internal resolution % (0 inherited, 50 to 100)"), 0, 100,
+            [this] { return ReadDisplay().RenderScale; }, [this](double Value) {
+                if (Value != 0 && Value < 50) { Feedback = Label(TEXT("Enter 0 or 50 to 100 percent.")); return false; }
+                EditDisplay([Value](auto& P) { P.RenderScale = Value; }); return true;
+            });
+        LabeledChoice(TEXT("Aspect"), Aspects, [this] { return static_cast<int32>(ReadDisplay().Aspect); },
+            [this](int32 Choice) { EditDisplay([Choice](auto& P) { P.Aspect = static_cast<EBoingDisplayAspect>(Choice); }); });
+        Body->AddSlot().AutoHeight().Padding(0, 4)
+            [SNew(STextBlock).AutoWrapText(true).Text(Label(
+                TEXT("Internal resolution scales scene rendering only. The viewport and PNG use physical pixels. The editor owns physical display modes during PIE.")))];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Button(TEXT("Apply display changes"), [this] {
+            PendingDisplayPreset.Reset();
+            if (DisplayDraft && Owner->ApplyDisplay(*DisplayDraft)) DisplayDraft.Reset();
+            Feedback = FText::FromString(DisplayDraft ? Owner->GetPresets().Message : Owner->GetDisplay().Message);
+            RememberDisplayPreview();
+        })];
+        Body->AddSlot().AutoHeight().Padding(0, 3)[Button(TEXT("Discard display draft"), [this] { DisplayDraft.Reset(); })];
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true)
+            .Text_Lambda([this] { return FText::FromString(Owner->GetDisplay().Message); })];
+    }
+
+    /** Display an inherited resolution or an exact native pixel pair. */
+    static FString ResolutionCaption(FIntPoint Size)
+    {
+        return Size == FIntPoint::ZeroValue ? FString(TEXT("Default / desktop"))
+            : FString::Printf(TEXT("%d x %d"), Size.X, Size.Y);
+    }
+
+    /** Describe the machine's monitor while leaving disconnected saved identifiers intact. */
+    FText MonitorCaption(const FString& Id) const
+    {
+        if (Id.IsEmpty()) return Label(TEXT("Automatic"));
+        const auto* Monitor = DisplayMonitors.FindByPredicate([&Id](const auto& Item) { return Item.Id == Id; });
+        return FText::FromString(Monitor ? Monitor->Name : TEXT("Requested monitor"));
+    }
+
+    /** Start one independently collapsible category. */
+    void Section(const TCHAR* Text, bool bCollapsed = true, TAttribute<bool> Enabled = true, bool bRuntimeTools = false)
+    {
+        Body = SNew(SVerticalBox).IsEnabled_Lambda([this, Enabled, bRuntimeTools] {
+            return Enabled.Get() && (bRuntimeTools || CanEditConfiguration());
+        });
         Sections->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
         [SNew(SExpandableArea).AreaTitle(Label(Text)).InitiallyCollapsed(bCollapsed)
             .HeaderPadding(FMargin(7, 8)).Padding(FMargin(6, 4))
             .BodyContent()[Body.ToSharedRef()]];
     }
 
-    /** Describe the exact mapped Lumen values, or the authored Ultra restore. */
+    /** Describe the actual mapped changes and authored Ultra restore. */
     static FText QualityHelp(EBoingQuality Quality)
     {
-        if (Quality == EBoingQuality::Ultra)
-            return Label(TEXT("Restore the authored Modern Original Lumen values and override flags."));
-        const auto Profile = FBoingRenderProfile::For(Quality);
-        return FText::FromString(FString::Printf(TEXT("Lumen Final Gather %.2f, Lumen Reflections %.2f. Other quality settings are unchanged."),
-            Profile.Gather, Profile.Reflections));
+        return FBoingRenderProfile::Describe(Quality);
     }
 
     /** Preserve camera selection in the applied working configuration. */
     bool HasDraft() const
     {
         const auto& Current = Owner->GetPreferences();
+        if (DisplayDraft && *DisplayDraft != Owner->GetPresets().Working.Display) return true;
         if (AppearanceChanged(true) || AppearanceChanged(false) || BallSetChanged() || SceneEditor->HasDraft() || (CameraEditor && CameraEditor->HasDraft())) return true;
         if (DraftScale != Current.Scale || DraftOpacity != Current.Opacity || DraftMaster != Current.Audio.Master
             || DraftBounce != Current.Audio.Bounce || RotationBox->IsChecked() != Current.Physics.Rotation)
@@ -796,7 +1078,7 @@ private:
             || Value.BallSet != LoadedWorking.BallSet || Value.Room != LoadedWorking.Room
             || Value.RoomMaterial != LoadedWorking.RoomMaterial || Value.Surfaces != LoadedWorking.Surfaces
             || Value.Lighting != LoadedWorking.Lighting || Value.Visualization != LoadedWorking.Visualization
-            || Value.AudioProfile != LoadedWorking.AudioProfile;
+            || Value.AudioProfile != LoadedWorking.AudioProfile || Value.Display != LoadedWorking.Display;
     }
 
     /** Apply every edited field through one validated preference transaction. */
@@ -819,6 +1101,7 @@ private:
         Next.Audio.Bounce = DraftBounce;
         auto Working = Owner->GetPresets().Working;
         Working.Settings = Next;
+        if (DisplayDraft) Working.Display = *DisplayDraft;
         const bool bBall = AppearanceChanged(true);
         const bool bSet = BallSetChanged();
         if (!ReadAppearance(Working, true) || !ReadAppearance(Working, false)) return false;
@@ -837,8 +1120,10 @@ private:
         {
             Feedback = Next.IsValid() ? FText::FromString(Owner->GetPresets().Message)
                 : Label(TEXT("Cannot apply. Check the physics, levels, interface values and unique shortcuts."));
+            RememberDisplayPreview();
             return false;
         }
+        DisplayDraft.Reset();
         RefreshFields();
         Feedback = Label(TEXT("Drafts applied to working configuration."));
         return true;
@@ -888,6 +1173,7 @@ private:
                 || Record.Category == TEXT("demonstration"));
         if (bLoaded)
         {
+            DisplayDraft.Reset();
             // A component load can leave edits from other categories in the working configuration.
             if (!bChanged || Record.Category == TEXT("demonstration")) LoadedWorking = Library.Working;
             if (Record.Category == TEXT("demonstration") || !bChanged)
@@ -896,7 +1182,12 @@ private:
             RefreshFields();
             Feedback = FText::FromString(TEXT("Loaded ") + Record.Name);
         }
-        else Feedback = FText::FromString(Library.Message);
+        else
+        {
+            if (Owner->GetDisplay().IsPending()) PendingDisplayPreset = Id;
+            Feedback = FText::FromString(Library.Message);
+            RememberDisplayPreview();
+        }
         Pending.Reset();
     }
 
@@ -1911,8 +2202,17 @@ private:
     TSharedPtr<SEditableTextBox> PresetName, PresetPath;
     FString PresetCategory = TEXT("demonstration"), PresetId, Pending, ActivePresetId;
     FBoingPresetValue LoadedWorking;
+    TOptional<FBoingDisplayProfile> DisplayDraft;
+    TArray<FBoingMonitorModes> DisplayMonitors;
+    FString PendingDisplayPreset;
+    TSharedPtr<SEditableTextBox> ScreenshotPath, BenchmarkPath;
+    FBoingScreenshotOptions CaptureOptions;
+    EBoingBenchmarkProfile BenchmarkProfile = EBoingBenchmarkProfile::Quick;
+    double BenchmarkSeconds = FBoingBenchmark::DefaultSeconds(EBoingBenchmarkProfile::Quick);
+    bool bBenchmarkFixed = false;
     bool bReviewingClose = false;
     FText Feedback;
+    FText DisplayPreviewNotice;
     double DraftScale = 1, DraftOpacity = 1, DraftMaster = 1, DraftBounce = 1;
     bool bOpen = false;
 };
@@ -1988,7 +2288,8 @@ private:
     {
         const auto View = Viewport.Pin();
         const auto Surface = Panel.Pin();
-        return View && Surface && !Surface->IsOpen() && (View->HasKeyboardFocus() || View->HasFocusedDescendants())
+        return View && Surface && !Surface->IsOpen() && !Owner.GetBenchmark().IsActive()
+            && !Owner.GetDisplay().IsPending() && (View->HasKeyboardFocus() || View->HasFocusedDescendants())
             && !Boing::Cameras::UsesAuthoredView(Owner.GetLiveCamera());
     }
 
@@ -2025,6 +2326,16 @@ FBoingControls::FBoingControls(UBoingWorldSubsystem& Owner, APlayerController& P
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                 [SNew(STextBlock).Text_Lambda([&Owner] { return Owner.GetDiagnostics(); })]
             ]
+        ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(18)
+        [
+            SNew(SBorder).Padding(10).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+                .BorderBackgroundColor(FLinearColor(0.035f, 0.05f, 0.075f, 0.96f))
+                .Visibility_Lambda([&Owner] { return Owner.GetScreenshot().HasRecentFeedback()
+                    ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                [SNew(STextBlock).WrapTextAt(640).Text_Lambda([&Owner] {
+                    return FText::FromString(Owner.GetScreenshot().GetStatus());
+                })]
         ];
     Viewport->AddViewportWidgetContent(Root.ToSharedRef(), 40);
     Keyboard = MakeShared<FBoingInput>(Owner, Panel.ToSharedRef(), Viewport->GetGameViewportWidget());

@@ -11,16 +11,22 @@ class APostProcessVolume;
 class ULightComponent;
 class UMaterialInstanceDynamic;
 
-/** Post-process quality scales for the two Lumen paths affected by presets. */
+/** Local post-process policy. Ultra reinstalls the saved authored settings and override bits. */
 struct FBoingRenderProfile
 {
     float Gather;
     float Reflections;
+    float SceneDetail;
+    float TraceRoughness;
+    bool bScreenSpace;
+    bool bUseAuthored;
 
     /** Map available presets to explicit settings. Ultra uses the authored values. */
     static FBoingRenderProfile For(EBoingQuality Quality);
     /** Return the label displayed by the interface and diagnostics. */
     static const TCHAR* Name(EBoingQuality Quality);
+    /** Describe reflections, GI and scope of the change for the controls. */
+    static FText Describe(EBoingQuality Quality);
 };
 
 /** Cache per-world authored state and apply local options without process-wide CVars. */
@@ -39,8 +45,14 @@ private:
     float OriginalRadiance = 0;
     float OriginalGather = 0;
     float OriginalReflections = 0;
+    float OriginalSceneDetail = 0;
+    float OriginalTraceRoughness = 0;
+    uint8 OriginalReflectionMethod = 0;
     bool bOriginalGatherOverride = false;
     bool bOriginalReflectionOverride = false;
+    bool bOriginalDetailOverride = false;
+    bool bOriginalRoughnessOverride = false;
+    bool bOriginalMethodOverride = false;
     bool bOriginalRayLightingOverride = false;
     ELumenRayLightingModeOverride OriginalRayLighting{};
 };

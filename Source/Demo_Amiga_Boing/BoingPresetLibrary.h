@@ -5,6 +5,7 @@
 #pragma once
 
 #include "BoingDemoSettings.h"
+#include "BoingDisplay.h"
 #include "BoingBallSet.h"
 #include "BoingCameraProfile.h"
 #include "BoingSceneDefinition.h"
@@ -20,6 +21,7 @@ struct FBoingPresetValue
     FBoingCameraProfile Camera;
     FBoingVisualizationProfile Visualization;
     Boing::AudioProfile AudioProfile;
+    FBoingDisplayProfile Display;
 
     /** Map legacy wide-only callers to the authored Wide profile. */
     FBoingCameraProfile EffectiveCamera() const
@@ -27,6 +29,14 @@ struct FBoingPresetValue
         auto Result = Camera;
         if (bWide && Result.Mode == EBoingCameraMode::Original)
             Result.Mode = EBoingCameraMode::Wide;
+        return Result;
+    }
+    /** Compose the display aspect for projection without modifying the selected camera preset. */
+    FBoingCameraProfile EffectivePresentationCamera() const
+    {
+        auto Result = EffectiveCamera();
+        if (Display.Aspect != EBoingDisplayAspect::Inherit)
+            Result.bFourThree = Display.Aspect == EBoingDisplayAspect::ClassicFourThree;
         return Result;
     }
     FBoingBallDefinition Ball;

@@ -1,5 +1,9 @@
 # Known issues - Amiga Boing
 
+- Alpha.7 PNG capture uses the native SDR viewport. HDR capture and custom-size screenshots are outside this release path.
+- Display presets retain requested monitor and mode values when the local machine applies a safe fallback. PIE keeps its editor-owned physical window.
+- Integrated benchmarks report unavailable engine timings explicitly and abort a trial on viewport resize. Compare runs with matched window, graphics, audio, and interface state.
+
 - Alpha.1 protects unsaved edits through ordinary Windows close requests. Forced process termination, application crashes and shutdown paths that bypass the viewport callback can close the game without a prompt.
 - If a preset import matches one local record by ID and another by name, Import as New is the available merge choice. This avoids redirecting an existing record's dependents to an ambiguous target.
 

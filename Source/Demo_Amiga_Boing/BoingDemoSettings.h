@@ -10,7 +10,7 @@
 #include "BoingAudioPolicy.h"
 
 /** Local actions in the order used by the settings file and interface. */
-enum class EBoingAction : uint8 { Panel, Pause, Reset, Diagnostics, Close, Mute, Count };
+enum class EBoingAction : uint8 { Panel, Pause, Reset, Diagnostics, Close, Mute, Screenshot, Count };
 
 /** Rendering presets ordered from lowest workload to the approved baseline. */
 enum class EBoingQuality : uint8 { Low, Medium, High, Ultra };
@@ -27,13 +27,13 @@ struct FBoingDemoSettings
     bool bDiagnostics = false;
     double Scale = 1;
     double Opacity = 0.96;
-    TArray<FKey> Keys{EKeys::F1, EKeys::SpaceBar, EKeys::R, EKeys::F2, EKeys::Escape, EKeys::F4};
+    TArray<FKey> Keys{EKeys::F1, EKeys::SpaceBar, EKeys::R, EKeys::F2, EKeys::Escape, EKeys::F4, EKeys::F12};
 
     /** Construct the approved factory preferences. */
     static FBoingDemoSettings Defaults() { return {}; }
     /** Validate the complete snapshot before applying it. */
     bool IsValid() const;
-    /** Serialize a valid snapshot using format version 2. */
+    /** Serialize a valid snapshot using format version 3. */
     FString Encode() const;
     /** Parse and validate a complete snapshot, leaving the output intact on failure. */
     static bool Decode(const FString& Text, FBoingDemoSettings& Out);

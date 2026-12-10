@@ -176,6 +176,8 @@ public:
     void Observe(const Boing::Playback& Live, const FBoingPresetValue& Value, bool bNewContacts);
     /** Publish selected multi-ball observation data without mutating playback. */
     void Observe(const Boing::MultiPlayback& Live, const FBoingPresetValue& Value, bool bNewContacts);
+    /** Temporarily hide diagnostics without changing observations or viewport preferences. */
+    void SetCaptureSuppressed(bool bSuppressed);
     /** Read the current educational summary between presentation refreshes. */
     const FText& GetSummary() const;
     /** Report the count of stored samples, useful for soak qualification. */

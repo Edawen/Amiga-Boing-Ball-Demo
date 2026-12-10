@@ -17,7 +17,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.8.0 — Automated testing.
 - v0.9.0 — Release preparation.
 - v1.0.0 — Independently accepted internal Windows production baseline. Clean-machine testing and public distribution authorization remain open.
-- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Alpha.5 is technically accepted. Only alpha.6 is authorized. See the [alpha.6 checklist](docs/V110_ALPHA6_ACCEPTANCE_CHECKLIST.md).
+- v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Alpha.6 is technically accepted. Only alpha.7 is authorized. See the [alpha.7 checklist](docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md).
 - v1.x — Preserve the shared architecture's cross-platform suitability. Android development begins no earlier than v2.0.0.
 - v2.0.0 — Android support.
 
@@ -44,3 +44,8 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - Parameterize scene construction constants.
 - Provide complete reproducible scene construction.
 - Add automated source regression tests.
+
+## Beta usability review
+
+- Inspect educational trajectory contrast against the room grid.
+- Review readability and sizing of the lower-right physics telemetry panel.

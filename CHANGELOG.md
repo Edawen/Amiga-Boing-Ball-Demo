@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0-alpha.7
+
+- Add integrated runtime benchmarks, statistical results and JSON and CSV export.
+- Add verified native PNG capture with clean and interface-inclusive modes, optional metadata and a remappable shortcut.
+- Activate reusable Display profiles with mode discovery, a confirmation deadline and safe fallback.
+- Extend Graphics Quality profiles while retaining the authored Ultra settings.
+- Record alpha.6 technical acceptance in an external receipt.
+
 ## v1.1.0-alpha.6
 
 - Add opt-in educational overlays, isolated prediction, measured SI telemetry and protected Visualization presets.

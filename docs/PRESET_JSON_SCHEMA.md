@@ -1,6 +1,6 @@
 # Preset JSON schema
 
-The [versioned schema](preset-library.schema.json) describes three document kinds. All use stable identifiers and the validated version-2 settings value.
+The [versioned schema](preset-library.schema.json) describes three document kinds. All use stable identifiers and validated settings values.
 
 | Format | Purpose | Contents |
 | --- | --- | --- |
@@ -32,3 +32,9 @@ Each value includes a camera object. Mode and projection have stable integer cod
 Every value adds closed objects `audio_profile` and `visualization`. Audio stores five sound banks in Floor, Wall, Ceiling, Pair and Front order and specifies finite pitch, distances, impact thresholds, and voice limits. The runtime also validates the full pitch interval and ensures the full-response speed is at least the impact threshold. A Ball or Ball Set instance can reference a named `audio_id`. A resolved override uses an `audio` object containing the version-2 gain and switch fields plus `profile`. Independent snapshots embed override values. Working rows cache the applied values.
 
 Visualization stores the enabled flags, a stable selected ball identity, simulation-time durations and cadence, vector scale and line width, and eight six-digit RGB colors. Empty selection means all balls. `original-single` identifies the authored sphere. Versions 1 through 5 remain readable.
+
+## Version 7
+
+Every value adds a `display` object. It stores the requested width and height in output pixels, an optional local monitor ID, window mode, VSync, frame-rate cap, primary render scale and framing aspect. Width and height must either both be zero for automatic selection or both be valid pixel counts. Window mode codes 0 through 3 are Inherit, Windowed, Borderless and Fullscreen. Aspect codes 0 through 2 are Camera profile, Native and Classic 4:3. VSync uses -1 for Inherit, 0 for Off and 1 for On. Frame limits use -1 for Inherit and 0 for Uncapped, with positive limits from 15 to 1000 FPS. Render scale is zero for Inherit or 50 to 100 percent for an explicit request.
+
+Link maps include a Display component. Hardware capability checks and fallback are local to the running application. Named records and independent snapshots retain the requested portable values. The modified settings version 3 adds the screenshot binding as a seventh key. Older settings with six bindings remain readable within the library. See [Display configuration](DISPLAY_CONFIGURATION.md) and [Migration](PRESET_MIGRATION.md).

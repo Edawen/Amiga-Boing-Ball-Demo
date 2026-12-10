@@ -12,6 +12,9 @@
 #include "BoingMultiPlayback.h"
 #include "BoingCustomScene.h"
 #include "BoingVisualization.h"
+#include "BoingBenchmark.h"
+#include "BoingDisplay.h"
+#include "BoingScreenshot.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -128,12 +131,68 @@ public:
     /** Count visible presentation spheres for runtime diagnostics. */
     UFUNCTION(BlueprintPure, Category="Boing")
     int32 GetActiveBallCount() const { return MultiBalls.IsEmpty() ? (Ball.IsValid() ? 1 : 0) : MultiBalls.Num(); }
+    /** Start a controlled benchmark after the interface has checked its drafts. */
+    bool StartBenchmark(EBoingBenchmarkProfile Profile, double Seconds, bool bFixed, const FString& Name, FString& Error);
+    /** Cancel sampling and restore the complete pre-trial state. */
+    void CancelBenchmark();
+    /** Read completed results and cached progress. */
+    const FBoingBenchmark& GetBenchmark() const { return Benchmark; }
+    /** Request an ordinary game viewport PNG independent of editor automation. */
+    bool CaptureScreenshot(const FBoingScreenshotOptions& Options, const FString& Name, FString& Error);
+    /** Expose request completion and error status to the local controls. */
+    const FBoingScreenshot& GetScreenshot() const { return Screenshot; }
+    /** Start a display-only edit through the complete scene transaction. */
+    bool ApplyDisplay(const FBoingDisplayProfile& Profile);
+    /** Accept the preview and commit the staged configuration. */
+    bool KeepDisplay();
+    /** Restore the previous display request without persisting draft settings. */
+    void RevertDisplay();
+    /** Read confirmation deadline and machine-specific mode feedback. */
+    const FBoingDisplaySession& GetDisplay() const { return Display; }
 
 protected:
     /** Restrict creation to gameplay worlds, including PIE. */
     virtual bool DoesSupportWorldType(EWorldType::Type WorldType) const override;
 
 private:
+    /** Mutable configuration is saved only by the normal (non-benchmark) path. */
+    bool ApplyConfigurationInternal(const FBoingPresetValue& Value, bool bReset, bool bReapplyCamera,
+        bool bTemporary, bool bConfirmedDisplay);
+    /** Prepare the next trial without writing user settings or creating capture files. */
+    void PrepareBenchmarkTrial();
+    /** Sample only while an integrated benchmark is active. */
+    void UpdateBenchmark();
+    /** Read counters and the most recent playback update timing. */
+    FBoingBenchmarkCounters BenchmarkCounters() const;
+    /** Restore analytical pose, camera, settings, and educational observations from the checkpoint. */
+    void RestoreBenchmark();
+
+    /** The checkpoint owns simulation copies for exact restoration, including backlog and pause. */
+    struct FBenchmarkCheckpoint
+    {
+        FBoingPresetValue Working;
+        Boing::Playback Single;
+        Boing::MultiPlayback Multiple;
+        FBoingCameraProfile Camera;
+        TUniquePtr<FBoingVisualization> History;
+        EBoingBenchmarkProfile Profile = EBoingBenchmarkProfile::Quick;
+        FString Demonstration;
+        bool bFixed = false;
+        double SampleDeadline = 0;
+        double PresentationError = 0;
+        uint64 Samples = 0;
+        uint64 Outside = 0;
+        uint64 Overlaps = 0;
+    };
+    TUniquePtr<FBenchmarkCheckpoint> BeforeBenchmark;
+    FBoingBenchmark Benchmark;
+    FIntPoint BenchmarkViewportSize = FIntPoint::ZeroValue;
+    FBoingScreenshot Screenshot;
+    FBoingDisplaySession Display;
+    TOptional<FBoingPresetValue> PendingDisplay;
+    bool bPendingDisplayReset = false;
+    bool bPendingDisplayCamera = false;
+
     /** Transient sphere and its per-ball authored orientation and physical radius. */
     struct FPresentedBall
     {
@@ -209,6 +268,8 @@ private:
     TOptional<FVector> FollowPosition() const;
     /** Plan and install an advanced camera without changing the applied configuration. */
     bool PresentCamera(const FBoingCameraProfile& Profile, double Aspect, TOptional<FVector> Follow);
+    /** Apply the current display aspect to a camera copy without editing the camera preset. */
+    FBoingCameraProfile DisplayCamera(const FBoingCameraProfile& Profile) const;
     /** Update the optical view after radius changes without accumulating camera retreat. */
     void FitCamera();
     /** Lazily create a world-local instance of the cooked custom material. */

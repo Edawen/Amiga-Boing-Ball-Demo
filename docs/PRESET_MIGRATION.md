@@ -21,3 +21,7 @@ The next atomic save writes version 5. Older false wide flags map to the authore
 ## Alpha.5 to alpha.6
 
 The next atomic save writes version 6. Version-5 working values, named records, defaults and portable demonstrations retain their exact identities and legacy audio preferences. Legacy records receive the Original sample bank and disabled educational overlays unless the new version explicitly stores other choices. Historic factory IDs such as `factory:classic-audio`, `factory:ornament-audio` and `factory:laboratory-diagnostics` retain their former semantics for explicitly linked custom records. The protected themed demonstrations now link to the new reusable profiles. Opening a legacy file leaves its bytes available under the ordinary atomic backup policy. Display labels introduced by new factory components may coincide with legacy custom names. Stable IDs distinguish those entries.
+
+## Alpha.6 to alpha.7
+
+Version-6 documents receive inherited Display values. Every linked demonstration adds an explicit `factory:display` reference. Existing IDs, names, selections and defaults are retained. An imported legacy independent demonstration still follows its saved camera aspect. The factory display profile preserves startup window mode, VSync, FPS and render scale. The first normal save writes version 7 and retains the prior validated primary as a backup. Legacy shortcuts retain their order and an available screenshot binding is added during migration.

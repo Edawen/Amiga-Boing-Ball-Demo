@@ -88,6 +88,13 @@ public:
         if (Batch && Batch->IsRegistered()) Batch->DestroyComponent();
     }
 
+    /** Change only the line batch scene proxy visibility and keep its pending observations. */
+    void SetCaptureSuppressed(bool bSuppressed)
+    {
+        if (Batch) Batch->SetVisibility(!bSuppressed);
+        if (Overlay) Overlay->SetVisibility(bSuppressed ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+    }
+
     /** Rebuild track metadata and clear trails, forecasts, contacts and clocks. */
     void Reset(const FBoingPresetValue& Value)
     {
@@ -476,6 +483,11 @@ void FBoingVisualization::Observe(const Boing::Playback& Live, const FBoingPrese
 void FBoingVisualization::Observe(const Boing::MultiPlayback& Live, const FBoingPresetValue& Value, bool bNewContacts)
 {
     View->Observe(Live, Value, bNewContacts);
+}
+
+void FBoingVisualization::SetCaptureSuppressed(bool bSuppressed)
+{
+    View->SetCaptureSuppressed(bSuppressed);
 }
 
 const FText& FBoingVisualization::GetSummary() const { return View->Summary; }

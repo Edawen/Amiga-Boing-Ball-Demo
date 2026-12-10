@@ -119,7 +119,7 @@ def educational_runtime(run, defaults):
     """Exercise a genuine alpha.5 snapshot and reset/cleanup through live Production PIE."""
     from tools.boing_qualification_checks import reference_members
     from tools.boing_qualification_editor import owned_pie, remote_python
-    from tools.qualify_boing import json_write
+    from tools.qualify_boing import json_write, project_version
 
     legacy_name = "docs/examples/Christmas-Ornaments.json"
     bundle = json.loads(reference_members("1.1.0-alpha.5", (legacy_name,))[legacy_name])
@@ -161,9 +161,19 @@ print('BOING_ALPHA6_LIFECYCLE_PASS')
         raise ValueError("Live educational reset, single-step, or migration did not pass")
     migrated = json.loads(destination.read_bytes())["records"][0]["value"]
     original = record["value"]
-    for key in ("ball", "material", "ball_set", "room", "surfaces", "lighting", "camera", "settings"):
+    for key in ("ball", "material", "ball_set", "room", "surfaces", "lighting", "camera"):
         if migrated[key] != original[key]:
             raise ValueError(f"Version-5 Christmas snapshot changed its legacy {key} values")
+    expected_settings = original["settings"].copy()
+    if project_version() == "1.1.0-alpha.7":
+        if "F12" in expected_settings["keys"]:
+            raise ValueError("The preserved Christmas fixture unexpectedly uses the screenshot binding")
+        expected_settings.update(version=3, keys=[*expected_settings["keys"], "F12"])
+        if migrated["display"] != {"width": 0, "height": 0, "mode": 0, "monitor": "", "vsync": -1,
+                                    "frame_limit": -1, "render_scale": 0, "aspect": 0}:
+            raise ValueError("The legacy Christmas fixture did not retain inherited display settings")
+    if migrated["settings"] != expected_settings:
+        raise ValueError("The migrated Christmas snapshot changed its legacy settings")
     if migrated["audio_profile"]["sounds"] != ["original"] * 5 or any(
             migrated["visualization"][switch] for switch in SWITCHES):
         raise ValueError("Migrated historical snapshot received new thematic presentation")

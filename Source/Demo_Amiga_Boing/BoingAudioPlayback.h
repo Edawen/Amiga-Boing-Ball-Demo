@@ -34,6 +34,8 @@ public:
     void Stop();
     /** Stop all voices and start a new collision sequence. */
     void Reset();
+    /** Count live submitted components for an on-demand benchmark sample. */
+    int32 CountPlayingVoices() const;
 
 private:
     /** Preserve the accepted Original mixer submission parameters and event policy. */

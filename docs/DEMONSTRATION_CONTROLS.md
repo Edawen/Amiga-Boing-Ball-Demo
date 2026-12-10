@@ -10,14 +10,9 @@ Factory physics uses gravity 980 cm/s², restitution 1, position (0, 0, 400) cm,
 
 **Default camera** is the accepted fitted v0.4.0 view. **Wide camera** adds a 475 cm axial retreat to the same fixed camera. The retreat increases the sphere envelope's clearance on every frustum side. Both retain the authored 18 mm lens and 16:9 composition. The F1 Camera section saves the applied profile or stages new camera settings. Advanced envelope and inspection views are available in the same gameplay world. See [camera controls](CAMERA_CONTROLS.md). Gameplay remains pawn-free.
 
-| Preset | Lumen final gather | Lumen reflection quality |
-| --- | ---: | ---: |
-| Low | 0.5 | 0.5 |
-| Medium | 1.0 | 0.75 |
-| High | 2.0 | 1.0 |
-| Ultra | 4.0 | 2.0 |
+The **Graphics Quality** section controls live post-processing, dynamic shadows and additional floor reflection. Ultra restores the authored Modern Original settings. The floor switch controls the analytical sphere projection in Modern Original and the clear-coat contribution on custom floors. Ordinary PBR reflections can remain visible. See [graphics quality presets](GRAPHICS_QUALITY_PRESETS.md) for actual mappings and measured differences. The v0.4.0 L03 and L04 waivers remain recorded.
 
-Ultra restores the authored values and override flags, reproducing the accepted profile. The table lists the accepted project's values. Dynamic shadows gates the map's authored shadow casters. Floor reflection controls the analytical sphere projection in Modern Original. On a custom floor it toggles the extra clear coat, which can leave ordinary PBR reflections visible. Hover the rendering controls to see their individual effects. They apply live without a renderer restart. Project-wide Lumen mode, VSM, TSR, exposure and internal render resolution remain outside the UI. The v0.4.0 L03 and L04 waivers remain recorded.
+The **Display** section independently sets the window, output resolution, internal rendering scale and aspect. The panel also offers [integrated benchmarks](INTEGRATED_BENCHMARKS.md) and [PNG capture](SCREENSHOT_CAPTURE.md). See [display configuration](DISPLAY_CONFIGURATION.md) and [display recovery](DISPLAY_RECOVERY.md).
 
 F1 groups the existing controls in independently collapsible sections. In Presets, select a category and a named record. Use **Save working as new** to create a component or independent demonstration. Select **Create linked** to explicitly choose the named components of a complete demonstration by stable ID. See [preset architecture](PRESET_ARCHITECTURE.md) and [import and export](PRESET_IMPORT_EXPORT.md).
 

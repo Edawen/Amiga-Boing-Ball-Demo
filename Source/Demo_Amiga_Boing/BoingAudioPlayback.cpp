@@ -244,6 +244,15 @@ bool FBoingAudioPlayback::Submit(UWorld& World, USoundWave* Sound, USoundAttenua
     return true;
 }
 
+int32 FBoingAudioPlayback::CountPlayingVoices() const
+{
+    int32 Count = 0;
+    for (const FVoice& Voice : Voices)
+        if (const auto* Component = Voice.Component.Get(); Component && Component->IsPlaying())
+            ++Count;
+    return Count;
+}
+
 void FBoingAudioPlayback::Stop()
 {
     for (const auto& Voice : Voices)

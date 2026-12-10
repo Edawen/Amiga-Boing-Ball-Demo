@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.5 is independently accepted. Only alpha.6 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.6 is independently accepted. Only alpha.7 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -59,3 +59,7 @@ See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).
 ## Alpha.6 execution
 
 Use observed physics state for opt-in profiles and predicted traces from copied solvers. Route original synthesized banks through the collision audio dispatcher. Migrate library values at the next atomic save and verify native captures, recorded audio, prerequisite performance, and both 30-minute live soaks before freezing the source candidate. See the [alpha.6 checklist](V110_ALPHA6_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.7 execution
+
+Use the native viewport for clean and inclusive PNGs. Collect integrated benchmarks in memory, then publish structured reports after sampling. Resolve portable Display requests against the local monitor configuration and require a timed choice for disruptive previews. Compare all four renderer profiles at matched native scales and retain authored Ultra. Verify the cooked evidence and both live Release stability sessions before staging the candidate. See the [alpha.7 checklist](V110_ALPHA7_ACCEPTANCE_CHECKLIST.md).

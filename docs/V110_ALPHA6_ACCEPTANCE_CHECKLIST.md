@@ -23,7 +23,7 @@ Reread after context compaction. Statuses are PASS, FAIL, BLOCKED, NOT TESTED an
 | D01 | Preserve exact Modern Original, integrate Retro, Bells, Metallic and Physics Laboratory appropriately. | PASS | PIE verified all six protected demos and Modern Original matched references. Classic Retro, Bells and Metallic were acoustically qualified. |
 | D02 | Verify updated Christmas and legacy snapshot imports and modular linked/snapshot behavior. | PASS | Live Christmas export carries Bells. Validated a genuine independently accepted v5 Christmas snapshot in current PIE. |
 | D03 | Preserve PRESET-001 through PRESET-005 and migrate v5 while retaining custom records, choices and defaults. | PASS | Production migration and transfer automation passed, including stable named references and preserved historical explicit choices. |
-| T01 | Add production behavioral tests for numerical visualization, serialization, audio policy, dependencies and migration. | PASS | 45 Python regressions, production standalone audio coverage and 24 development Unreal automation cases passed, including typed profiles, visualization math/history, linked transfer and snapshots. |
+| T01 | Add production behavioral tests for numerical visualization, serialization, audio policy, dependencies and migration. | PASS | 46 Python regressions, production standalone audio coverage and 24 development Unreal automation cases passed, including typed profiles, visualization math/history, linked transfer and snapshots. |
 | T02 | Run complete Python, native, Unreal automation and exact 72,000-state/897-contact comparison. | PASS | Complete Release passed Python, native, current Unreal automation and the exact accepted simulation comparison. |
 | L01 | Compile and run Unreal PIE and cooked Win64, with authentic 1080p/4K overlay and control captures. | PASS | Current Development Editor and isolated cooked Win64 verified. Release contains ten native educational captures. |
 | L02 | Capture actual audible gameplay and verify profiles, overrides and collision timing through Windows output. | PASS | Windows synchronized loopback matched actual impact output, every new audible bank, deliberate Silent and mixed overrides. |
@@ -32,15 +32,19 @@ Reread after context compaction. Statuses are PASS, FAIL, BLOCKED, NOT TESTED an
 | Q02 | Verify the 30-minute live Modern Original soak. | PASS | Validated the unchanged runtime's default soak at 1834.207 wall and 1804.850000 simulated seconds with zero out-of-bounds, dropped time and mixer warnings. |
 | Q03 | Verify a 30-minute customized multi-ball overlay and audio soak with original and failed evidence retained. | PASS | Fresh custom live run reached 1830.185 wall and 1800.458333 simulated seconds, 925 pair contacts and zero instability. |
 | N01 | Document visualization, physical assumptions, audio synthesis, overrides, schema, migration and current limits. | PASS | Requested guides describe equations, audio provenance, inheritance, preset migration, numerical limits and observed tradeoffs. |
-| Z01 | Stage, extract, verify and promote the candidate ZIP with evidence and the portable Christmas example. | NOT TESTED | Pending current evidence. |
-| Z02 | Independent technical acceptance of the frozen alpha.6 candidate. | BLOCKED | Independent technical review follows verified candidate delivery. |
+| Z01 | Stage, extract, verify and promote the candidate ZIP with evidence and the portable Christmas example. | PASS | Temporary archive verification, promotion and fresh extraction passed with 994 manifest entries. |
+| Z02 | Independent technical acceptance of the frozen alpha.6 candidate. | PASS | Release-owner independent technical acceptance recorded in the separate technical receipt for the unchanged archive. |
 
 ## Implementation plan
 
-1. [ ] Exercise reusable profiles and reference transfer through production preset tests. Keep legacy audio preferences and diagnostics decoding intact. Add explicit typed profiles to schema version 6.
-2. [ ] Implement bounded visualization using live observation capture, copied numerical prediction and lightweight viewport presentation. Keep the default overlay disabled.
-3. [ ] Extend audio routing through the existing dispatcher and create original source WAVs and supported Unreal assets. Keep global mute and the qualified Original path.
-4. [ ] Integrate working edits, named presets, per-ball overrides, factory demonstrations and optional telemetry in collapsed Slate sections. Preserve immutable factory values and PRESET-001 through PRESET-005.
-5. [ ] Exercise current Editor and cooked builds, authentic visual and recorded audible evidence, bounded resource behavior and Release with two live soaks. Verify the temporary archive before promotion and pause for independent review.
+1. [x] Exercise reusable profiles and reference transfer through production preset tests. Keep legacy audio preferences and diagnostics decoding intact. Add explicit typed profiles to schema version 6.
+2. [x] Implement bounded visualization using live observation capture, copied numerical prediction and lightweight viewport presentation. Keep the default overlay disabled.
+3. [x] Extend audio routing through the existing dispatcher and create original source WAVs and supported Unreal assets. Keep global mute and the qualified Original path.
+4. [x] Integrate working edits, named presets, per-ball overrides, factory demonstrations and optional telemetry in collapsed Slate sections. Preserve immutable factory values and PRESET-001 through PRESET-005.
+5. [x] Exercise current Editor and cooked builds, authentic visual and recorded audible evidence, bounded resource behavior and Release with two live soaks. Verify the temporary archive before promotion and pause for independent review.
 
 At staging: 28 PASS, 0 FAIL, 1 BLOCKED, 1 NOT TESTED, 0 WAIVED. The post-staging receipt records temporary verification and promotion.
+
+After local verification: 29 PASS, 0 FAIL, 1 BLOCKED, 0 NOT TESTED, 0 WAIVED.
+
+After independent technical acceptance: 30 PASS, 0 FAIL, 0 BLOCKED, 0 NOT TESTED, 0 WAIVED.

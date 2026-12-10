@@ -3142,6 +3142,587 @@
           }
         }
       ]
+    },
+    "settingsV3": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "audio": {
+          "type": "object",
+          "properties": {
+            "master": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "bounce": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "spatial": {
+              "type": "boolean"
+            },
+            "front": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "master",
+            "bounce",
+            "enabled",
+            "muted",
+            "spatial",
+            "front"
+          ],
+          "additionalProperties": false
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "restitution": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "initial_velocity": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -5000,
+            "maximum": 5000
+          }
+        },
+        "angular_velocity": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          }
+        },
+        "rotation": {
+          "type": "boolean"
+        },
+        "playback_speed": {
+          "enum": [
+            0.25,
+            0.5,
+            1,
+            2
+          ]
+        },
+        "quality": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "shadows": {
+          "type": "boolean"
+        },
+        "reflection": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "boolean"
+        },
+        "ui_scale": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1.5
+        },
+        "ui_opacity": {
+          "type": "number",
+          "minimum": 0.65,
+          "maximum": 1
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "required": [
+        "version",
+        "audio",
+        "gravity",
+        "restitution",
+        "initial_velocity",
+        "angular_velocity",
+        "rotation",
+        "playback_speed",
+        "quality",
+        "shadows",
+        "reflection",
+        "diagnostics",
+        "ui_scale",
+        "ui_opacity",
+        "keys"
+      ],
+      "additionalProperties": false
+    },
+    "displayV7": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "mode": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "monitor": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "vsync": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "frame_limit": {
+          "oneOf": [
+            {
+              "enum": [
+                -1,
+                0
+              ]
+            },
+            {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 1000
+            }
+          ]
+        },
+        "render_scale": {
+          "oneOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 100
+            }
+          ]
+        },
+        "aspect": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "mode",
+        "monitor",
+        "vsync",
+        "frame_limit",
+        "render_scale",
+        "aspect"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "width": {
+              "const": 0
+            },
+            "height": {
+              "const": 0
+            }
+          }
+        },
+        {
+          "properties": {
+            "width": {
+              "minimum": 320
+            },
+            "height": {
+              "minimum": 240
+            }
+          }
+        }
+      ]
+    },
+    "valueV7": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/settings"
+            },
+            {
+              "$ref": "#/$defs/settingsV3"
+            }
+          ]
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ballV6"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSetV6"
+        },
+        "room": {
+          "$ref": "#/$defs/room"
+        },
+        "room_material": {
+          "$ref": "#/$defs/roomMaterial"
+        },
+        "lighting": {
+          "$ref": "#/$defs/lighting"
+        },
+        "surfaces": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/roomMaterial"
+          }
+        },
+        "camera": {
+          "$ref": "#/$defs/cameraV5"
+        },
+        "audio_profile": {
+          "$ref": "#/$defs/audioProfileV6"
+        },
+        "visualization": {
+          "$ref": "#/$defs/visualizationV6"
+        },
+        "display": {
+          "$ref": "#/$defs/displayV7"
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set",
+        "room",
+        "room_material",
+        "lighting",
+        "surfaces",
+        "camera",
+        "audio_profile",
+        "visualization",
+        "display"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "camera": {
+                "properties": {
+                  "mode": {
+                    "const": 1
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "wide": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "wide": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "workingV7": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/settings"
+            },
+            {
+              "$ref": "#/$defs/settingsV3"
+            }
+          ]
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "ball": {
+          "$ref": "#/$defs/ballV6"
+        },
+        "material": {
+          "$ref": "#/$defs/material"
+        },
+        "ball_set": {
+          "$ref": "#/$defs/ballSetV6"
+        },
+        "resolved_balls": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/resolvedBallV6"
+          }
+        },
+        "room": {
+          "$ref": "#/$defs/room"
+        },
+        "room_material": {
+          "$ref": "#/$defs/roomMaterial"
+        },
+        "lighting": {
+          "$ref": "#/$defs/lighting"
+        },
+        "surfaces": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/roomMaterial"
+          }
+        },
+        "camera": {
+          "$ref": "#/$defs/cameraV5"
+        },
+        "audio_profile": {
+          "$ref": "#/$defs/audioProfileV6"
+        },
+        "visualization": {
+          "$ref": "#/$defs/visualizationV6"
+        },
+        "display": {
+          "$ref": "#/$defs/displayV7"
+        }
+      },
+      "required": [
+        "settings",
+        "wide",
+        "ball",
+        "material",
+        "ball_set",
+        "resolved_balls",
+        "room",
+        "room_material",
+        "lighting",
+        "surfaces",
+        "camera",
+        "audio_profile",
+        "visualization",
+        "display"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "camera": {
+                "properties": {
+                  "mode": {
+                    "const": 1
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "wide": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "wide": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "recordV7": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/customId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "enum": [
+            "physics",
+            "audio",
+            "rendering",
+            "camera",
+            "visualization",
+            "ball",
+            "ball-material",
+            "ball-set",
+            "room",
+            "room-material",
+            "lighting",
+            "display",
+            "demonstration"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/valueV7"
+        },
+        "links": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "physics": {
+                  "$ref": "#/$defs/id"
+                },
+                "audio": {
+                  "$ref": "#/$defs/id"
+                },
+                "rendering": {
+                  "$ref": "#/$defs/id"
+                },
+                "camera": {
+                  "$ref": "#/$defs/id"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-material": {
+                  "$ref": "#/$defs/id"
+                },
+                "ball-set": {
+                  "$ref": "#/$defs/id"
+                },
+                "room": {
+                  "$ref": "#/$defs/id"
+                },
+                "room-material": {
+                  "$ref": "#/$defs/id"
+                },
+                "lighting": {
+                  "$ref": "#/$defs/id"
+                },
+                "display": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "physics",
+                "audio",
+                "rendering",
+                "camera",
+                "visualization",
+                "ball",
+                "ball-material",
+                "ball-set",
+                "room",
+                "room-material",
+                "lighting",
+                "display"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "value",
+        "links"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "demonstration"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "links": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "oneOf": [
@@ -3677,6 +4258,97 @@
           "maxItems": 512,
           "items": {
             "$ref": "#/$defs/recordV6"
+          }
+        },
+        "selected": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "selected"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 7
+        },
+        "format": {
+          "const": "library"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV7"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        },
+        "working": {
+          "$ref": "#/$defs/workingV7"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults",
+        "working"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 7
+        },
+        "format": {
+          "const": "library-export"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV7"
+          }
+        },
+        "defaults": {
+          "$ref": "#/$defs/defaults"
+        }
+      },
+      "required": [
+        "version",
+        "format",
+        "records",
+        "defaults"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 7
+        },
+        "format": {
+          "const": "bundle"
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/recordV7"
           }
         },
         "selected": {

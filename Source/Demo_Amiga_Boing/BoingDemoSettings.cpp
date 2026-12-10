@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
 // Copyright 2026 Edward Teach Computing. All rights reserved.
-// Read version-1 and version-2 preferences and write the current version.
+// Read previous preferences and write the current shortcut format.
 #include "BoingDemoSettings.h"
 
 #include "Dom/JsonObject.h"
@@ -75,7 +75,7 @@ FString FBoingDemoSettings::Encode() const
 {
     check(IsValid());
     TSharedRef<FJsonObject> Object = MakeShared<FJsonObject>();
-    Object->SetNumberField(TEXT("version"), 2);
+    Object->SetNumberField(TEXT("version"), 3);
     TSharedRef<FJsonObject> AudioFields = MakeShared<FJsonObject>();
     AudioFields->SetNumberField(TEXT("master"), Audio.Master);
     AudioFields->SetNumberField(TEXT("bounce"), Audio.Bounce);
@@ -114,7 +114,7 @@ bool FBoingDemoSettings::Decode(const FString& Text, FBoingDemoSettings& Out)
     double Format = 0, QualityNumber = -1;
     const TArray<TSharedPtr<FJsonValue>>* Bindings = nullptr;
     if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Object) || !Object.IsValid()
-        || !Object->TryGetNumberField(TEXT("version"), Format) || (Format != 1 && Format != 2)
+        || !Object->TryGetNumberField(TEXT("version"), Format) || (Format != 1 && Format != 2 && Format != 3)
         || !Object->TryGetNumberField(TEXT("gravity"), Value.Physics.Gravity)
         || !Object->TryGetNumberField(TEXT("restitution"), Value.Physics.Restitution)
         || !DecodeVector(*Object, TEXT("initial_velocity"), Value.Physics.InitialVelocity)
@@ -129,7 +129,7 @@ bool FBoingDemoSettings::Decode(const FString& Text, FBoingDemoSettings& Out)
         || !Object->TryGetNumberField(TEXT("ui_scale"), Value.Scale)
         || !Object->TryGetNumberField(TEXT("ui_opacity"), Value.Opacity)
         || !Object->TryGetArrayField(TEXT("keys"), Bindings)
-        || Bindings->Num() != (Format == 1 ? 5 : static_cast<int32>(EBoingAction::Count)))
+        || Bindings->Num() != (Format == 1 ? 5 : Format == 2 ? 6 : static_cast<int32>(EBoingAction::Count)))
     {
         return false;
     }
@@ -159,6 +159,19 @@ bool FBoingDemoSettings::Decode(const FString& Text, FBoingDemoSettings& Out)
     else
     {
         Value.Audio = DecodeAudio(*Object);
+    }
+    if (Format < 3)
+    {
+        // Preserve any historical custom action already using F12.
+        for (const FKey& Key : {EKeys::F12, EKeys::F11, EKeys::F10, EKeys::F9, EKeys::F8,
+            EKeys::F7, EKeys::F6, EKeys::F5})
+        {
+            if (!Value.Keys.Contains(Key))
+            {
+                Value.Keys.Add(Key);
+                break;
+            }
+        }
     }
     if (!Value.IsValid())
     {

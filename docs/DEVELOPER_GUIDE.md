@@ -80,3 +80,7 @@ python .\Unreal-Remote-CLI-v1.0.0\ue_remote.py --script .\tools\boing_render_seq
 ```
 
 Install NumPy and Pillow in the analysis Python environment and use [the sequence analyzer](../tools/measure_boing_sequences.py). Supply repeated moving runs in identical pose order to `--replay`, and isolated static pairs to `--compare`. Start from the preserved original candidate for original profiles. Running an empty light override uses the loaded map's authored settings.
+
+## Historical inputs for full qualification
+
+Keep the accepted historical ZIPs under the developer workspace's `releases` directory. The source ZIPs intentionally omit them. The offline numerical comparison reads the exact v0.6.0 reference and the performance test uses baseline timings and environment metadata from the accepted v0.7.0 ZIP. Audio, visual, and preservation tests also load the required archives and receipts declared by the qualification registry. A missing archive makes the relevant checks incomplete. Do not reconstruct an accepted archive from a later source tree. See the [qualification profiles](QUALIFICATION_PROFILES.md).

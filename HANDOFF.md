@@ -1,8 +1,10 @@
-# v1.1.0-alpha.6 development handoff
+# v1.1.0-alpha.7 development handoff
 
 Alpha.5 received independent technical acceptance. Its frozen archive is preserved and its workspace checklist records 27 PASS. The separate technical receipt is in releases. The final alpha.5 fixed-1080p P99 was 8.6728 ms against the unchanged 10.8663 ms failure threshold. Its historical failed reports and successful corrected report remain intact.
 
-Only alpha.6 is authorized. See the [active checklist](docs/V110_ALPHA6_ACCEPTANCE_CHECKLIST.md). Educational overlays use bounded observations and copied solver prediction. Typed Audio and Visualization profiles extend the version-6 library, with explicit Ball and instance audio inheritance. Continue from the current qualification and packaging evidence. Android remains deferred to v2.0.0.
+The frozen alpha.6 candidate is releases/Amiga-Boing-v1.1.0-alpha.6.zip. It contains 995 files and 316,594,951 bytes. SHA-256 is `2491eee5453ed16a99416eabd5a30b018c753350d23b556ef9fe567d39f6cd47`. Fresh verification passed all 994 manifest entries, the media and the current Release report. Post-promotion preservation verified 19 earlier archives and all 440 MCP fixtures. The separate packaging receipt reconciles the workspace checklist with the staged copy. Independent technical acceptance is recorded in the separate alpha.6 technical acceptance receipt. The accepted archive remains unchanged.
+
+Only alpha.7 is authorized. See the [active checklist](docs/V110_ALPHA7_ACCEPTANCE_CHECKLIST.md). Educational overlays use bounded observations and copied solver prediction. Typed Audio and Visualization profiles extend the version-6 library, with explicit Ball and instance audio inheritance. Continue from the current qualification and packaging evidence. Android remains deferred to v2.0.0.
 
 # v1.1.0-alpha.5 development handoff
 
@@ -74,3 +76,5 @@ Use the [v0.8.0 acceptance checklist](docs/V080_ACCEPTANCE_CHECKLIST.md), [test 
 TEST-080-001 was the only failure found in the first independent review. The ordinary Python fixture deadline now allows for interpreter startup. All 28 tests passed in six Windows runs, including one with a 0.75-second child startup delay, and three Ubuntu runs under WSL. The corrected candidate carries the `v080-test-080-001-release` report with 13 passing checks and the corresponding fixed-pose visual review. The report records the validated adoption of the exclusive live soak through `--soak-evidence`.
 
 All seven accepted archives are protected. The originally reviewed candidate is preserved at `releases/Amiga-Boing-v0.8.0-candidate-80335315.zip` with SHA-256 `80335315b756aa23ce0ab9bee043c49b42997f9e819a3da6b19127a46aa8e0d4`. The corrected v0.8.0 candidate is subject to independent review before v0.9.0 work begins.
+
+The cooked alpha.7 runtime review verified both native resolutions, all seven benchmark profiles, screenshot modes and filename metadata, and display confirmation and recovery. The final Release qualification passed all 13 checks in `Saved/Qualification/v110-alpha7-release-final`, including two fresh 30-minute live sessions. The accepted alpha.6 archive remains frozen and all earlier archives retain their existing checksums.

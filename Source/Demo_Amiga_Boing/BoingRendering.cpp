@@ -14,10 +14,10 @@ FBoingRenderProfile FBoingRenderProfile::For(EBoingQuality Quality)
 {
     switch (Quality)
     {
-    case EBoingQuality::Low: return {0.5f, 0.5f};
-    case EBoingQuality::Medium: return {1.0f, 0.75f};
-    case EBoingQuality::High: return {2.0f, 1.0f};
-    default: return {4.0f, 2.0f};
+    case EBoingQuality::Low: return {0.5f, 0.5f, 0.5f, 0.2f, true, false};
+    case EBoingQuality::Medium: return {1.0f, 0.75f, 0.75f, 0.3f, false, false};
+    case EBoingQuality::High: return {2.0f, 1.0f, 1.0f, 0.45f, false, false};
+    default: return {4.0f, 2.0f, 1.0f, 0.4f, false, true};
     }
 }
 
@@ -30,6 +30,19 @@ const TCHAR* FBoingRenderProfile::Name(EBoingQuality Quality)
     case EBoingQuality::High: return TEXT("High");
     default: return TEXT("Ultra");
     }
+}
+
+FText FBoingRenderProfile::Describe(EBoingQuality Quality)
+{
+    const auto Profile = For(Quality);
+    if (Profile.bUseAuthored)
+        return NSLOCTEXT("Boing", "AuthoredQuality", "Restore the map's authored post-process values and override flags. Output resolution, internal scale, shadows and anti-aliasing are unchanged.");
+    return FText::FromString(FString::Printf(
+        TEXT("Lumen Final Gather %.2f, Lumen Scene Detail %.2f. %s Output resolution, internal scale, shadows and anti-aliasing are unchanged."),
+        Profile.Gather, Profile.SceneDetail, Profile.bScreenSpace
+            ? TEXT("Screen-space reflections can omit objects outside the camera image.")
+            : *FString::Printf(TEXT("Lumen Reflections %.2f, maximum traced roughness %.2f."),
+                Profile.Reflections, Profile.TraceRoughness)));
 }
 
 void FBoingRendering::Bind(UWorld& World, UMaterialInstanceDynamic* Floor)
@@ -49,8 +62,14 @@ void FBoingRendering::Bind(UWorld& World, UMaterialInstanceDynamic* Floor)
             Volume = *It;
             OriginalGather = It->Settings.LumenFinalGatherQuality;
             OriginalReflections = It->Settings.LumenReflectionQuality;
+            OriginalSceneDetail = It->Settings.LumenSceneDetail;
+            OriginalTraceRoughness = It->Settings.LumenMaxRoughnessToTraceReflections;
+            OriginalReflectionMethod = It->Settings.ReflectionMethod.GetValue();
             bOriginalGatherOverride = It->Settings.bOverride_LumenFinalGatherQuality;
             bOriginalReflectionOverride = It->Settings.bOverride_LumenReflectionQuality;
+            bOriginalDetailOverride = It->Settings.bOverride_LumenSceneDetail;
+            bOriginalRoughnessOverride = It->Settings.bOverride_LumenMaxRoughnessToTraceReflections;
+            bOriginalMethodOverride = It->Settings.bOverride_ReflectionMethod;
             bOriginalRayLightingOverride = It->Settings.bOverride_LumenRayLightingMode;
             OriginalRayLighting = It->Settings.LumenRayLightingMode;
             break;
@@ -83,8 +102,15 @@ void FBoingRendering::Apply(const FBoingDemoSettings& Preferences, bool bPolishe
         Post->Settings.bOverride_LumenRayLightingMode = bPolishedMetal || bOriginalRayLightingOverride;
         Post->Settings.LumenRayLightingMode = bPolishedMetal
             ? ELumenRayLightingModeOverride::HitLightingForReflections : OriginalRayLighting;
-        const bool bAuthored = Preferences.Quality == EBoingQuality::Ultra;
         const auto Profile = FBoingRenderProfile::For(Preferences.Quality);
+        const bool bAuthored = Profile.bUseAuthored;
+        Post->Settings.bOverride_ReflectionMethod = !bAuthored || bOriginalMethodOverride;
+        Post->Settings.ReflectionMethod = bAuthored ? static_cast<EReflectionMethod::Type>(OriginalReflectionMethod)
+            : (Profile.bScreenSpace ? EReflectionMethod::ScreenSpace : EReflectionMethod::Lumen);
+        Post->Settings.bOverride_LumenSceneDetail = !bAuthored || bOriginalDetailOverride;
+        Post->Settings.LumenSceneDetail = bAuthored ? OriginalSceneDetail : Profile.SceneDetail;
+        Post->Settings.bOverride_LumenMaxRoughnessToTraceReflections = !bAuthored || bOriginalRoughnessOverride;
+        Post->Settings.LumenMaxRoughnessToTraceReflections = bAuthored ? OriginalTraceRoughness : Profile.TraceRoughness;
         Post->Settings.bOverride_LumenFinalGatherQuality = !bAuthored || bOriginalGatherOverride;
         Post->Settings.bOverride_LumenReflectionQuality = !bAuthored || bOriginalReflectionOverride;
         Post->Settings.LumenFinalGatherQuality = bAuthored ? OriginalGather : Profile.Gather;

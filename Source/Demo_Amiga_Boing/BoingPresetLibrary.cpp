@@ -42,7 +42,7 @@ const TCHAR* VisualizationNames[] = {TEXT("None"), TEXT("Motion"), TEXT("Traject
 bool ValidLegacyValue(const FBoingPresetValue& Value)
 {
     return Value.Settings.IsValid() && Value.Material.IsValid() && Value.Camera.IsValid()
-        && Value.Visualization.IsValid() && Value.AudioProfile.IsValid()
+        && Value.Visualization.IsValid() && Value.AudioProfile.IsValid() && Value.Display.IsValid()
         && (!Value.Ball.AudioOverride.IsSet() || Value.Ball.AudioOverride->IsValid())
         && Value.Ball.Fits(LargestRoom) && Value.Room.IsValid() && Value.RoomMaterial.IsValid()
         && Value.Lighting.IsValid() && Value.Surfaces.Num() == 5
@@ -95,6 +95,7 @@ void ProjectSceneFields(FBoingPresetRecord& Item)
 
     if (Item.Category != TEXT("audio")) Item.Value.AudioProfile = Factory.AudioProfile;
     if (Item.Category != TEXT("visualization")) Item.Value.Visualization = Factory.Visualization;
+    if (Item.Category != TEXT("display")) Item.Value.Display = Factory.Display;
     if (Item.Category != TEXT("ball"))
     {
         Item.Value.Ball.AudioId.Reset();
@@ -316,6 +317,7 @@ TSharedRef<FJsonObject> EncodeValue(const FBoingPresetValue& Value, bool bWorkin
     Result->SetObjectField(TEXT("settings"), Object(Value.Settings.Encode()));
     Result->SetObjectField(TEXT("audio_profile"), Boing::AudioProfiles::Encode(Value.AudioProfile));
     Result->SetObjectField(TEXT("visualization"), Boing::Visualization::Write(Value.Visualization));
+    Result->SetObjectField(TEXT("display"), Boing::Display::Encode(Value.Display));
     Result->SetObjectField(TEXT("ball"), Boing::BallJson::Encode(Value.Ball));
     Result->SetObjectField(TEXT("material"), Boing::BallJson::Encode(Value.Material));
     Result->SetObjectField(TEXT("ball_set"), EncodeBallSet(Value.BallSet));
@@ -350,14 +352,17 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
     const TSharedPtr<FJsonObject>* Audio = nullptr;
     double Version = 0, Master, Bounce;
     bool Flag;
-    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion >= 4 ? 4 : 0) + (LibraryVersion >= 5 ? 1 : 0) + (LibraryVersion >= 6 ? 2 : 0);
+    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5)
+        + (LibraryVersion >= 4 ? 4 : 0) + (LibraryVersion >= 5 ? 1 : 0) + (LibraryVersion >= 6 ? 2 : 0)
+        + (LibraryVersion >= 7 ? 1 : 0);
     return Parent.TryGetObjectField(Key, Node) && (*Node)->Values.Num() == FieldCount
         && (*Node)->TryGetBoolField(TEXT("wide"), Value.bWide)
         && (*Node)->TryGetObjectField(TEXT("settings"), Settings) && (*Settings)->Values.Num() == 15
         && HasFields(**Settings, EJson::Number, {TEXT("version"), TEXT("gravity"), TEXT("restitution"),
             TEXT("playback_speed"), TEXT("quality"), TEXT("ui_scale"), TEXT("ui_opacity")})
         && HasFields(**Settings, EJson::Boolean, {TEXT("rotation"), TEXT("shadows"), TEXT("reflection"), TEXT("diagnostics")})
-        && (*Settings)->TryGetNumberField(TEXT("version"), Version) && Version == 2
+        && (*Settings)->TryGetNumberField(TEXT("version"), Version)
+        && (Version == 2 || (LibraryVersion >= 7 && Version == 3))
         && (*Settings)->TryGetObjectField(TEXT("audio"), Audio) && (*Audio)->Values.Num() == 6
         && HasFields(**Audio, EJson::Number, {TEXT("master"), TEXT("bounce")})
         && HasFields(**Audio, EJson::Boolean, {TEXT("enabled"), TEXT("muted"), TEXT("spatial"), TEXT("front")})
@@ -407,6 +412,9 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
                 && Boing::AudioProfiles::Decode(**Profile, Value.AudioProfile)
                 && (*Node)->TryGetObjectField(TEXT("visualization"), Visual)
                 && Boing::Visualization::Read(**Visual, Value.Visualization);
+        }()) && (LibraryVersion < 7 || [&] {
+            const TSharedPtr<FJsonObject>* Display = nullptr;
+            return (*Node)->TryGetObjectField(TEXT("display"), Display) && Boing::Display::Decode(**Display, Value.Display);
         }());
 }
 
@@ -477,7 +485,7 @@ const TArray<FString>& FBoingPresetLibrary::RuntimeCategories()
 {
     static const TArray<FString> Result{TEXT("physics"), TEXT("audio"), TEXT("rendering"),
         TEXT("camera"), TEXT("visualization"), TEXT("ball"), TEXT("ball-material"), TEXT("room"),
-        TEXT("room-material"), TEXT("lighting"), TEXT("ball-set"), TEXT("demonstration")};
+        TEXT("room-material"), TEXT("lighting"), TEXT("ball-set"), TEXT("display"), TEXT("demonstration")};
     return Result;
 }
 
@@ -777,6 +785,7 @@ void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoin
         Target.bDiagnostics = Source.bDiagnostics;
         Value.Visualization = Record.Value.Visualization;
     }
+    else if (Record.Category == TEXT("display")) Value.Display = Record.Value.Display;
     else if (Record.Category == TEXT("rendering"))
     {
         Target.Quality = Source.Quality;
@@ -892,6 +901,7 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
             || (Category == TEXT("ball-material") && Projected.Material != Working.Material)
             || (Category == TEXT("audio") && Projected.AudioProfile != Working.AudioProfile)
             || (Category == TEXT("visualization") && Projected.Visualization != Working.Visualization)
+            || (Category == TEXT("display") && Projected.Display != Working.Display)
             || (Category != TEXT("ball") && (Projected.EffectiveCamera() != Working.EffectiveCamera()
                 || Projected.Settings.Encode() != Working.Settings.Encode())))
             Result.Add(Category);
@@ -1015,7 +1025,7 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
 FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibrary) const
 {
     auto Doc = MakeShared<FJsonObject>();
-    Doc->SetNumberField(TEXT("version"), 6);
+    Doc->SetNumberField(TEXT("version"), 7);
     Doc->SetStringField(TEXT("format"), Selected.IsEmpty()
         ? (bPortableLibrary ? TEXT("library-export") : TEXT("library")) : TEXT("bundle"));
     TArray<TSharedPtr<FJsonValue>> Entries;
@@ -1053,7 +1063,8 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
     if (!Doc || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : 5)
         || !HasFields(*Doc, EJson::Number, {TEXT("version")})
-        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5 && Version != 6)
+        || !Doc->TryGetNumberField(TEXT("version"), Version)
+        || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5 && Version != 6 && Version != 7)
         || !Doc->TryGetStringField(TEXT("format"), Format)
         || !Format.Equals(bBundle ? TEXT("bundle") : bPortableLibrary ? TEXT("library-export") : TEXT("library"), ESearchCase::CaseSensitive)
         || !Doc->TryGetArrayField(TEXT("records"), Entries) || Entries->Num() > MaxPresets)
@@ -1095,6 +1106,12 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
                 if (Item.Category == TEXT("demonstration") && !Item.Links.IsEmpty())
                     Item.Links.Add(Category, FactoryId(Category));
             }
+        }
+        if (Version < 7)
+        {
+            if (Item.Category == TEXT("display") || Item.Links.Contains(TEXT("display"))) return false;
+            if (Item.Category == TEXT("demonstration") && !Item.Links.IsEmpty())
+                Item.Links.Add(TEXT("display"), FactoryId(TEXT("display")));
         }
         Records.Add(MoveTemp(Item));
     }

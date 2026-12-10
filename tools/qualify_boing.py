@@ -317,7 +317,7 @@ def validate_release(path, version, root=ROOT):
                 or working.get("lighting", {}).get("authored", True)
                 or working.get("surfaces", [{}])[0].get("reflection", 0) <= 0):
             raise ValueError("Alpha.4 Release lacks a customized live soak and runtime scaling measurements")
-    if version == "1.1.0-alpha.6":
+    if version in {"1.1.0-alpha.6", "1.1.0-alpha.7"}:
         from tools.boing_alpha6_audio import BANKS, verify_evidence
 
         multi = soak.get("multi_ball", {})
@@ -338,6 +338,14 @@ def validate_release(path, version, root=ROOT):
                 or len(results["performance"].get("details", {}).get("education", {})) != 6
                 or not profiles or profiles != verify_evidence(path.parent / "alpha6-audio")):
             raise ValueError("Alpha.6 Release lacks qualified education, customized soak or audible profile evidence")
+    if version == "1.1.0-alpha.7":
+        graphics = results["performance"].get("details", {}).get("graphics_quality", {})
+        groups = {f"{scene}-{size}" for scene in ("modern", "metallic") for size in ("1080p", "2160p")}
+        if (set(graphics) != groups or not {"performance/alpha7-quality.json"} <= evidence.keys()
+                or any(set(group) != {"Low", "Medium", "High", "Ultra"}
+                       or any(len(record["trials"]) != 2 for record in group.values())
+                       for group in graphics.values())):
+            raise ValueError("Alpha.7 Release lacks repeated native graphics quality comparisons")
     return report
 
 
@@ -386,7 +394,7 @@ def main(argv=None):
         args.profile = args.profile or "quick"
     if args.profile == "release" and args.soak_seconds < 1800:
         parser.error("Release qualification requires at least 1800 seconds of live gameplay")
-    if args.profile == "release" and project_version() == "1.1.0-alpha.6":
+    if args.profile == "release" and project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7"}:
         # Begin the two 30-minute live sessions only after the release preflight passes.
         soak = registry["soak"]
         registry["soak"] = Test(soak.description, soak.action,

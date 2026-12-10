@@ -40,7 +40,7 @@ bool FBoingPreferencesTest::RunTest(const FString&)
     TestEqual(TEXT("All settings round trip"),
         FBoingDemoSettings::Load(Path).Encode(), Changed.Encode());
     FString Unsupported = Changed.Encode();
-    Unsupported.ReplaceInline(TEXT("\"version\": 2"), TEXT("\"version\": 83"));
+    Unsupported.ReplaceInline(TEXT("\"version\": 3"), TEXT("\"version\": 83"));
     TestNotEqual(TEXT("Version was changed"), Unsupported, Changed.Encode());
     FBoingDemoSettings Parsed = Changed;
     TestFalse(TEXT("Unsupported version"), FBoingDemoSettings::Decode(Unsupported, Parsed));
@@ -64,7 +64,8 @@ bool FBoingAudioSettingsTest::RunTest(const FString&)
 {
     auto Custom = FBoingDemoSettings::Defaults();
     Custom.Keys[0] = EKeys::F4;
-    Custom.Keys[5] = EKeys::F3;
+    Custom.Keys[5] = EKeys::F12;
+    Custom.Keys[6] = EKeys::F3;
     Custom.Speed = 2;
     Custom.Physics.Gravity = 321;
     TSharedPtr<FJsonObject> Json;
@@ -78,7 +79,8 @@ bool FBoingAudioSettingsTest::RunTest(const FString&)
         FJsonSerializer::Serialize(Json.ToSharedRef(), TJsonWriterFactory<>::Create(&Text));
         return Text;
     };
-    const auto Bindings = Json->GetArrayField(TEXT("keys"));
+    auto Bindings = Json->GetArrayField(TEXT("keys"));
+    Bindings.Pop();
     auto OldBindings = Bindings;
     OldBindings.Pop();
     Json->SetNumberField(TEXT("version"), 1);
@@ -94,6 +96,8 @@ bool FBoingAudioSettingsTest::RunTest(const FString&)
     Json->SetArrayField(TEXT("keys"), Bindings);
     Json->SetStringField(TEXT("audio"), TEXT("malformed"));
     TestTrue(TEXT("Malformed audio does not discard valid playback"), FBoingDemoSettings::Decode(Render(), Result));
+    TestTrue(TEXT("Preserve older F12 and assign a free capture key"), Result.Keys[5] == EKeys::F12
+        && Result.Keys[6] == EKeys::F11);
     TestEqual(TEXT("Retain existing speed"), Result.Speed, 2.0);
     TestEqual(TEXT("Malformed audio falls back"), Result.Audio.Bounce, 0.75);
     Json->RemoveField(TEXT("audio"));
@@ -112,6 +116,8 @@ bool FBoingPresentationTest::RunTest(const FString&)
 {
     auto Settings = FBoingDemoSettings::Defaults();
     TestTrue(TEXT("F1 opens the panel"), Settings.FindAction(EKeys::F1, false, false, false) == EBoingAction::Panel);
+    TestTrue(TEXT("F12 captures the game viewport"),
+        Settings.FindAction(EKeys::F12, false, false, false) == EBoingAction::Screenshot);
     TestTrue(TEXT("Text editing consumes gameplay shortcut"),
         Settings.FindAction(EKeys::R, true, false, false) == EBoingAction::Count);
     TestTrue(TEXT("Modified and repeated events preserve editor shortcuts"),

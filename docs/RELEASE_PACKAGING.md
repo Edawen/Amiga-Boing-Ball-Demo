@@ -1,5 +1,11 @@
 # Amiga Boing release packaging
 
+## v1.1.0-alpha.7 source candidate
+
+Supply the passing Release profile for the exact source fingerprint and the standalone review through `--alpha7-evidence`. The accepted historical ZIPs and technical receipts remain required for full developer qualification. The alpha.7 review hashes the cooked build transcript, integrated JSON and CSV examples, native screenshots, and runtime display confirmation and rollback evidence. The Release run contains the repeated native quality matrix, unchanged historical performance comparison, and live default and customized soaks.
+
+Run `--verify-only` first. Promote the same revision only after temporary ZIP validation and fresh extraction pass. See [the alpha.7 checklist](V110_ALPHA7_ACCEPTANCE_CHECKLIST.md).
+
 For v1.0.0, use the [release gate](RELEASE_ACCEPTANCE_GATE.md) and [distribution instructions](DISTRIBUTION.md) for the source and Win64 ZIPs. The source packager accepts a completed Release profile and a manual review keyed to the captured screenshots. Promotion also verifies the independent standalone review.
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.

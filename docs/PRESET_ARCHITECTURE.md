@@ -1,6 +1,6 @@
 # Preset architecture
 
-`FBoingPresetLibrary` owns names, stable IDs, user defaults, working values, graph validation and file transactions. The world subsystem applies valid preferences to playback, rendering and audio. The eight reusable runtime components are Physics, Audio, Rendering, Camera, Visualization, Ball, Ball Material and Ball Set. Complete demonstrations additionally retain playback rate, interface settings and shortcuts. Four other component categories remain reserved for future milestones.
+`FBoingPresetLibrary` owns names, stable IDs, user defaults, working values, graph validation and file transactions. The world subsystem applies valid preferences to playback, rendering and audio. The reusable runtime components are Physics, Audio, Rendering, Camera, Visualization, Ball, Ball Material, Ball Set, Room, Room Material, Lighting and Display. Complete demonstrations additionally retain playback rate, interface settings and shortcuts.
 
 Factory IDs are synthesized by the application. Preset files never define a factory record. Modern Original is the immutable complete baseline. Load Default resolves the user override for the visible category or the factory fallback. Loading a preset requires no change to the category default. Launch restores the last applied working configuration.
 
@@ -35,3 +35,7 @@ Camera records own a schema version 5 camera value. Linked demonstrations resolv
 ## Educational and acoustic components
 
 Audio and Visualization resolve independently of simulation. An Audio record owns the legacy level and mute controls and a typed acoustic response. A Visualization record owns its disabled-by-default educational controls alongside the historical diagnostic flag. Explicit demonstration links resolve these components by stable ID. Changing a user default preserves explicit links. A named Ball may reference Audio, and a Ball Set instance may override that reference. Closure traversal follows those edges. A portable independent working export embeds the resolved Audio response for the scene and every explicit ball override. See [override policy](AUDIO_OVERRIDE_POLICY.md) and [migration](PRESET_MIGRATION.md).
+
+## Display profiles
+
+Display owns portable window, resolution, monitor, synchronization, frame limit, render scale and aspect requests. The separate Camera component keeps its authored framing settings. The Display aspect may override Camera framing at presentation time. The protected Factory Default inherits engine values and the camera's aspect. Working values, linked compositions and independent snapshots use the same typed Display record. Local fallback remains an applied condition beside the requested preset, with feedback for unavailable hardware. See [Display recovery](DISPLAY_RECOVERY.md).

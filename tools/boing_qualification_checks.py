@@ -30,6 +30,7 @@ ACCEPTED = {
     "1.1.0-alpha.3": "de4e55b97d388b4122f6652dc575fcd90b2a25939c7132b3f46b458b10c28b9c",
     "1.1.0-alpha.4": "26d65a21f4e60b2ec9093394f930cc856aa298bcdd65dbebd4cbee560a032dfe",
     "1.1.0-alpha.5": "8d6c195b6fe897694cb8248ad70c419d2e780f65d521150c8a37669e67bfe026",
+    "1.1.0-alpha.6": "2491eee5453ed16a99416eabd5a30b018c753350d23b556ef9fe567d39f6cd47",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -89,7 +90,7 @@ def wav_formats(run):
                     1, 2, 48000, "NONE") or source.getnframes() <= 0:
                 raise ValueError(f"Unexpected WAV format: {path.name}")
             results[name] = {"frames": source.getnframes(), "sha256": digest(path)}
-    if project_version() == "1.1.0-alpha.6":
+    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7"}:
         for bank in ("Retro", "Soft", "Metallic", "Bells"):
             for kind in ("Floor", "Wall", "Ceiling", "Pair", "Front"):
                 name = f"SW_Boing{bank}{kind}"
@@ -132,7 +133,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}
+    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7"}
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -207,7 +208,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -307,7 +308,21 @@ def alpha1_preservation(run, fixtures, version):
     alpha4 = version == "1.1.0-alpha.4"
     alpha5 = version == "1.1.0-alpha.5"
     alpha6 = version == "1.1.0-alpha.6"
-    baseline = "1.1.0-alpha.5" if alpha6 else "1.1.0-alpha.4" if alpha5 else "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    alpha7 = version == "1.1.0-alpha.7"
+    baseline = "1.1.0-alpha.6" if alpha7 else "1.1.0-alpha.5" if alpha6 else "1.1.0-alpha.4" if alpha5 else "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if alpha7:
+        edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingDemoSettings.h",
+                      "BoingDemoSettings.cpp", "BoingControlsTests.cpp", "BoingRendering.h",
+                      "BoingRendering.cpp", "BoingAudioPlayback.h", "BoingAudioPlayback.cpp",
+                      "BoingVisualization.h", "BoingVisualization.cpp", "BoingPresentationPresetTests.cpp",
+                      "BoingBallTests.cpp", "BoingBallSetTests.cpp", "BoingRoomLibraryTests.cpp",
+                      "Demo_Amiga_Boing.Build.cs"))
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-alpha.6-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Alpha.6 technical acceptance is missing or inconsistent")
+        report = ROOT / "Saved/Qualification/v110-alpha6-fixture-release/report.json"
+        if report.is_file() and digest(report) != "3e4101c1fce72a5621e8159d921de983ba24c10d1211855aea1d192fd4d78c02":
+            raise ValueError("Alpha.6 final qualification report changed")
     if alpha6:
         edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingBallDefinition.h",
                       "BoingBallJson.cpp", "BoingBallSet.h", "BoingBallSet.cpp", "BoingBallSetTests.cpp",

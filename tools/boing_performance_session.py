@@ -235,6 +235,15 @@ def tick(_dt):
             assert evidence["state"]["panel"] == (trial.get("ui") in {"controls", "audio"}), "Panel state mismatch"
             assert evidence["state"]["preferences"]["diagnostics"] == trial.get("factory_diagnostics", trial.get("ui") == "diagnostics"), "Overlay state mismatch"
             assert evidence["state"]["preferences"]["audio"]["muted"] == trial.get("mute", False), "Mute state mismatch"
+            if "quality_probe" in trial:
+                assert evidence["state"]["preferences"]["quality"] == trial["quality_probe"]
+                assert evidence["state"]["console"]["r.ScreenPercentage"] == 100
+                post = post_volume.get_editor_property("settings")
+                quality_fields = ("lumen_scene_detail", "lumen_max_roughness_to_trace_reflections",
+                                  "override_lumen_scene_detail", "override_lumen_max_roughness_to_trace_reflections",
+                                  "override_reflection_method")
+                evidence["quality_profile"] = {key: post.get_editor_property(key) for key in quality_fields}
+                evidence["quality_profile"]["reflection_method"] = str(post.get_editor_property("reflection_method"))
             for name, value in trial.get("diagnostic_overrides", {}).items():
                 assert evidence["state"]["console"][name] == value, name
             if "preset" in trial:

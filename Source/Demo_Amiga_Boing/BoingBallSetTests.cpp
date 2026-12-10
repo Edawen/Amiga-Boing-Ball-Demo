@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Verify ordered placement and preset transactions through the production interfaces.
 #include "BoingPresetLibrary.h"
+#include "BoingLegacyPresetFixture.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Dom/JsonObject.h"
@@ -29,6 +30,7 @@ bool WriteAlpha2(const FString& Source, const FString& Destination, FString& Wri
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Document)) return false;
     Document->SetNumberField(TEXT("version"), 2);
     const auto& Working = Document->GetObjectField(TEXT("working"));
+    Boing::TestFixtures::RemoveDisplay(*Working);
     for (const TCHAR* Field : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
         Working->RemoveField(Field);
     Working->RemoveField(TEXT("ball_set"));
@@ -36,9 +38,10 @@ bool WriteAlpha2(const FString& Source, const FString& Destination, FString& Wri
     for (const auto& Row : Document->GetArrayField(TEXT("records")))
     {
         const auto& Record = Row->AsObject();
+        Boing::TestFixtures::RemoveDisplay(*Record->GetObjectField(TEXT("value")));
         for (const TCHAR* Field : {TEXT("ball_set"), TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
             Record->GetObjectField(TEXT("value"))->RemoveField(Field);
-        for (const TCHAR* Field : {TEXT("ball-set"), TEXT("room"), TEXT("room-material"), TEXT("lighting")})
+        for (const TCHAR* Field : {TEXT("ball-set"), TEXT("room"), TEXT("room-material"), TEXT("lighting"), TEXT("display")})
             Record->GetObjectField(TEXT("links"))->RemoveField(Field);
     }
     return FJsonSerializer::Serialize(Document.ToSharedRef(), TJsonWriterFactory<>::Create(&Written))

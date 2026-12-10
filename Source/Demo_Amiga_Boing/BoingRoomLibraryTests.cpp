@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
 /** Alpha.4 library tests exercise named room dependencies and whole-scene application. */
 #include "BoingPresetLibrary.h"
+#include "BoingLegacyPresetFixture.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Dom/JsonObject.h"
@@ -95,6 +96,7 @@ bool FBoingRoomLibraryTest::RunTest(const FString&)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Old)) return false;
     Old->SetNumberField(TEXT("version"), 3);
     auto StripScene = [](FJsonObject& Value) {
+        Boing::TestFixtures::RemoveDisplay(Value);
         for (const TCHAR* Key : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
             Value.RemoveField(Key);
     };

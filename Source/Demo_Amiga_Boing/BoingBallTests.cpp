@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Production structural validation and portable single-ball library behavior.
 #include "BoingPresetLibrary.h"
+#include "BoingLegacyPresetFixture.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Dom/JsonObject.h"
@@ -69,8 +70,19 @@ bool FBoingBallLibraryTest::RunTest(const FString&)
     const FString Target = Stem + TEXT(".target");
     const FString Bundle = Stem + TEXT(".bundle.json");
     const FBoingDemoSettings Settings;
-    const FString V1 = TEXT("{\"version\":1,\"format\":\"library\",\"defaults\":{},\"records\":[],\"working\":{\"wide\":false,\"settings\":")
-        + Settings.Encode() + TEXT("}}");
+    const auto LegacyValue = [](const FBoingDemoSettings& Value) {
+        TSharedPtr<FJsonObject> Preferences;
+        FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Value.Encode()), Preferences);
+        Boing::TestFixtures::RemoveScreenshotBinding(*Preferences);
+        const auto Entry = MakeShared<FJsonObject>();
+        Entry->SetBoolField(TEXT("wide"), false);
+        Entry->SetObjectField(TEXT("settings"), Preferences);
+        FString Text;
+        FJsonSerializer::Serialize(Entry, TJsonWriterFactory<>::Create(&Text));
+        return Text;
+    };
+    const FString V1 = TEXT("{\"version\":1,\"format\":\"library\",\"defaults\":{},\"records\":[],\"working\":")
+        + LegacyValue(Settings) + TEXT("}");
     TestTrue(TEXT("Write alpha.1 document"), FFileHelper::SaveStringToFile(V1, *Main));
     FBoingPresetLibrary A, B;
     A.Open(Main, {});
@@ -80,9 +92,6 @@ bool FBoingBallLibraryTest::RunTest(const FString&)
     const FString LegacyPath = Stem + TEXT(".legacy-linked");
     auto LegacyPhysics = Settings;
     LegacyPhysics.Physics.InitialVelocity = {777, 220, 1200};
-    const auto LegacyValue = [](const FBoingDemoSettings& Value) {
-        return TEXT("{\"wide\":false,\"settings\":") + Value.Encode() + TEXT("}");
-    };
     const FString LegacyId = TEXT("9d6ae8c8826844fea1ad8f220d7ebd0e");
     const FString PhysicsId = TEXT("9d6ae8c8826844fea1ad8f220d7ebd0f");
     const FString LegacyLinked = TEXT("{\"version\":1,\"format\":\"library\",\"defaults\":{},\"working\":")
