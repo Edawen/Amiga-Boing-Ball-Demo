@@ -19,7 +19,12 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## Future source improvements
+## v0.2.0 remaining acceptance work
+
+- Confirm that Boing opens automatically at the next editor restart.
+- Await independent review of the replacement v0.2.0 archive.
+
+## v0.2.0 completed source improvements
 
 - Guard the scene script entry point.
 - Validate actor components before modifying assets.

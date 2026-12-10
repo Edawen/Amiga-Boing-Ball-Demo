@@ -1,19 +1,27 @@
 {
-  "frozen_source_sha256": "d4a52cf931da0c29a6eb0a4511dafcafb05b6218baaaf904e76cb847c77588e4",
-  "version": "0.1.0",
+  "frozen_source_sha256": "75113bdf4e4d3a33eee361687baae12a03430c360c8272a06e5b71cc6b149475",
+  "version": "0.2.0",
   "excluded": [
     {
-      "path": "boing-v010-review-20261207-130918.json",
-      "size": 4251,
-      "sha256": "4446f813edcb3c9e2634dcf571df4fc5535799a9465ddeacd93fe1901c7867af"
-    },
-    {
-      "path": "test_remote_execution.py",
-      "size": 2556,
-      "sha256": "3af8a436c7cdda4dce96ce6312c40851ecfcfb3ecd8429b6bc3a68f98d672f05"
+      "path": "docs/evidence/qualification.json",
+      "size": 4267,
+      "sha256": "21e280734b2c83e671f007682bdba49f9a653c2b7ae5ebb7d607ccedbcfb432c"
     }
   ],
-  "modified": [],
+  "modified": [
+    {
+      "old": {
+        "path": "docs/TEST_RESULTS.md",
+        "size": 6176,
+        "sha256": "35d0345ff8afd1d88d0307d501ab313ea636280fd8f3b74068031387c36ce49c"
+      },
+      "new": {
+        "path": "docs/TEST_RESULTS.md",
+        "size": 6146,
+        "sha256": "d2efbaa43d9b5e1f3199c594c278bcf9dca3a9715dce41dd691683bfe8313eb3"
+      }
+    }
+  ],
   "added": [
     {
       "path": ".gitattributes",

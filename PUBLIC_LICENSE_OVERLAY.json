@@ -1,8 +1,8 @@
 {
-  "version": "0.1.0",
-  "original_accepted_sha256": "d4a52cf931da0c29a6eb0a4511dafcafb05b6218baaaf904e76cb847c77588e4",
-  "prior_prepared_source_sha256": "3b39973bc649d112570831671d9500df14420350fb6482926df1c476f1d8a6ea",
-  "reconstruction_commit": "95ef5c62c188a5017f825c8d499d12a58841f1c5",
+  "version": "0.2.0",
+  "original_accepted_sha256": "75113bdf4e4d3a33eee361687baae12a03430c360c8272a06e5b71cc6b149475",
+  "prior_prepared_source_sha256": "a191c3f98bb396e548b981def59eaf4eb94e35dd1f16da5fca5f9e36096135ef",
+  "reconstruction_commit": "9415e7449aadd34785c939292434f93f8037f830",
   "changed": [
     {
       "path": "ASSET_PROVENANCE.md",
@@ -26,8 +26,8 @@
     },
     {
       "path": "README.md",
-      "size": 1326,
-      "sha256": "ca81b269062398ce524c6cedea5a7e5864b99fe933ed86548d98d0745a4ae5a5"
+      "size": 1402,
+      "sha256": "62cb2989f486bf9c5b169efcd5f670577168e6776ff783a76fda0d90e7bbbfa0"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -55,9 +55,39 @@
       "sha256": "bd7d79a360575bedde5e5a159b8c222c8df55f33fbaa6aa20ee0e832bb74365a"
     },
     {
+      "path": "tools/__init__.py",
+      "size": 209,
+      "sha256": "7d1a87fd4203fdf775b1de31c8afaa7b3afb989b47e1b099a8607b31856f24ac"
+    },
+    {
       "path": "tools/boing_scene.py",
-      "size": 6844,
-      "sha256": "4ffe4136dc7db74c38643c176cae25a7c682f4c1aaf2a9aa0725f0e72204e35f"
+      "size": 18677,
+      "sha256": "d66753202172067cc32731116c4c0a836a874b1c473137fd76c12085cfd3f734"
+    },
+    {
+      "path": "tools/boing_uv_sphere.py",
+      "size": 2842,
+      "sha256": "0e8f11fdbcca7998a1632d3e7a528d6874398179c3e093a655dd93fe40924674"
+    },
+    {
+      "path": "tools/import_boing_sphere.py",
+      "size": 3022,
+      "sha256": "97290926e342c5442c29de894a1fac6cd74026467d37ce23d23f05161a5a00e9"
+    },
+    {
+      "path": "tools/package_v020.py",
+      "size": 12019,
+      "sha256": "d619eadbf9552f42a1f764526a1ed1cc9c9d3ad00be747c47087a809681e18a0"
+    },
+    {
+      "path": "tools/test_boing_scene_source.py",
+      "size": 3158,
+      "sha256": "780bb69d726cc9cf00e283d9182f3a2118bc1bc8b269b8905c5af1f107eb891b"
+    },
+    {
+      "path": "tools/test_package_v020.py",
+      "size": 2147,
+      "sha256": "df5448feebfcb69892e254e6686d657740b85fc09214ae02e67adcab6bf43377"
     }
   ],
   "stage": "Public licensing was applied after the original internal acceptance."

@@ -11,3 +11,11 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - Recorded independent strict CLI qualification: 6 passed, 0 failed, 0 skipped, qualified in 3.794 seconds.
 - Recorded accepted visual review limitations for v0.2.0 and the fact that C++ compilation was not performed.
 - Added repeatable release packaging documentation and the v0.1.0 archive.
+
+## v0.2.0 — development
+
+- Replaced the temporary sphere with the generated SM_BoingBall_UV128 and M_BoingBall_Checkerboard.
+- Widened the fixed camera and rebalanced neutral room lighting.
+- Added guarded construction, source regression checks, geometry/material/lighting/comparison documentation, and 4K evidence.
+- Static behavior remains intentional; animation and physics remain scheduled for v0.3.0.
+- Verified isolated empty-map reconstruction, pole and seam views, rotation attachment and controlled rendering grain.

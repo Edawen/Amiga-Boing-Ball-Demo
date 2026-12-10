@@ -1,32 +1,27 @@
-# v0.1.0 release packaging procedure
+# Amiga Boing v0.2.0 release packaging
 
-Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
+Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-This procedure creates the source/content archive without changing the accepted development scene or MCP regression assets.
+Review the [acceptance checklist](V020_ACCEPTANCE_CHECKLIST.md) and capture current evidence with Unreal Remote CLI v1.0.0. Resolve each screenshot path from its explicit capture report and inspect the PNG before packaging. Obtain a passing strict qualification report for the current Boing level. Run the scene and packaging unittest modules before proceeding.
 
-## Staging
+From the project root, pass the exact evidence paths to the packager:
 
-Create one clean staging directory named Amiga-Boing-v0.1.0. Copy the uproject, Config, Source, project Python source, Content/Boing, root documentation, docs, relevant read-only test scripts, accepted qualification report, and final screenshots. Put the reviewed images at docs/screenshots/editor.png and docs/screenshots/gameplay.png.
+```powershell
+python tools/package_v020.py --qualification $qualificationJson `
+  --editor $editorPng --gameplay $gameplayPng --gameplay-4k $gameplay4kPng --rotation $rotationPng `
+  --north $northPng --south $southPng --seam $seamPng `
+  --grain-baseline-a $grainBaselineA --grain-baseline-b $grainBaselineB `
+  --grain-release-a $grainReleaseA --grain-release-b $grainReleaseB
+```
 
-In the staging copy only, set:
+The required project files include root-level `etc-identity.json`. Keep the Edward Teach Computing identity values from the accepted release. The staging copy uses `EditorStartupMap=/Game/Boing/Maps/L_Boing.L_Boing` and `GameDefaultMap=None`. The packager removes the Android File Server token and disables the service in staging.
 
-    EditorStartupMap=/Game/Boing/Maps/L_Boing.L_Boing
-    GameDefaultMap=None
+The archive includes project source, configuration, Boing content and its external packages when present, Markdown documentation, qualification JSON and explicitly selected PNGs under `docs/screenshots/`. The PNG names match their command-line flags. Preserve the accepted v0.1.0 archive.
 
-The development project keeps its MCP startup map. The staging project uses the full map object path because MCP assets are excluded.
+Exclude Unreal Engine and Unreal Remote CLI installations, Epic's `remote_execution.py`, backups, generated files, caches, Git metadata, unrelated Saved files, credentials, MCP test content and previous ZIPs. The separately installed CLI uses the library supplied by matching Unreal Engine under `Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/remote_execution.py`. The demonstration uses the Engine cube and Engine rendering assets through Unreal Engine 5.8.4.
 
-Place the Edward Teach Computing identity manifest at the archive root as etc-identity.json, preserving its existing key names and values.
+The packager creates and cleans up a uniquely owned temporary directory under `releases`. It emits POSIX paths under one `Amiga-Boing-v0.2.0` root. `RELEASE_MANIFEST.json` records the path, byte size and SHA-256 for every member except itself. The temporary archive must pass CRC, path and member checks before it replaces the existing v0.2.0 candidate.
 
-## Exclusions and security
+Use `--verify-only` for a dry run of the staging, ZIP, manifest and extraction checks. The existing candidate remains in place.
 
-Exclude Unreal Engine installation files, Binaries, Intermediate, DerivedDataCache, .vs, .git, _SAVE, unrelated Saved contents, configuration .bak files, Content/MCPTests, MCP external actor/object packages, duplicate docs/docs and tools/tools trees, credentials, security tokens, and previous release archives.
-
-Exclude Epic's remote_execution.py unless redistribution rights have been established. Developers obtain the matching library from the installed Unreal Engine at Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/remote_execution.py. The working development copy remains outside the distributable archive.
-
-## Manifest and archive
-
-Generate RELEASE_MANIFEST.json after all staging changes. It must list every archived file except itself, using its relative POSIX path, byte size, and SHA-256 checksum. Create the ZIP with Python's standard zipfile module and explicit forward-slash archive names. The archive must contain exactly one top-level directory named Amiga-Boing-v0.1.0.
-
-## Verification
-
-Verify ZIP integrity and extract it into a fresh temporary directory. Confirm the required map, materials, source, configuration, documentation, identity manifest, screenshots, test evidence, and manifest are present. Verify every manifest entry's size and SHA-256 checksum. Confirm EditorStartupMap=/Game/Boing/Maps/L_Boing.L_Boing and GameDefaultMap=None. Scan extracted text for credentials, security tokens, .bak files, duplicate directories, MCP assets, generated files, and remote_execution.py. Check that README and test results link to docs/screenshots/editor.png and docs/screenshots/gameplay.png. Calculate and report the final ZIP SHA-256, size, and file count. Do not claim compilation or editor opening unless actually performed.
+Before promotion, the packager extracts the candidate into a fresh directory and checks required files, configuration, exclusions and local Markdown links. For independent review, repeat the extraction and compare all manifest member sizes and digests. Record archive path, member count, byte size and SHA-256. Record extracted-project opening or compilation only if performed.

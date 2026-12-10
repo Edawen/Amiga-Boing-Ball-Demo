@@ -1,9 +1,9 @@
-# v0.1.0 handoff
+# v0.2.0 handoff
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-Open `/Game/Boing/Maps/L_Boing` and review the saved scene and screenshots in [test results](docs/TEST_RESULTS.md). The scene is static by design. The development editor startup map still points to the MCP regression level; the release staging copy uses Boing.
+The level and materials are under `/Game/Boing/`. The final corrective pass uses the generated 128 × 64 sphere. It preserves the fixed gameplay camera and ball position. Empty-map reconstruction passed in a separate content namespace.
 
-Independent strict CLI qualification completed with 6 passes, 0 failures, 0 skips, and qualified true in 3.794 seconds. Actual C++ compilation was not performed.
+The final independent PowerShell qualification passed all six checks with no failures or skips. The configured editor startup map is Boing. Confirm the effective startup map after the next restart because the current editor process still reports the MCP level.
 
-The level and materials are under `/Game/Boing/`. The editor configuration source is [tools/boing_scene.py](tools/boing_scene.py). v0.1.0 is accepted; do not begin v0.2.0 until separately instructed.
+Review docs/TEST_RESULTS.md, docs/VISUAL_COMPARISON.md, and the release evidence before independent acceptance. Do not begin v0.3.0 until instructed.
