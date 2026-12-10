@@ -2,6 +2,12 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.5.0 candidate
+
+Use `--version 0.5.0` with the current build, qualification, simulation and gameplay evidence used by the animation release workflow. Provide the 1080p panel, 4K panel and 1080p diagnostic overlay using `--controls`, `--controls-4k` and `--diagnostics`. Supply `--controls-evidence Saved/v050` and `--render-evidence Saved/v040`. The earlier renderer evidence documents the accepted default profile and its waivers. Use `--verify-only` before the promotion run.
+
+The preview window screenshots include Slate window trim. The v0.5.0 evidence uses the original viewport pixels with the window trim cropped out. Keep local user preferences in Saved outside the release.
+
 ## v0.4.0 final release
 
 Independent acceptance on 2026-12-08 authorized two waivers. Preserve the reviewed candidate ZIP and finalize from its verified payload. Update release documentation, regenerate the manifest, and compare every other member byte-for-byte with the reviewed candidate. Verify the temporary archive before promotion. Record the final archive's exact digest in the external packaging receipt.

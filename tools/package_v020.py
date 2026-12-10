@@ -45,6 +45,18 @@ SCREENSHOTS = {
     "grain-release-a": (1920, 1080), "grain-release-b": (1920, 1080),
 }
 ANIMATION_SCREENSHOTS = {name: SCREENSHOTS[name] for name in ("editor", "gameplay", "gameplay-4k", "rotation")}
+CONTROLS_SCREENSHOTS = {
+    **ANIMATION_SCREENSHOTS, "controls": (1920, 1080), "controls-4k": (3840, 2160),
+    "diagnostics": (1920, 1080),
+}
+CONTROLS_REPORTS = (
+    "playback.txt", "automation.txt", "controls.json", "performance.json", "soak.json",
+    "startup-observed.json", "envelope.json", "preservation.json",
+    "visible-1080.csv", "hidden-1080.csv", "visible-4k.csv", "hidden-4k.csv",
+    "matched-visible-4k.csv", "matched-hidden-4k.csv", "matched-diagnostics-4k.csv",
+)
+CONTROLS_DOCS = tuple(f"docs/{name}.md" for name in (
+    "V050_ACCEPTANCE_CHECKLIST", "USER_INTERFACE", "DEMONSTRATION_CONTROLS", "INPUT_BINDINGS", "SETTINGS", "DIAGNOSTICS"))
 ANIMATION_FILES = (
     "Source/Demo_Amiga_Boing/BoingSimulation.h", "Source/Demo_Amiga_Boing/BoingSimulation.cpp",
     "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h", "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
@@ -253,11 +265,33 @@ def add_rendering_evidence(folder, inputs):
     inputs[prefix + CORRECTION_VIDEO] = video
 
 
+def add_controls_evidence(folder, inputs):
+    """Require live control samples and successful regressions for v0.5.0."""
+    playback = read_transcript(folder / "playback.txt")
+    automation = read_transcript(folder / "automation.txt")
+    if ("Boing playback behavioral tests passed" not in playback
+            or any(not re.search(r"Result=\{Success\}.*Path=\{Boing\.Controls\." + test + r"\}", automation)
+                   for test in ("Preferences", "PresentationPolicy"))):
+        raise ValueError("Supply successful playback and Unreal controls automation transcripts")
+    performance = json.loads((folder / "performance.json").read_text(encoding="utf-8-sig"))
+    for mode in ("visible-1080", "hidden-1080", "visible-4k", "hidden-4k",
+                 "matched-visible-4k", "matched-hidden-4k", "matched-diagnostics-4k"):
+        sample = performance[mode]
+        if sample["frames"] < 250 or sample["average_fps"] <= 0:
+            raise ValueError(f"Missing valid control timing sample for {mode}")
+    soak = json.loads((folder / "soak.json").read_text(encoding="utf-8-sig"))
+    if soak["simulated_seconds"] < 600 or soak["out_of_bounds"] != 0 or not soak["reset_on_restart"]:
+        raise ValueError("Supply a passing ten-minute controls-build soak and reset")
+    for name in CONTROLS_REPORTS:
+        inputs[f"docs/evidence/controls/{name}"] = folder / name
+
+
 def stage_project(root, stage, args):
     """Copy allowlisted project files and validate explicitly selected evidence."""
-    animation = args.version in {"0.3.0", "0.4.0"}
-    rendering = args.version == "0.4.0"
-    screenshots = ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
+    animation = args.version in {"0.3.0", "0.4.0", "0.5.0"}
+    rendering = args.version in {"0.4.0", "0.5.0"}
+    controls = args.version == "0.5.0"
+    screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
                                             *(RENDERING_FILES if rendering else ()))}
     sources = list((root / "Source").rglob("*.cpp"))
@@ -303,6 +337,8 @@ def stage_project(root, stage, args):
         add_animation_evidence(args, inputs)
     if rendering:
         add_rendering_evidence(args.render_evidence, inputs)
+    if controls:
+        add_controls_evidence(args.controls_evidence, inputs)
     for rel, source in sorted(inputs.items()):
         if not source.is_file():
             raise FileNotFoundError(source)
@@ -328,8 +364,9 @@ def stage_project(root, stage, args):
 
 def verify_extracted_project(stage, version="0.2.0"):
     """Check the extracted candidate's required files, config and local links."""
-    animation = version in {"0.3.0", "0.4.0"}
-    screenshots = ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
+    animation = version in {"0.3.0", "0.4.0", "0.5.0"}
+    controls = version == "0.5.0"
+    screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
     required = [
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
         *(f"docs/screenshots/{name}.png" for name in screenshots),
@@ -337,11 +374,14 @@ def verify_extracted_project(stage, version="0.2.0"):
     if animation:
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
-    if version == "0.4.0":
+    if version in {"0.4.0", "0.5.0"}:
         required.extend(RENDERING_FILES)
         required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
         required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
                         (*CORRECTION_IMAGES, *CORRECTION_REPORTS, CORRECTION_VIDEO))
+    if controls:
+        required.extend(CONTROLS_DOCS)
+        required.extend(f"docs/evidence/controls/{name}" for name in CONTROLS_REPORTS)
     for rel in required:
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
@@ -383,18 +423,22 @@ def verify_extracted_project(stage, version="0.2.0"):
 def main():
     """Build in an owned temporary directory and promote only a verified ZIP."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0"), default="0.2.0")
+    parser.add_argument("--version", choices=("0.2.0", "0.3.0", "0.4.0", "0.5.0"), default="0.2.0")
     animation_flags = tuple(field.replace("_", "-") for field in ANIMATION_EVIDENCE)
-    for name in (*SCREENSHOTS, "qualification", *animation_flags):
+    for name in (*SCREENSHOTS, "controls", "controls-4k", "diagnostics", "qualification", *animation_flags):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--render-evidence", type=Path)
+    parser.add_argument("--controls-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     args = parser.parse_args()
-    animation = args.version in {"0.3.0", "0.4.0"}
-    rendering = args.version == "0.4.0"
+    animation = args.version in {"0.3.0", "0.4.0", "0.5.0"}
+    rendering = args.version in {"0.4.0", "0.5.0"}
+    controls = args.version == "0.5.0"
     evidence = (*ANIMATION_SCREENSHOTS, *animation_flags) if animation else SCREENSHOTS
     if rendering:
         evidence = (*evidence, "render-evidence")
+    if controls:
+        evidence = (*evidence, "controls", "controls-4k", "diagnostics", "controls-evidence")
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
@@ -402,7 +446,7 @@ def main():
     releases.mkdir(exist_ok=True)
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
-    if args.version in {"0.2.0", "0.3.0"} and not args.verify_only and output.exists():
+    if args.version in {"0.2.0", "0.3.0", "0.4.0"} and not args.verify_only and output.exists():
         parser.error(f"The accepted v{args.version} archive is protected. Use --verify-only.")
     # TemporaryDirectory owns precisely this newly created child.
     with tempfile.TemporaryDirectory(prefix=f".boing-v{args.version}-", dir=releases) as directory:

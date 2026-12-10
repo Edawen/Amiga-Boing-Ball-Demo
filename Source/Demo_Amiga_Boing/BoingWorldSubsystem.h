@@ -6,11 +6,14 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "BoingSimulation.h"
+#include "BoingDemoSettings.h"
+#include "BoingRendering.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
+class ACameraActor;
+class FBoingControls;
 
 /** Owns one simulation per playing Boing world and presents its pose on the authored mesh. */
 UCLASS(Config=Game)
@@ -33,6 +36,33 @@ public:
 
     /** Name the bridge's update in Unreal profiling. */
     virtual TStatId GetStatId() const override;
+
+    /** Return current persistent preferences for the interface. */
+    const FBoingDemoSettings& GetPreferences() const { return Preferences; }
+    /** Commit valid preferences, optionally resetting the physics run. */
+    bool ApplyPreferences(const FBoingDemoSettings& Value, bool bReset);
+    /** Toggle playback without pausing Unreal's viewport or Slate. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    void TogglePlayback();
+    /** Return true when demonstration playback is paused. */
+    UFUNCTION(BlueprintPure, Category="Boing")
+    bool IsPlaybackPaused() const { return Simulation.IsPaused(); }
+    /** Restart the run using saved physics settings. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool ResetPlayback();
+    /** Present exactly one fixed step while paused. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool StepPlayback();
+    /** Select the authored framing or a wider version of the same view. */
+    UFUNCTION(BlueprintCallable, Category="Boing")
+    bool SetWideView(bool bEnabled);
+    /** Report whether the current camera has the additional retreat. */
+    bool IsWideView() const { return bWideView; }
+    /** Read a low-frequency local diagnostic summary. */
+    FText GetDiagnostics() const;
+    /** Return simulation time for live verification. */
+    UFUNCTION(BlueprintPure, Category="Boing")
+    double GetSimulationSeconds() const { return Simulation.GetState().Seconds; }
 
 protected:
     /** Restrict creation to gameplay worlds, including PIE. */
@@ -69,7 +99,17 @@ private:
     UPROPERTY(Config)
     FVector AngularVelocity = FVector(0.9, 1.7, 0.45);
 
-    Boing::Simulation Simulation;
+    Boing::Parameters GetSceneParameters() const;
+    Boing::Playback Simulation;
+    FBoingDemoSettings Preferences;
+    FBoingRendering Rendering;
+    TSharedPtr<FBoingControls> Controls;
+    TWeakObjectPtr<ACameraActor> DemonstrationCamera;
+    FVector FittedLocation = FVector::ZeroVector;
+    bool bWideView = false;
+    FText DiagnosticText;
+    double DiagnosticsStart = 0;
+    int32 DiagnosticFrames = 0;
     TWeakObjectPtr<UStaticMeshComponent> Ball;
 
     /** Materials in separate PIE worlds must never share a mutable pose. */

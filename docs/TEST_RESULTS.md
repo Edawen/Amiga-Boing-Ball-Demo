@@ -2,6 +2,34 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.5.0 demonstration controls
+
+The Win64 Development Editor target compiled and linked under UE 5.8.4. Automatic startup loaded the clean 13-actor Boing map. The live camera probe measured 390.781201 cm horizontal and 2.000002 cm vertical full-sphere clearance with BoingCamera and zero pawns.
+
+The standalone fixed-step driver passed its playback and parameter tests. The five accepted GCC solver suites, including the 600-second standalone run, and the 14 existing Python regressions passed. Unreal automation exercised settings round-trip, invalid files, Restore Defaults, preset mapping and shortcut handling.
+
+The [v0.5.0 checklist](V050_ACCEPTANCE_CHECKLIST.md) records live control readbacks and the native-resolution UI verification. The accepted Boing map, assets, mathematical solver, GameMode and renderer configuration matched the v0.4.0 baseline. All 440 MCP fixture file hashes matched the prior inventory.
+
+The release build ran continuously for 623.350 simulated seconds over 625.103 wall seconds. It presented 74,066 poses with zero outside the envelope and zero maximum presentation error. Impact counts in −X, +X, −Y, +Y, floor and ceiling order were 128, 128, 70, 71, 268 and 268. A new PIE session reset the configured pose and counters. Strict qualification then passed all six checks with PIE stopped.
+
+Final live checks exercised the controls, alternate camera, rendering presets, persisted settings, Restore Defaults and text-focus shortcut suppression. A live F3 remap opened and closed the panel, and Restore Defaults reinstated F1. The 1080p diagnostic capture showed simulation time 0, the default position and velocities, six zeroed counters and Ultra.
+
+### Interface performance
+
+Each RTX 4090 sample used 300 Unreal CSV frames at native output and 100% render scale. The matched 4K samples froze the default ball pose and held the camera, renderer and resolution constant.
+
+| Mode | Average FPS | Median GPU ms | Median frame ms |
+| --- | ---: | ---: | ---: |
+| 1080p live, hidden | 119.29 | 4.025 | 8.334 |
+| 1080p live, controls | 119.94 | 3.807 | 8.333 |
+| 4K live, hidden | 86.67 | 10.397 | 11.429 |
+| 4K live, controls | 94.31 | 9.751 | 10.852 |
+| 4K matched, hidden | 91.65 | 9.764 | 10.832 |
+| 4K matched, controls | 92.26 | 9.818 | 10.862 |
+| 4K matched, diagnostics | 95.78 | 9.559 | 10.651 |
+
+In the matched runs, the visible panel added about 0.053 ms median GPU time and 0.030 ms median frame time. The diagnostics-only observation was lower than the hidden sample. Short sequential samples include run-to-run variability, and live paired figures also reflect different ball poses. The raw timing CSVs are included in the candidate.
+
 ## v0.4.0 rendering acceptance corrections
 
 Fresh GCC and MSVC builds each passed all five native simulation suites and independently reproduced a 600-second standalone run with 72,000 samples and a maximum relative energy error of 2.71741e-14. All 14 Python regressions passed. The capture, analysis, scene-authoring and packaging scripts passed Python compilation.

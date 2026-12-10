@@ -13,6 +13,10 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 | `BoingSimulation.h` and `BoingSimulation.cpp` | Engine-independent position, collision, rotation, and clock |
 | `ABoingGameMode` | Pawn-free startup for the Boing demonstration |
 | `UBoingWorldSubsystem` | Gameplay world lifecycle, pose presentation, camera fit, and runtime evidence |
+| `Boing::Playback` | Pause, rate, reset and fixed-step scheduling around the qualified solver |
+| `FBoingDemoSettings` | Validated versioned user preferences and key mapping |
+| `FBoingRendering` | World-local light, floor reflection and Lumen profile changes |
+| `FBoingControls`, `FBoingInput`, `SBoingPanel` | Local viewport lifecycle, focus-scoped input and Slate interface |
 | `Unreal-Remote-CLI-v1.0.0/` | Supplemental editor automation, screenshots, PIE, qualification |
 
 The Python module has one guarded entry point, `main()`. `require_asset()` fails on missing assets. `actors_by_label()` indexes the current level. `build_grid_material()` and `build_ball_material()` own material graph construction. `configure_meshes()`, `configure_lighting()`, and `configure_camera()` own authored component settings. Their docstrings explain each function and material decision. Unreal discovers the C++ subsystem through reflection without a separate level actor or a change to the accepted map package.
@@ -31,3 +35,5 @@ The authored `BoingCamera` auto-activates for Player 0 and becomes the controlle
 
 
 The script requires the native MCP authored actor labels and assets to exist. It verifies the active map before changes. It clears and recreates only the two Boing material graphs, then saves those assets. The map itself is saved separately through the CLI. This separates authored content from the editor automation source and avoids modifying MCP fixtures.
+
+In v0.5.0, the world subsystem alone presents poses, observes the collision envelope and gathers diagnostic data. The UI calls the world adapter and reads its preferences and cached diagnostics. The solver remains engine-independent. See [demonstration controls](DEMONSTRATION_CONTROLS.md) and [settings](SETTINGS.md).

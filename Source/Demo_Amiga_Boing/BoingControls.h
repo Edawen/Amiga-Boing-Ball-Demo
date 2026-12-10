@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
+// Copyright 2026 Edward Teach Computing. All rights reserved.
+// Own the Slate overlay and its scoped keyboard registration for one local player.
+#pragma once
+
+#include "CoreMinimal.h"
+
+class APlayerController;
+class IInputProcessor;
+class SBoingPanel;
+class SWidget;
+class UBoingWorldSubsystem;
+
+/** Mounts and removes the native control panel with the local viewport. */
+class FBoingControls
+{
+public:
+    /** Attach the initially hidden panel and optional diagnostics. */
+    FBoingControls(UBoingWorldSubsystem& Owner, APlayerController& Player);
+    /** Release viewport widgets, input registration and mouse capture. */
+    ~FBoingControls();
+
+private:
+    TWeakObjectPtr<APlayerController> Controller;
+    TSharedPtr<SBoingPanel> Panel;
+    TSharedPtr<SWidget> Root;
+    TSharedPtr<IInputProcessor> Keyboard;
+};

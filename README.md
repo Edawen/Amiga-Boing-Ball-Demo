@@ -1,4 +1,4 @@
-# Amiga Boing v0.4.0 advanced rendering
+# Amiga Boing v0.5.0 demonstration controls
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -6,6 +6,8 @@ Copyright © 2026 Edward Teach Computing. All rights reserved.
 Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Open `/Game/Boing/Maps/L_Boing`. The scene has a 1219.2 cm cube interior, 60.96 cm procedural grid, a fixed camera, neutral area lighting, and a 243.84 cm sphere with a procedural red-and-white checkerboard. The v0.3.0 native simulation applies gravity, rotation, and six-plane collision detection when gameplay starts. The Boing GameMode supplies a fixed-camera demonstration with no spawned player or spectator pawn. See [architecture](docs/ARCHITECTURE.md) for gameplay ownership.
 
 The original MCP content is retained as a regression fixture in the development project. The project-local Unreal Remote CLI v1.0.0 is a separate development dependency and is excluded from the release archive.
+
+In the playing viewport, press **F1** to open the native control panel. Use **Space** to pause or resume, **R** to reset, and **F2** to show diagnostics. The [demonstration controls](docs/DEMONSTRATION_CONTROLS.md) describe playback, physics, cameras and rendering presets. See [settings](docs/SETTINGS.md) for preferences and the [v0.5.0 checklist](docs/V050_ACCEPTANCE_CHECKLIST.md) for release verification.
 
 ## Review
 

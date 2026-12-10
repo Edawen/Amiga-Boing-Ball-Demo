@@ -1,0 +1,20 @@
+# Demonstration controls
+
+Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
+
+Pause freezes the simulation clock and presented ball. Resume continues with any fractional fixed-step remainder from before the pause. Step is available while paused and advances precisely 1/120 simulated second. Playback rates are 0.25×, 0.5×, 1× and 2×. They change the number of fixed steps scheduled over real time. Unreal UI, camera rendering, and diagnostics continue to run during a demonstration pause.
+
+Reset restores the configured start position, velocity, mesh orientation, elapsed time and per-face impact counters. It retains the current pause state. Physics changes take effect together through **Apply physics and reset**. Playback rate, view, rendering and appearance apply live.
+
+Factory physics uses gravity 980 cm/s², restitution 1, position (0, 0, 400) cm, velocity (400, 220, 1,200) cm/s and spin (0.9, 1.7, 0.45) rad/s with rotation enabled. Gravity accepts 0–5,000 cm/s², restitution 0–1, and linear and angular components up to ±5,000 cm/s and ±20 rad/s respectively. Zero gravity leaves inertial flight and boundary collisions. Zero restitution removes the normal rebound velocity on impact while leaving tangential components unchanged. Gravity keeps a resting sphere at the floor once rebound ends. Disabling rotation holds the mesh's initial orientation. The controls reject non-finite values.
+
+**Default camera** is the accepted fitted v0.4.0 view. **Wide camera** adds a 475 cm axial retreat to the same fixed camera. The retreat increases the sphere envelope's clearance on every frustum side. Both retain the authored 18 mm lens and 16:9 composition. View selection is session-local and the demonstration remains pawn-free.
+
+| Preset | Lumen final gather | Lumen reflection quality |
+| --- | ---: | ---: |
+| Low | 0.5 | 0.5 |
+| Medium | 1.0 | 0.75 |
+| High | 2.0 | 1.0 |
+| Ultra | 4.0 | 2.0 |
+
+Ultra reads the authored volume settings and overrides, reproducing the accepted profile. The presets adjust the gameplay volume locally. Dynamic shadows gates the map's authored shadow casters, and Floor reflection gates the sphere contribution in its dynamic floor material. These controls apply live and require no renderer restart. Project-wide Lumen mode, VSM, TSR, exposure and internal render resolution remain outside the UI. The v0.4.0 L03 and L04 waivers remain recorded, with optional further work in v0.7.0.

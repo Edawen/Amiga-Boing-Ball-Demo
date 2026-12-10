@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Binds the Boing simulation only to the gameplay copy of the approved map.
 #include "BoingWorldSubsystem.h"
+#include "BoingControls.h"
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -11,6 +12,9 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/PlatformTime.h"
+#include "DynamicRHI.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/Package.h"
@@ -76,7 +80,7 @@ FLinearColor AsMaterialVector(const FVector& Vector)
 }
 
 /** Move the fixed camera back only as far as needed to fit the entire sphere envelope. */
-void FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius)
+ACameraActor* FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radius)
 {
     ACameraActor* Camera = nullptr;
     for (TActorIterator<ACameraActor> It(&World); It; ++It)
@@ -86,7 +90,7 @@ void FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radi
             if (Camera)
             {
                 UE_LOG(LogBoingSimulation, Warning, TEXT("Camera fit skipped: multiple persistent cameras"));
-                return;
+                return nullptr;
             }
             Camera = *It;
         }
@@ -95,7 +99,7 @@ void FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radi
     if (!CameraComponent)
     {
         UE_LOG(LogBoingSimulation, Warning, TEXT("Camera fit skipped: no persistent camera"));
-        return;
+        return nullptr;
     }
 
     FMinimalViewInfo View;
@@ -121,6 +125,7 @@ void FrameMovement(UWorld& World, const Boing::CenterBounds& Bounds, double Radi
         Camera->AddActorWorldOffset(-Forward * Retreat);
     }
     UE_LOG(LogBoingSimulation, Display, TEXT("camera_retreat_cm=%.3f fov_x=%.3f aspect=%.6f"), Retreat, View.FOV, View.AspectRatio);
+    return Camera;
 }
 }
 
@@ -138,9 +143,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     }
 
     UStaticMeshComponent* Mesh = FindBall(InWorld);
-    const Boing::Parameters Parameters{ToSimulation(RoomSize), BallRadius, Gravity,
-        ToSimulation(InitialPosition), ToSimulation(InitialVelocity), Restitution, ToSimulation(AngularVelocity)};
-    if (!Mesh || !Simulation.Reset(Parameters))
+    Preferences = FBoingDemoSettings::Load(FBoingDemoSettings::UserPath());
+    if (!Mesh || !Simulation.Reset(GetSceneParameters(), Preferences.Physics))
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing requires one approved sphere mesh and valid simulation settings"));
         return;
@@ -156,13 +160,21 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
     PresentedSamples = 0;
     OutOfBoundsSamples = 0;
     MaxPresentationError = 0;
-    FrameMovement(InWorld, Simulation.GetBounds(), BallRadius);
+    DemonstrationCamera = FrameMovement(InWorld, Simulation.GetBounds(), BallRadius);
+    if (DemonstrationCamera.IsValid())
+    {
+        FittedLocation = DemonstrationCamera->GetActorLocation();
+    }
+    Simulation.SetSpeed(Preferences.Speed);
+    Rendering.Bind(InWorld, FloorReflection);
+    Rendering.Apply(Preferences);
     ApplyPose(*Mesh);
     ReportSample(TEXT("begin"));
 }
 
 void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
 {
+    Controls.Reset();
     if (Ball.IsValid())
     {
         ReportSample(TEXT("end"));
@@ -189,19 +201,139 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
     {
         return;
     }
-    if (!Simulation.AdvanceFrame(DeltaTime))
+    if (!Controls && GetWorld()->GetGameViewport())
+    {
+        if (auto* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
+        {
+            Controls = MakeShared<FBoingControls>(*this, *Player);
+        }
+    }
+    const double Previous = Simulation.GetState().Seconds;
+    if (!Simulation.Advance(DeltaTime))
     {
         UE_LOG(LogBoingSimulation, Error, TEXT("Boing stopped after rejecting a simulation frame"));
         ReportSample(TEXT("error"));
         Ball.Reset();
         return;
     }
-    ApplyPose(*Mesh);
+    if (Simulation.GetState().Seconds != Previous)
+    {
+        ApplyPose(*Mesh);
+    }
+    if (Preferences.bDiagnostics)
+    {
+        const double Now = FPlatformTime::Seconds();
+        if (DiagnosticsStart == 0)
+        {
+            DiagnosticsStart = Now;
+        }
+        ++DiagnosticFrames;
+        if (Now - DiagnosticsStart >= 0.25)
+        {
+            const double Frame = (Now - DiagnosticsStart) / DiagnosticFrames;
+            const uint32 GPU = GDynamicRHI ? RHIGetGPUFrameCycles() : 0;
+            const auto& S = Simulation.GetState();
+            const auto& A = Preferences.Physics.AngularVelocity;
+            const FString GpuText = GPU ? FString::Printf(TEXT("%.2f ms"),
+                FPlatformTime::ToMilliseconds(GPU)) : TEXT("unavailable");
+            DiagnosticText = FText::FromString(FString::Printf(
+                TEXT("%.1f FPS    %.2f ms frame    GPU %s\nSim %.3f s    %s\nPosition %.1f, %.1f, %.1f cm\nVelocity %.1f, %.1f, %.1f cm/s\nSpin %.2f, %.2f, %.2f rad/s\n-X %llu   +X %llu   -Y %llu   +Y %llu\nFloor %llu   Ceiling %llu   Outside %llu"),
+                1 / Frame, Frame * 1000, *GpuText, S.Seconds, FBoingRenderProfile::Name(Preferences.Quality),
+                S.Position.X, S.Position.Y, S.Position.Z, S.Velocity.X, S.Velocity.Y, S.Velocity.Z,
+                Preferences.Physics.Rotation ? A.X : 0, Preferences.Physics.Rotation ? A.Y : 0,
+                Preferences.Physics.Rotation ? A.Z : 0,
+                static_cast<unsigned long long>(S.Impacts[0]), static_cast<unsigned long long>(S.Impacts[1]),
+                static_cast<unsigned long long>(S.Impacts[2]), static_cast<unsigned long long>(S.Impacts[3]),
+                static_cast<unsigned long long>(S.Impacts[4]), static_cast<unsigned long long>(S.Impacts[5]),
+                static_cast<unsigned long long>(OutOfBoundsSamples)));
+            DiagnosticFrames = 0;
+            DiagnosticsStart = Now;
+        }
+    }
     if (Simulation.GetState().Seconds >= NextSample)
     {
         ReportSample(TEXT("interval"));
         NextSample += 30;
     }
+}
+
+Boing::Parameters UBoingWorldSubsystem::GetSceneParameters() const
+{
+    return {ToSimulation(RoomSize), BallRadius, Gravity, ToSimulation(InitialPosition),
+        ToSimulation(InitialVelocity), Restitution, ToSimulation(AngularVelocity)};
+}
+
+bool UBoingWorldSubsystem::ApplyPreferences(const FBoingDemoSettings& Value, bool bReset)
+{
+    if (!Ball.IsValid() || !Value.IsValid())
+    {
+        return false;
+    }
+    FBoingDemoSettings Next = Value;
+    if (!bReset)
+    {
+        Next.Physics = Preferences.Physics;
+    }
+    if (!Next.Save(FBoingDemoSettings::UserPath()))
+    {
+        return false;
+    }
+    if (Preferences.bDiagnostics != Next.bDiagnostics)
+    {
+        DiagnosticsStart = 0;
+        DiagnosticFrames = 0;
+        DiagnosticText = FText::GetEmpty();
+    }
+    Preferences = MoveTemp(Next);
+    Simulation.SetSpeed(Preferences.Speed);
+    Rendering.Apply(Preferences);
+    return !bReset || ResetPlayback();
+}
+
+void UBoingWorldSubsystem::TogglePlayback()
+{
+    Simulation.SetPaused(!Simulation.IsPaused());
+}
+
+bool UBoingWorldSubsystem::ResetPlayback()
+{
+    if (!Ball.IsValid() || !Simulation.Reset(GetSceneParameters(), Preferences.Physics))
+    {
+        return false;
+    }
+    NextSample = 30;
+    PresentedSamples = OutOfBoundsSamples = 0;
+    MaxPresentationError = 0;
+    ApplyPose(*Ball.Get());
+    ReportSample(TEXT("reset"));
+    return true;
+}
+
+bool UBoingWorldSubsystem::StepPlayback()
+{
+    if (!Ball.IsValid() || !Simulation.Step())
+    {
+        return false;
+    }
+    ApplyPose(*Ball.Get());
+    return true;
+}
+
+bool UBoingWorldSubsystem::SetWideView(bool bEnabled)
+{
+    if (auto* Camera = DemonstrationCamera.Get())
+    {
+        // A retreat along the same optical axis increases clearance to every frustum plane.
+        Camera->SetActorLocation(FittedLocation - Camera->GetActorForwardVector() * (bEnabled ? 475 : 0));
+        bWideView = bEnabled;
+        return true;
+    }
+    return false;
+}
+
+FText UBoingWorldSubsystem::GetDiagnostics() const
+{
+    return DiagnosticText.IsEmpty() ? NSLOCTEXT("Boing", "Measuring", "Measuring frame timing…") : DiagnosticText;
 }
 
 void UBoingWorldSubsystem::ApplyPose(UStaticMeshComponent& Mesh)
@@ -245,7 +377,7 @@ void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
     const auto& S = Simulation.GetState();
     UE_LOG(LogBoingSimulation, Display,
         TEXT("phase=%s simulated_s=%.6f dropped_s=%.6f center_cm=(%.6f,%.6f,%.6f) quaternion=(%.6f,%.6f,%.6f,%.6f) impacts=(-X:%llu,+X:%llu,-Y:%llu,+Y:%llu,floor:%llu,ceiling:%llu) presented=%llu out_of_bounds=%llu max_position_error_cm=%.9f"),
-        Phase, S.Seconds, S.DroppedSeconds, S.Position.X, S.Position.Y, S.Position.Z,
+        Phase, S.Seconds, Simulation.GetDroppedSeconds(), S.Position.X, S.Position.Y, S.Position.Z,
         S.Rotation.X, S.Rotation.Y, S.Rotation.Z, S.Rotation.W,
         static_cast<unsigned long long>(S.Impacts[0]), static_cast<unsigned long long>(S.Impacts[1]),
         static_cast<unsigned long long>(S.Impacts[2]), static_cast<unsigned long long>(S.Impacts[3]),

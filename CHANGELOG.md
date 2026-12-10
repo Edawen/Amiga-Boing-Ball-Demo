@@ -2,6 +2,13 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.5.0 - demonstration controls
+
+- Add native Slate playback, physics, camera, renderer and diagnostic controls.
+- Drive the existing analytical solver at 120 fixed steps per simulated second, with pause, reset, single-step and four playback rates.
+- Persist versioned local preferences and configurable shortcuts with validation and Restore Defaults.
+- Add standalone playback tests, Unreal settings and rendering-policy automation, and exact-resolution interface evidence.
+
 ## v0.4.0 - advanced rendering, independently accepted 2026-12-08
 
 - Center the fixed 18 mm camera and add a neutral surround outside the collision room.
