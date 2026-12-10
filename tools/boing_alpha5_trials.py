@@ -65,7 +65,7 @@ def verify_classic_presentation(path, constrained):
             "left_matte_fraction": left, "right_matte_fraction": right, "center_black_fraction": interior}
 
 
-def demonstration_matrix(run, output, trials):
+def demonstration_matrix(run, output, trials, legacy_diagnostics=True):
     """Capture protected records through the live production preset transaction."""
     from PIL import Image
 
@@ -74,7 +74,7 @@ def demonstration_matrix(run, output, trials):
     sizes = {"1080p": (1920, 1080), "2160p": (3840, 2160)}
     request = [
         {"name": f"{name}-{resolution}", "size": size, "cap": 0, "frames": 60,
-         "scene": scene, "expected_balls": count, "factory_diagnostics": name == "physics-laboratory", "screenshot": f"{name}-{resolution}"}
+         "scene": scene, "expected_balls": count, "factory_diagnostics": legacy_diagnostics and name == "physics-laboratory", "screenshot": f"{name}-{resolution}"}
         for name, (scene, count) in DEMONSTRATIONS.items() for resolution, size in sizes.items()
     ]
     for view, camera in (

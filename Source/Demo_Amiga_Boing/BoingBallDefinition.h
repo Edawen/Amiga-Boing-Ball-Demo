@@ -5,6 +5,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BoingAudioPolicy.h"
 
 /** Object-space patterns supported by the customizable sphere material. */
 enum class EBoingBallPattern : uint8 { Solid, Checkerboard, Beach };
@@ -37,6 +38,26 @@ struct FBoingBallMaterial
     bool operator==(const FBoingBallMaterial&) const = default;
 };
 
+/** Effective Audio component values that a portable Ball or Ball Set can embed. */
+struct FBoingEmbeddedAudio
+{
+    Boing::AudioOptions Options;
+    Boing::AudioProfile Profile;
+
+    /** A captured override must satisfy the same rules as a named Audio component. */
+    bool IsValid() const { return Options.IsValid() && Profile.IsValid(); }
+    bool operator==(const FBoingEmbeddedAudio&) const = default;
+};
+
+class FJsonObject;
+namespace Boing::EmbeddedAudio
+{
+/** Encode resolved preferences alongside the typed sound profile. */
+TSharedRef<FJsonObject> Encode(const FBoingEmbeddedAudio& Audio);
+/** Read exact types and both validated sets of audio values. */
+bool Decode(const FJsonObject& Node, FBoingEmbeddedAudio& Audio);
+}
+
 /** One structural definition, expressed in centimeters, kilograms, degrees and radians per second. */
 struct FBoingBallDefinition
 {
@@ -49,6 +70,16 @@ struct FBoingBallDefinition
     FVector Angles = FVector::ZeroVector;
     FVector Angular{0.9, 1.7, 0.45};
     FString MaterialId = TEXT("factory:ball-material");
+    FString AudioId;
+    TOptional<FBoingEmbeddedAudio> AudioOverride;
+
+    /** Compare definition fields that can change the active numerical state. */
+    bool HasSamePhysics(const FBoingBallDefinition& Other) const
+    {
+        return Diameter == Other.Diameter && MassKg == Other.MassKg && bUseDensity == Other.bUseDensity
+            && Density == Other.Density && Position == Other.Position && Velocity == Other.Velocity
+            && Angles == Other.Angles && Angular == Other.Angular;
+    }
 
     /** Validate against the current centered XY room with floor Z = 0. */
     bool Fits(const FVector& Room) const;

@@ -29,14 +29,14 @@ bool WriteAlpha2(const FString& Source, const FString& Destination, FString& Wri
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Document)) return false;
     Document->SetNumberField(TEXT("version"), 2);
     const auto& Working = Document->GetObjectField(TEXT("working"));
-    for (const TCHAR* Field : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera")})
+    for (const TCHAR* Field : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
         Working->RemoveField(Field);
     Working->RemoveField(TEXT("ball_set"));
     Working->RemoveField(TEXT("resolved_balls"));
     for (const auto& Row : Document->GetArrayField(TEXT("records")))
     {
         const auto& Record = Row->AsObject();
-        for (const TCHAR* Field : {TEXT("ball_set"), TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera")})
+        for (const TCHAR* Field : {TEXT("ball_set"), TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
             Record->GetObjectField(TEXT("value"))->RemoveField(Field);
         for (const TCHAR* Field : {TEXT("ball-set"), TEXT("room"), TEXT("room-material"), TEXT("lighting")})
             Record->GetObjectField(TEXT("links"))->RemoveField(Field);

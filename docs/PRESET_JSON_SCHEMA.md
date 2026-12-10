@@ -26,3 +26,9 @@ Version 4 adds `room`, `room_material`, `surfaces` and `lighting` to each preset
 ## Version 5
 
 Each value includes a camera object. Mode and projection have stable integer codes. Positions, targets, pan and lens distances are in centimeters. Angles and field of view are in degrees. The follow ID is a canonical 64-bit decimal string. Zero means no selection. The wide flag is retained for compatibility and must agree with Wide mode. All three formats retain their existing dependency and factory-reference conventions.
+
+## Version 6
+
+Every value adds closed objects `audio_profile` and `visualization`. Audio stores five sound banks in Floor, Wall, Ceiling, Pair and Front order and specifies finite pitch, distances, impact thresholds, and voice limits. The runtime also validates the full pitch interval and ensures the full-response speed is at least the impact threshold. A Ball or Ball Set instance can reference a named `audio_id`. A resolved override uses an `audio` object containing the version-2 gain and switch fields plus `profile`. Independent snapshots embed override values. Working rows cache the applied values.
+
+Visualization stores the enabled flags, a stable selected ball identity, simulation-time durations and cadence, vector scale and line width, and eight six-digit RGB colors. Empty selection means all balls. `original-single` identifies the authored sphere. Versions 1 through 5 remain readable.

@@ -1,10 +1,10 @@
 {
-	"version": 5,
+	"version": 6,
 	"format": "bundle",
-	"selected": "a8530ad44d9d9e8f32f1b6b1c837a182",
+	"selected": "de57d1384192f1cf803d00a12de0c61e",
 	"records": [
 		{
-			"id": "a8530ad44d9d9e8f32f1b6b1c837a182",
+			"id": "de57d1384192f1cf803d00a12de0c61e",
 			"category": "demonstration",
 			"name": "Working Configuration",
 			"value":
@@ -83,6 +83,51 @@
 						"Escape",
 						"F4"
 					]
+				},
+				"audio_profile":
+				{
+					"sounds": [
+						"bells",
+						"bells",
+						"bells",
+						"bells",
+						"bells"
+					],
+					"pitch": 1,
+					"pitch_variation": 0.11,
+					"inner_radius": 1350,
+					"falloff": 2600,
+					"threshold": 45,
+					"full_speed": 1600,
+					"voices": 6
+				},
+				"visualization":
+				{
+					"ball_id": "",
+					"history": false,
+					"prediction": false,
+					"velocity": false,
+					"spin": false,
+					"gravity": false,
+					"normals": false,
+					"impulse": false,
+					"contacts": false,
+					"energy": false,
+					"counters": false,
+					"history_seconds": 4,
+					"sample_hz": 24,
+					"prediction_seconds": 1,
+					"vector_scale": 1,
+					"line_width": 3,
+					"marker_seconds": 0.75,
+					"history_color": "FFA82A",
+					"prediction_color": "7BEDFF",
+					"velocity_color": "4EFF93",
+					"spin_color": "FF84EA",
+					"gravity_color": "F7E04E",
+					"normal_color": "74CFFF",
+					"impulse_color": "FF6C44",
+					"contact_color": "FFFFFF"
 				},
 				"ball":
 				{

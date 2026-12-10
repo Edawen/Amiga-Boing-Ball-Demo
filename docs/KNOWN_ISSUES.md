@@ -38,3 +38,9 @@ Alpha.3 models frictionless spherical contacts with fixed spin, a deterministic 
 - Perspective uses the engine-managed near plane. Orthographic views apply the profile's near distance.
 - Classic Amiga is a retro-inspired interpretation with the existing original synthesized sounds. The initial alpha.5 captures lost the requested matte. The corrective builds apply the crop through the authored Cine Camera.
 - Before correction, alpha.5 fixed-1080p P99 reached 11.0056 ms and failed its gate. Profiling isolated the benchmark's per-frame CSV discovery in a dense historical capture directory. The corrected capture runs discovery after the sample. Both historical reports are retained. The same threshold applies.
+
+## Alpha.6
+
+- Recorded trajectory cadence follows simulation time and the viewport sample cadence. Slow rendered frames or faster playback can reduce the number of observed points. The copied forecast shortens for large interacting sets to stay within its fixed computational budget.
+- Collision contacts are analytical and displayed with bounded history. Angular motion is independent of tangential collision impulse. Rotational energy uses a homogeneous solid-sphere assumption.
+- A named ball override can suppress one pair contact sound. The application does not play a fallback sound from the other participant. Audio previews respect global mute and voice limits.

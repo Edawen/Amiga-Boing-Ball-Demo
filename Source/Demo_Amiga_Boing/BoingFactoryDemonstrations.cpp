@@ -101,7 +101,7 @@ const FFactoryDefinition Definitions[]{
         Choose(Record, {
             {TEXT("camera"), ClassicCameraId}, {TEXT("room"), TEXT("factory:classic-room")},
             {TEXT("room-material"), ClassicGridId}, {TEXT("physics"), TEXT("factory:classic-motion")},
-            {TEXT("audio"), TEXT("factory:classic-audio")}, {TEXT("rendering"), TEXT("factory:classic-rendering")}
+            {TEXT("audio"), TEXT("factory:audio-retro")}, {TEXT("rendering"), TEXT("factory:classic-rendering")}
         });
     }},
     {TEXT("demonstration"), TEXT("factory:color-spectrum"), TEXT("Color Spectrum"), [](FBoingPresetRecord& Record)
@@ -117,7 +117,7 @@ const FFactoryDefinition Definitions[]{
         Choose(Record, {
             {TEXT("ball-set"), OrnamentsSetId}, {TEXT("room"), GarlandRoomId},
             {TEXT("room-material"), GarlandFloorId}, {TEXT("lighting"), TEXT("factory:festive-lighting")},
-            {TEXT("physics"), TEXT("factory:ornament-motion")}, {TEXT("audio"), TEXT("factory:ornament-audio")},
+            {TEXT("physics"), TEXT("factory:ornament-motion")}, {TEXT("audio"), TEXT("factory:audio-bells")},
             {TEXT("camera"), TEXT("factory:auto-camera")}
         });
     }},
@@ -126,14 +126,14 @@ const FFactoryDefinition Definitions[]{
         Choose(Record, {
             {TEXT("ball-set"), TEXT("factory:metallic-set")}, {TEXT("room"), TEXT("factory:reflective-room")},
             {TEXT("room-material"), TEXT("factory:solid-room-material")}, {TEXT("lighting"), TEXT("factory:studio-lighting")},
-            {TEXT("camera"), TEXT("factory:auto-camera")}
+            {TEXT("camera"), TEXT("factory:auto-camera")}, {TEXT("audio"), TEXT("factory:audio-metallic")}
         });
     }},
     {TEXT("demonstration"), TEXT("factory:physics-laboratory"), TEXT("Physics Laboratory"), [](FBoingPresetRecord& Record)
     {
         Choose(Record, {
             {TEXT("ball-set"), LaboratorySetId}, {TEXT("physics"), TEXT("factory:laboratory-motion")},
-            {TEXT("visualization"), TEXT("factory:laboratory-diagnostics")}, {TEXT("camera"), TEXT("factory:wide-camera")}
+            {TEXT("visualization"), TEXT("factory:visualization-physics-laboratory")}, {TEXT("camera"), TEXT("factory:wide-camera")}
         });
     }},
     {TEXT("ball-set"), SpectrumSetId, TEXT("Spectrum"), SpectrumBalls},

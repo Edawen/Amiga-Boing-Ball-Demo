@@ -66,7 +66,13 @@ def read_values():
     library = config / "BoingPresets.json"
     preferences = (json.loads(library.read_text(encoding="utf-8-sig"))["working"]["settings"] if library.exists()
                    else json.loads((config / "BoingDemo.json").read_text(encoding="utf-8-sig")))
+    education = {}
+    if hasattr(bridge, "get_visualization_history_bytes"):
+        education = {"samples": bridge.get_visualization_history_samples(),
+                     "history_bytes": bridge.get_visualization_history_bytes(),
+                     "contacts": bridge.get_visualization_contact_count()}
     return {
+        "education": education,
         "console": {name: system.get_console_variable_float_value(name) for name in cvars},
         "post": {key: post.get_editor_property(key) for key in (
             "lumen_final_gather_quality", "lumen_scene_lighting_quality",
@@ -191,6 +197,8 @@ def tick(_dt):
                 assert bridge.apply_scene_preset(trial["scene"]), trial["scene"]
             if trial.get("camera"):
                 assert bridge.apply_scene_preset(trial["camera"]), trial["camera"]
+            for component in trial.get("components", ()):
+                assert bridge.apply_scene_preset(component), component
             reset_pause(True)
             if trial.get("preset"):
                 apply_preset(trial["preset"])
@@ -216,7 +224,7 @@ def tick(_dt):
             due = now if trial.get("moving") else now + 0.5
             return
         if phase == 2:
-            if trial.get("moving") and bridge.get_simulation_seconds() < 0.5:
+            if trial.get("moving") and bridge.get_simulation_seconds() < trial.get("minimum_sim_seconds", 0.5):
                 return
             evidence = {**trial, "state": read_values(), "start_sim_s": bridge.get_simulation_seconds()}
             if trial.get("expected_balls"):

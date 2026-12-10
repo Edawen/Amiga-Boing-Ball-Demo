@@ -317,6 +317,27 @@ def validate_release(path, version, root=ROOT):
                 or working.get("lighting", {}).get("authored", True)
                 or working.get("surfaces", [{}])[0].get("reflection", 0) <= 0):
             raise ValueError("Alpha.4 Release lacks a customized live soak and runtime scaling measurements")
+    if version == "1.1.0-alpha.6":
+        from tools.boing_alpha6_audio import BANKS, verify_evidence
+
+        multi = soak.get("multi_ball", {})
+        required = {"multi-soak/soak.json", "multi-soak/resources.csv", "multi-soak/unreal.log",
+                    "multi-soak/input-library.json", "visual/education/trials.json", "runtime/Christmas-Ornaments.json",
+                    "runtime/education.json", "runtime/legacy-christmas-alpha6.json"}
+        required.update(f"alpha6-audio/{name}/{file}" for name in (*BANKS, "override") for file in
+                        ("matched-audio.json", "unreal.log", "speaker-loopback.wav", "gameplay-audio.mp4",
+                         "av-capture.json", "waveform.png"))
+        profiles = results["audible"].get("details", {}).get("profiles")
+        if (not required <= evidence.keys() or not multi.get("education", {}).get("peak_trajectory_points")
+                or any(float(multi.get(field, 0)) < 1800 for field in ("wall_seconds", "simulated_seconds"))
+                or any(multi.get(key) != 0 for key in ("rejected_steps", "rejected_frames", "overlaps",
+                       "out_of_bounds", "dropped_seconds")) or multi.get("audio_buffer_warnings") != []
+                or len(multi.get("impacts", {})) != 6 or multi.get("pair_impacts", 0) <= 0
+                or multi.get("balls") != 4 or multi.get("maximum_observed_active_voices", 0) not in range(1, 7)
+                or results["visual"].get("details", {}).get("education", {}).get("native_captures") != 10
+                or len(results["performance"].get("details", {}).get("education", {})) != 6
+                or not profiles or profiles != verify_evidence(path.parent / "alpha6-audio")):
+            raise ValueError("Alpha.6 Release lacks qualified education, customized soak or audible profile evidence")
     return report
 
 
@@ -365,6 +386,11 @@ def main(argv=None):
         args.profile = args.profile or "quick"
     if args.profile == "release" and args.soak_seconds < 1800:
         parser.error("Release qualification requires at least 1800 seconds of live gameplay")
+    if args.profile == "release" and project_version() == "1.1.0-alpha.6":
+        # Begin the two 30-minute live sessions only after the release preflight passes.
+        soak = registry["soak"]
+        registry["soak"] = Test(soak.description, soak.action,
+                                tuple(name for name in PROFILES["release"] if name != "soak"))
     try:
         selected = order(registry, args.test or PROFILES[args.profile])
         output = args.output or ROOT / "Saved/Qualification" / (

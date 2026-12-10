@@ -17,3 +17,7 @@ Version 3 libraries and portable documents load as the exact authored room, surf
 ## Alpha.4 to alpha.5
 
 The next atomic save writes version 5. Older false wide flags map to the authored Original profile and true flags map to historical Wide. Custom IDs, defaults, references and snapshots carry forward. Camera gestures outside the applied workflow and the current simulation transforms are transient.
+
+## Alpha.5 to alpha.6
+
+The next atomic save writes version 6. Version-5 working values, named records, defaults and portable demonstrations retain their exact identities and legacy audio preferences. Legacy records receive the Original sample bank and disabled educational overlays unless the new version explicitly stores other choices. Historic factory IDs such as `factory:classic-audio`, `factory:ornament-audio` and `factory:laboratory-diagnostics` retain their former semantics for explicitly linked custom records. The protected themed demonstrations now link to the new reusable profiles. Opening a legacy file leaves its bytes available under the ordinary atomic backup policy. Display labels introduced by new factory components may coincide with legacy custom names. Stable IDs distinguish those entries.

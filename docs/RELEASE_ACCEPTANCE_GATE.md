@@ -46,3 +46,16 @@ python tools/package_v020.py --version 0.8.0 --qualification $report --visual-re
 ```
 
 The existing packager stages an isolated copy, validates organizational identity and exclusions, and verifies ZIP CRC, manifest coverage, sizes, SHA-256 checksums and a fresh extraction before promotion. This also protects the seven accepted release archives from replacement. The external evidence inventory identifies unshipped generated binaries, preference backups, duplicate raw video and the historical waiver archive by checksums.
+
+## v1.1.0-alpha.6 source candidate
+
+Use the current Release report after the native visual, educational performance, audible profile, and two 30-minute live soak checks. The default and customized cases are separate measurements. The packager validates their resources, complete visual and audible evidence, the current development fingerprint, and the packaged source transformation and file digests.
+
+The cooked review supplies a Win64 Development build transcript, a runtime digest and observed native gameplay at 1920 x 1080 and 3840 x 2160. It also supplies independently hashed native images of Physics Laboratory and the expanded Audio and Visualization controls. Use the working export from the Release run as the portable Christmas example, with its resolved Bells configuration.
+
+```powershell
+python tools/package_v020.py --version 1.1.0-alpha.6 --qualification $report --visual-review $appearance --alpha6-evidence $cookedReview --verify-only
+python tools/package_v020.py --version 1.1.0-alpha.6 --qualification $report --visual-review $appearance --alpha6-evidence $cookedReview
+```
+
+Keep the post-staging verification in a separate receipt. The receipt reconciles archive verification with the checklist state frozen inside the ZIP. Independent acceptance follows a verified candidate.

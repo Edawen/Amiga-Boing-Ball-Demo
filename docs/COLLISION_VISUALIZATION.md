@@ -1,0 +1,7 @@
+# Collision visualization
+
+Contact markers consume freshly committed analytical collision events from the production solver. The marker position is the solved point of contact. Single-ball events identify the authored ball and one of six faces. Multi-ball events use both existing stable instance IDs for pairs and the current ball ID plus a face for walls. The inward room normal or measured pair normal points toward the first recorded sphere. All visual contact types retain the source event's chronological ordering and repeated publication of an event sequence is ignored.
+
+A cross marks the point. Blue normal and red-orange impulse arrows provide different length cues; the impulse arrow has a slight sideways offset so equal directions are readable. Multi-ball impulse is the solver’s normal multiplier in kg cm/s converted to N s. An original single-ball impulse uses mass times the measured inward speed change, `m * (outgoing + incoming) * 0.01`. Incoming and outgoing speeds appear as nonnegative normal magnitudes in m/s. A face marker type identifies floor, ceiling, front, back or either side. A pair marker lists both instance IDs.
+
+The view keeps up to 128 applicable contacts with a 0.1–3 second configurable simulated-time age. The legend shows up to two recent contacts while more visible markers can still be present. Clearing history, simulation reset and scene replacement remove old events and time references. Lifetimes stop during Pause because they are measured on the simulation clock.

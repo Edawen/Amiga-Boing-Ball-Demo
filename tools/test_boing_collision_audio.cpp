@@ -64,6 +64,92 @@ int main()
     Audio.Master = std::numeric_limits<double>::quiet_NaN();
     Require(!Audio.IsValid() && ImpactGain(400, Audio) == 0, "reject non-finite settings");
 
+    AudioProfile Profile;
+    Profile.Sounds[static_cast<std::size_t>(AudioImpact::Pair)] = AudioBank::Bells;
+    Profile.Threshold = 80;
+    Require(Profile.IsValid(), "validate complete sound profile");
+    auto Invalid = Profile;
+    Invalid.PitchVariation = 1;
+    Require(!Invalid.IsValid(), "reject pitch excursions outside the supported interval");
+    Invalid = Profile;
+    Invalid.FullSpeed = 40;
+    Require(!Invalid.IsValid(), "reject a full-gain speed below the audible threshold");
+    Invalid = Profile;
+    Invalid.Falloff = std::numeric_limits<double>::infinity();
+    Require(!Invalid.IsValid(), "reject nonfinite attenuation");
+    Invalid = Profile;
+    Invalid.Voices = 0;
+    Require(!Invalid.IsValid(), "reject out-of-range voice cap");
+
+    auto Strong = Hits[2];
+    Strong.IncomingSpeed = 320;
+    const AudioContact Pair{Strong, AudioImpact::Pair, 12, 4};
+    Audio = {};
+    Sequence.Reset();
+    auto Choices = Sequence.SelectProfiled({Pair}, Audio, Profile, {});
+    Require(Choices.size() == 1 && Choices.front().Bank == AudioBank::Bells
+        && Choices.front().Owner == 0, "pair uses its own sound from demonstration profile");
+    Require(Sequence.SelectProfiled({Pair}, Audio, Profile, {}).empty(), "advanced routing consumes each event once");
+    Sequence.Reset();
+    Require(Sequence.SelectProfiled({{Hits[2], AudioImpact::Floor, 4, 0}}, Audio, Profile, {}).empty(),
+        "minimum impact threshold applies to measured incoming speed");
+
+    BallAudioOverride Lower{4, {}, Profile}, Higher{12, {}, Profile};
+    Lower.Options.Master = 0.5;
+    Lower.Options.Bounce = 1;
+    Lower.Options.Spatial = false;
+    Lower.Profile.Sounds[static_cast<std::size_t>(AudioImpact::Pair)] = AudioBank::Soft;
+    Lower.Profile.Pitch = 1.3;
+    Lower.Profile.PitchVariation = 0.1;
+    Lower.Profile.Voices = 2;
+    Higher.Profile.Sounds[static_cast<std::size_t>(AudioImpact::Pair)] = AudioBank::Metallic;
+    Sequence.Reset();
+    Choices = Sequence.SelectProfiled({Pair}, Audio, Profile, {Lower, Higher});
+    Require(Choices.size() == 1 && Choices.front().Owner == 4 && Choices.front().Bank == AudioBank::Soft
+        && !Choices.front().Spatial && Choices.front().VoiceLimit == 2, "lower stable override wins an unordered pair once");
+    const auto Pick = Choices.front();
+    Require(Near(Pick.Gain, ImpactGain(Strong.IncomingSpeed, Audio) * 0.5)
+        && Pick.Pitch >= 1.2 && Pick.Pitch <= 1.4, "global volume combines with local volume and bounded pitch");
+    const AudioContact Swapped{Strong, AudioImpact::Pair, 4, 12};
+    Sequence.Reset();
+    Choices = Sequence.SelectProfiled({Swapped}, Audio, Profile, {Lower, Higher});
+    Require(Choices.size() == 1 && Choices.front().Owner == 4 && Choices.front().Pitch == Pick.Pitch,
+        "pair orientation preserves timbre ownership and deterministic pitch");
+    Sequence.Reset();
+    Choices = Sequence.SelectProfiled({Pair}, Audio, Profile, {Higher});
+    Require(Choices.size() == 1 && Choices.front().Bank == AudioBank::Metallic,
+        "one explicit participant override beats the demonstration default");
+    auto SilentOwner = Lower;
+    SilentOwner.Profile.Sounds[static_cast<std::size_t>(AudioImpact::Pair)] = AudioBank::Silent;
+    Sequence.Reset();
+    Require(Sequence.SelectProfiled({Pair}, Audio, Profile, {SilentOwner, Higher}).empty(),
+        "a selected silent owner does not fall back to the other participant");
+    auto Front = Pair;
+    Front.Type = AudioImpact::Front;
+    Front.Event.Face = Boundary::Front;
+    Front.BallB = 0;
+    Sequence.Reset();
+    Require(Sequence.SelectProfiled({Front}, Audio, Profile, {}).empty(), "front requires the global switch");
+    Audio.Front = true;
+    Sequence.Reset();
+    Require(Sequence.SelectProfiled({Front}, Audio, Profile, {Higher}).empty(), "a local override may disable front impact playback");
+    Higher.Options.Front = true;
+    Sequence.Reset();
+    Require(Sequence.SelectProfiled({Front}, Audio, Profile, {Higher}).size() == 1, "front requires both applicable switches");
+    Sequence.Reset();
+    Audio.Muted = true;
+    Require(Sequence.SelectProfiled({Pair}, Audio, Profile, {Lower}).empty(), "global mute overrides local audio");
+    Audio.Muted = false;
+    Require(Sequence.SelectProfiled({Pair}, Audio, Profile, {Lower}).empty(), "mute consumes obsolete events");
+    Require(CanSubmitAudioVoice(5, 1, 6, 2) && !CanSubmitAudioVoice(6, 1, 6, 2)
+        && !CanSubmitAudioVoice(5, 2, 6, 2), "independent global and per-owner caps");
+    Audio.Front = false;
+    const auto Preview = PreviewAudioImpact(AudioImpact::Front, Audio, Profile);
+    Require(Preview.Contact.Event.Face == Boundary::Front && Preview.Bank == AudioBank::Original
+        && Near(Preview.Gain, Audio.Master * Audio.Bounce), "isolated preview uses actual selected sound and configured peak gain");
+    Require(Preview.Contact.Event.Sequence == 0 && Preview.Contact.Event.Seconds == 0
+        && Preview.Contact.Event.OutgoingSpeed == 0, "preview is explicitly marked outside the committed collision sequence");
+
     // An impact lies within the first playback step, independent of the chosen rate.
     Room.StartPosition = {3.9, 0, 5};
     PhysicsOptions Physics;

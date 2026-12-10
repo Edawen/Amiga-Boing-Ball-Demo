@@ -4,6 +4,7 @@
 // Native local-player Slate controls and keyboard routing for Boing demonstrations.
 #include "BoingControls.h"
 #include "BoingCameraEditor.h"
+#include "BoingAudioProfile.h"
 #include "Widgets/SNullWidget.h"
 #include <array>
 #include "BoingPresetDialogs.h"
@@ -200,15 +201,16 @@ public:
         Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Apply audio levels"), [this] {
             Change([this](auto& S) { S.Audio.Master = DraftMaster; S.Audio.Bounce = DraftBounce; });
         })];
-        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Test sound"), [this] {
-            Feedback = Label(Owner->TestAudio() ? TEXT("Playing floor sound.")
-                : TEXT("Sound unavailable. Check audio enablement, mute and levels."));
-        })];
-        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Restore audio defaults"), [this] {
-            Change([](auto& S) { S.Audio = {}; });
-            DraftMaster = Owner->GetPreferences().Audio.Master;
-            DraftBounce = Owner->GetPreferences().Audio.Bounce;
-        })];
+        AudioControls();
+
+        Section(TEXT("Visualization"));
+        VisualizationControls();
+        Section(TEXT("Physics Telemetry"));
+        Body->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true)
+            .Text_Lambda([this] {
+                const auto Summary = Owner->GetPhysicsTelemetry();
+                return Summary.IsEmpty() ? Label(TEXT("Enable energy and momentum or counters in Visualization.")) : Summary;
+            })];
 
         Section(TEXT("Interface"));
         Slider(TEXT("Scale"), 0.75, 1.50, DraftScale);
@@ -291,6 +293,8 @@ public:
     bool IsEditing() const
     {
         for (const auto& FieldWidget : PhysicsFields)
+            if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
+        for (const auto& FieldWidget : EducationFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
         for (const auto& FieldWidget : KeyFields)
             if (FieldWidget->HasKeyboardFocus() || FieldWidget->HasFocusedDescendants()) return true;
@@ -427,6 +431,312 @@ private:
                 })[SNew(STextBlock).Text(Text)]];
     }
 
+    /** Apply one explicit educational or audio edit without removing unrelated drafted fields. */
+    bool EditPresentation(TFunctionRef<bool(FBoingPresetValue&)> Edit)
+    {
+        auto Working = Owner->GetPresets().Working;
+        if (Edit(Working) && Owner->ApplyConfiguration(Working, false)) return true;
+        const auto& Message = Owner->GetPresets().Message;
+        Feedback = Message.IsEmpty() ? Label(TEXT("That value is unsupported.")) : FText::FromString(Message);
+        return false;
+    }
+
+    /** Read a list only when opening a picker, and preserve stable IDs in its choices. */
+    void PresentationChoice(const TCHAR* Name, TFunction<TArray<FString>()> List,
+        TFunction<FText(const FString&)> Caption, TFunction<FText()> Current,
+        TFunction<void(const FString&)> Select)
+    {
+        using FChoice = TSharedPtr<FString>;
+        auto Options = MakeShared<TArray<FChoice>>();
+        auto WeakCombo = MakeShared<TWeakPtr<SComboBox<FChoice>>>();
+        auto Combo = SNew(SComboBox<FChoice>)
+            .OptionsSource(&Options.Get())
+            .OnComboBoxOpening_Lambda([WeakCombo, Options, List = MoveTemp(List)] {
+                Options->Reset();
+                for (FString Id : List()) Options->Add(MakeShared<FString>(MoveTemp(Id)));
+                if (const auto Pinned = WeakCombo->Pin()) Pinned->RefreshOptions();
+            })
+            .OnGenerateWidget_Lambda([Caption = MoveTemp(Caption)](FChoice Id) -> TSharedRef<SWidget> {
+                return SNew(STextBlock).Text(Id ? Caption(*Id) : FText::GetEmpty());
+            })
+            .OnSelectionChanged_Lambda([Select = MoveTemp(Select)](FChoice Id, ESelectInfo::Type Reason) {
+                if (Id && Reason != ESelectInfo::Direct) Select(*Id);
+            })
+            [SNew(STextBlock).Text_Lambda(MoveTemp(Current))];
+        *WeakCombo = Combo;
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)];
+        Body->AddSlot().AutoHeight()[SNew(SBox).MinDesiredHeight(34)[Combo]];
+    }
+
+    /** Show factory and reusable records through the ordinary guarded load workflow. */
+    void PresentationPreset(const TCHAR* LabelText, FString Category)
+    {
+        PresentationChoice(LabelText, [this, Category] {
+            auto Ids = FBoingPresetLibrary::FactoryIds(Category);
+            for (const auto& Item : Owner->GetPresets().Records)
+                if (Item.Category == Category) Ids.Add(Item.Id);
+            return Ids;
+        }, [this, Category](const FString& Id) {
+            FBoingPresetRecord Record;
+            if (!Owner->GetPresets().Find(Id, Record)) return FText::GetEmpty();
+            const auto Suffix = FBoingPresetLibrary::FactoryIds(Category).Contains(Id) ? TEXT(" (factory)") : TEXT("");
+            return FText::FromString(Record.Name + Suffix);
+        }, [] { return Label(TEXT("Load named preset")); }, [this](const FString& Id) { LoadPreset(Id); });
+    }
+
+    /** Apply a number only after the user commits a valid, finite edit. */
+    void PresentationNumber(const TCHAR* Name, double Minimum, double Maximum,
+        TFunction<double()> Read, TFunction<bool(double)> Write)
+    {
+        auto Row = SNew(SHorizontalBox);
+        Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)
+            [SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)];
+        TSharedPtr<SEditableTextBox> Field;
+        Row->AddSlot().AutoWidth()[SNew(SBox).MinDesiredHeight(34).WidthOverride(90)
+            [SAssignNew(Field, SEditableTextBox).Padding(FMargin(6))
+                .Text_Lambda([Read] { return FText::FromString(FString::SanitizeFloat(Read())); })
+                .OnTextCommitted_Lambda([this, Minimum, Maximum, Read, Write](const FText& Text, ETextCommit::Type Commit) {
+                    if (Commit == ETextCommit::OnCleared) return;
+                    double Number;
+                    if (!LexTryParseString(Number, *Text.ToString()) || !FMath::IsFinite(Number)
+                        || Number < Minimum || Number > Maximum)
+                    {
+                        Feedback = FText::FromString(FString::Printf(TEXT("Enter %.2f to %.2f."), Minimum, Maximum));
+                        return;
+                    }
+                    if (Number != Read()) Write(Number);
+                })]];
+        EducationFields.Add(Field);
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Row];
+    }
+
+    /** Apply one hexadecimal overlay color without a live renderer-side conversion. */
+    void VisualizationColor(const TCHAR* Name, FColor FBoingVisualizationProfile::* Field)
+    {
+        TSharedPtr<SEditableTextBox> Entry;
+        auto Row = SNew(SHorizontalBox);
+        Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)];
+        Row->AddSlot().AutoWidth()[SNew(SBox).MinDesiredHeight(34).WidthOverride(95)
+            [SAssignNew(Entry, SEditableTextBox).Padding(FMargin(6))
+                .Text_Lambda([this, Field] {
+                    const auto Color = Owner->GetPresets().Working.Visualization.*Field;
+                    return FText::FromString(Color.ToHex().Left(6));
+                })
+                .OnTextCommitted_Lambda([this, Field](const FText& Text, ETextCommit::Type Commit) {
+                    if (Commit == ETextCommit::OnCleared) return;
+                    FString Hex = Text.ToString().TrimStartAndEnd();
+                    Hex.RemoveFromStart(TEXT("#"));
+                    bool bValid = Hex.Len() == 6;
+                    for (const TCHAR C : Hex) bValid &= FChar::IsHexDigit(C);
+                    if (!bValid) { Feedback = Label(TEXT("Enter six hexadecimal digits, such as 80CFFF.")); return; }
+                    const FColor Color = FColor::FromHex(Hex);
+                    if (Color == Owner->GetPresets().Working.Visualization.*Field) return;
+                    EditPresentation([Field, Color](auto& Value) { Value.Visualization.*Field = Color; return true; });
+                })]];
+        EducationFields.Add(Entry);
+        Body->AddSlot().AutoHeight().Padding(0, 2)[Row];
+    }
+
+    /** Offer every supported overlay in a collapsed category with independent settings. */
+    void VisualizationControls()
+    {
+        PresentationPreset(TEXT("Visualization profile"), TEXT("visualization"));
+        PresentationChoice(TEXT("Ball selection"), [this] {
+            TArray<FString> Ids{FString{}};
+            for (const auto& Ball : Owner->GetVisualizationBalls()) Ids.Add(Ball.Key);
+            return Ids;
+        }, [this](const FString& Id) { return VisualizationBallLabel(Id); }, [this] {
+            return VisualizationBallLabel(Owner->GetPresets().Working.Visualization.BallId);
+        }, [this](const FString& Id) {
+            EditPresentation([&](auto& Value) { Value.Visualization.BallId = Id; return true; });
+        });
+
+        const TPair<const TCHAR*, bool FBoingVisualizationProfile::*> Switches[] = {
+            {TEXT("Recorded trail"), &FBoingVisualizationProfile::bHistory},
+            {TEXT("Predicted trajectory"), &FBoingVisualizationProfile::bPrediction},
+            {TEXT("Linear velocity"), &FBoingVisualizationProfile::bVelocity},
+            {TEXT("Angular velocity"), &FBoingVisualizationProfile::bSpin},
+            {TEXT("Gravity acceleration"), &FBoingVisualizationProfile::bGravity},
+            {TEXT("Collision normals"), &FBoingVisualizationProfile::bNormals},
+            {TEXT("Impact impulse"), &FBoingVisualizationProfile::bImpulse},
+            {TEXT("Contact markers and history"), &FBoingVisualizationProfile::bContacts},
+            {TEXT("Energy and momentum"), &FBoingVisualizationProfile::bEnergy},
+            {TEXT("Collision counters"), &FBoingVisualizationProfile::bCounters}
+        };
+        for (const auto& [Name, Field] : Switches)
+            Body->AddSlot().AutoHeight().Padding(0, 3)
+            [SNew(SCheckBox).IsChecked_Lambda([this, Field] {
+                return Owner->GetPresets().Working.Visualization.*Field ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
+            }).OnCheckStateChanged_Lambda([this, Field](ECheckBoxState Checked) {
+                EditPresentation([&](auto& Value) {
+                    Value.Visualization.*Field = Checked == ECheckBoxState::Checked; return true;
+                });
+            })[SNew(STextBlock).Text(Label(Name)).AutoWrapText(true)]];
+
+        const auto Field = [this](const TCHAR* Name, double Low, double High, double FBoingVisualizationProfile::* Member) {
+            PresentationNumber(Name, Low, High, [this, Member] { return Owner->GetPresets().Working.Visualization.*Member; },
+                [this, Member](double Number) {
+                    return EditPresentation([&](auto& Value) { Value.Visualization.*Member = Number; return true; });
+                });
+        };
+        Field(TEXT("History (s)"), .25, 10, &FBoingVisualizationProfile::HistorySeconds);
+        Field(TEXT("Sampling (Hz)"), 4, 30, &FBoingVisualizationProfile::SampleHertz);
+        Field(TEXT("Prediction horizon (s)"), .1, 2, &FBoingVisualizationProfile::PredictionSeconds);
+        Field(TEXT("Vector scale"), .1, 5, &FBoingVisualizationProfile::VectorScale);
+        Field(TEXT("Line width"), 1, 8, &FBoingVisualizationProfile::LineWidth);
+        Field(TEXT("Contact lifetime (s)"), .1, 3, &FBoingVisualizationProfile::MarkerSeconds);
+        VisualizationColor(TEXT("Trail color"), &FBoingVisualizationProfile::HistoryColor);
+        VisualizationColor(TEXT("Prediction color"), &FBoingVisualizationProfile::PredictionColor);
+        VisualizationColor(TEXT("Velocity color"), &FBoingVisualizationProfile::VelocityColor);
+        VisualizationColor(TEXT("Angular color"), &FBoingVisualizationProfile::SpinColor);
+        VisualizationColor(TEXT("Gravity color"), &FBoingVisualizationProfile::GravityColor);
+        VisualizationColor(TEXT("Normal color"), &FBoingVisualizationProfile::NormalColor);
+        VisualizationColor(TEXT("Impulse color"), &FBoingVisualizationProfile::ImpulseColor);
+        VisualizationColor(TEXT("Contact color"), &FBoingVisualizationProfile::ContactColor);
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Clear visualization history"), [this] {
+            Owner->ClearVisualizationHistory();
+        })];
+    }
+
+    /** Show a ball identity independently of its display name and list index. */
+    FText VisualizationBallLabel(const FString& Id) const
+    {
+        if (Id.IsEmpty()) return Label(TEXT("All balls"));
+        for (const auto& Ball : Owner->GetVisualizationBalls())
+            if (Ball.Key == Id) return FText::FromString(Ball.Value);
+        return Label(TEXT("Selected ball unavailable"));
+    }
+
+    /** Show and edit the working impact map, response and per-ball inheritance. */
+    void AudioControls()
+    {
+        using namespace Boing;
+        PresentationPreset(TEXT("Audio profile"), TEXT("audio"));
+        const auto Banks = [] {
+            TArray<FString> Values;
+            for (int32 Index = 0; Index < static_cast<int32>(AudioBank::Count); ++Index)
+                Values.Add(LexToString(Index));
+            return Values;
+        };
+        const auto BankCaption = [](const FString& Id) {
+            return Label(AudioProfiles::BankName(static_cast<AudioBank>(FCString::Atoi(*Id))));
+        };
+        for (int32 Index = 0; Index < 5; ++Index)
+        {
+            const AudioImpact Impact = static_cast<AudioImpact>(Index);
+            PresentationChoice(AudioProfiles::ImpactName(Impact), Banks, BankCaption, [this, Index] {
+                return Label(AudioProfiles::BankName(Owner->GetPresets().Working.AudioProfile.Sounds[Index]));
+            }, [this, Index](const FString& Id) {
+                EditPresentation([&](auto& Value) {
+                    Value.AudioProfile.Sounds[Index] = static_cast<AudioBank>(FCString::Atoi(*Id)); return true;
+                });
+            });
+            Body->AddSlot().AutoHeight().Padding(0, 3)
+                [ActionButton(FText::FromString(FString(TEXT("Test ")) + AudioProfiles::ImpactName(Impact)), [this, Impact] {
+                    Feedback = Label(Owner->TestImpactAudio(Impact) ? TEXT("Playing the selected impact.")
+                        : TEXT("No audible preview. Check the sound, mute and levels."));
+                }, Label(TEXT("Preview the current demonstration audio profile.")), true)];
+        }
+
+        const auto Field = [this](const TCHAR* Name, double Low, double High, auto Member) {
+            PresentationNumber(Name, Low, High,
+                [this, Member] { return double(Owner->GetPresets().Working.AudioProfile.*Member); },
+                [this, Member](double Number) {
+                    using ValueType = std::remove_reference_t<decltype(Owner->GetPresets().Working.AudioProfile.*Member)>;
+                    return EditPresentation([&](auto& Value) {
+                        if constexpr (std::is_integral_v<ValueType>)
+                            if (FMath::FloorToDouble(Number) != Number) return false;
+                        Value.AudioProfile.*Member = static_cast<ValueType>(Number);
+                        return Value.AudioProfile.IsValid();
+                    });
+                });
+        };
+        Field(TEXT("Pitch multiplier"), .5, 2, &AudioProfile::Pitch);
+        Field(TEXT("Pitch variation"), 0, .5, &AudioProfile::PitchVariation);
+        Field(TEXT("Unattenuated distance (cm)"), 0, 50000, &AudioProfile::InnerRadius);
+        Field(TEXT("Falloff distance (cm)"), 1, 50000, &AudioProfile::Falloff);
+        Field(TEXT("Minimum impact (cm/s)"), 0, 20000, &AudioProfile::Threshold);
+        Field(TEXT("Full impact gain (cm/s)"), 1, 50000, &AudioProfile::FullSpeed);
+        Field(TEXT("Concurrent voices"), 1, 12, &AudioProfile::Voices);
+        Body->AddSlot().AutoHeight().Padding(0, 4)[Button(TEXT("Restore audio defaults"), [this] {
+            if (EditPresentation([](auto& Value) { Value.Settings.Audio = {}; Value.AudioProfile = {}; return true; }))
+            {
+                DraftMaster = Owner->GetPreferences().Audio.Master;
+                DraftBounce = Owner->GetPreferences().Audio.Bounce;
+            }
+        })];
+
+        PresentationChoice(TEXT("Override target"), [this] {
+            TArray<FString> Ids{FString{}};
+            for (const auto& Ball : Owner->GetVisualizationBalls()) Ids.Add(Ball.Key);
+            return Ids;
+        }, [this](const FString& Id) { return AudioTargetCaption(Id); },
+        [this] { return AudioTargetCaption(AudioBallSelection); },
+        [this](const FString& Id) { AudioBallSelection = Id; });
+        PresentationChoice(TEXT("Assign override"), [this] {
+            TArray<FString> Ids{FString{}};
+            Ids.Append(FBoingPresetLibrary::FactoryIds(TEXT("audio")));
+            for (const auto& Record : Owner->GetPresets().Records) if (Record.Category == TEXT("audio")) Ids.Add(Record.Id);
+            return Ids;
+        }, [this](const FString& Id) {
+            FBoingPresetRecord Record;
+            return Id.IsEmpty() ? Label(TEXT("Inherit")) : Owner->GetPresets().Find(Id, Record)
+                ? FText::FromString(Record.Name) : Label(TEXT("Unavailable"));
+        }, [this] { return AudioOverrideCaption(); }, [this](const FString& Id) {
+            EditPresentation([&](auto& Value) {
+                if (AudioBallSelection.IsEmpty() || AudioBallSelection == TEXT("original-single"))
+                {
+                    Value.Ball.AudioId = Id;
+                    Value.Ball.AudioOverride.Reset();
+                    return true;
+                }
+                uint64 RowId = 0;
+                if (!LexTryParseString(RowId, *AudioBallSelection)) return false;
+                auto* Row = Value.BallSet.Instances.FindByPredicate([RowId](const auto& Item) { return Item.Id == RowId; });
+                if (!Row) return false;
+                Row->AudioId = Id;
+                if (Id.IsEmpty() && Row->EmbeddedBall.IsSet())
+                {
+                    Row->EmbeddedBall->AudioId.Reset();
+                    Row->EmbeddedBall->AudioOverride.Reset();
+                }
+                return true;
+            });
+        });
+    }
+
+    /** The Ball definition is editable independently of individual Ball Set overrides. */
+    FText AudioTargetCaption(const FString& Id) const
+    {
+        return Id.IsEmpty() ? Label(TEXT("Ball definition")) : VisualizationBallLabel(Id);
+    }
+
+    /** Report whether the current source is linked, captured in a snapshot, or inherited. */
+    FText AudioOverrideCaption() const
+    {
+        const auto& Working = Owner->GetPresets().Working;
+        FString Id;
+        bool bEmbedded = false;
+        if (AudioBallSelection.IsEmpty() || AudioBallSelection == TEXT("original-single"))
+        {
+            Id = Working.Ball.AudioId;
+            bEmbedded = Working.Ball.AudioOverride.IsSet();
+        }
+        else
+        {
+            uint64 RowId = 0;
+            if (!LexTryParseString(RowId, *AudioBallSelection)) return Label(TEXT("Unavailable"));
+            const auto* Row = Working.BallSet.Instances.FindByPredicate([RowId](const auto& Item) { return Item.Id == RowId; });
+            if (!Row) return Label(TEXT("Unavailable"));
+            Id = Row->AudioId;
+            bEmbedded = Row->EmbeddedBall.IsSet() && Row->EmbeddedBall->AudioOverride.IsSet();
+            if (Id.IsEmpty() && !bEmbedded) return Label(TEXT("Inherit Ball definition"));
+        }
+        FBoingPresetRecord Record;
+        if (!Id.IsEmpty() && Owner->GetPresets().Find(Id, Record)) return FText::FromString(Record.Name);
+        return bEmbedded ? Label(TEXT("Embedded profile")) : Label(TEXT("Inherit demonstration"));
+    }
+
     /** Build a static-caption action through the same sizing policy. */
     TSharedRef<SWidget> Button(const TCHAR* Text, TFunction<void()> Action, const TCHAR* Help = TEXT(""))
     {
@@ -485,7 +795,8 @@ private:
             || Value.Ball != LoadedWorking.Ball || Value.Material != LoadedWorking.Material
             || Value.BallSet != LoadedWorking.BallSet || Value.Room != LoadedWorking.Room
             || Value.RoomMaterial != LoadedWorking.RoomMaterial || Value.Surfaces != LoadedWorking.Surfaces
-            || Value.Lighting != LoadedWorking.Lighting;
+            || Value.Lighting != LoadedWorking.Lighting || Value.Visualization != LoadedWorking.Visualization
+            || Value.AudioProfile != LoadedWorking.AudioProfile;
     }
 
     /** Apply every edited field through one validated preference transaction. */
@@ -1591,7 +1902,8 @@ private:
     TSharedPtr<SBoingCameraEditor> CameraEditor;
     TSharedPtr<SBox> CameraSlot;
     FString ActiveDemoId;
-    TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields;
+    FString AudioBallSelection;
+    TArray<TSharedPtr<SEditableTextBox>> PhysicsFields, KeyFields, EducationFields;
     TSharedPtr<SCheckBox> RotationBox;
     TArray<FString> FieldBaseline;
     TArray<TSharedPtr<FString>> PresetCategories, PresetIds;

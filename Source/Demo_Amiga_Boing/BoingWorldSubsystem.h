@@ -11,6 +11,7 @@
 #include "BoingRendering.h"
 #include "BoingMultiPlayback.h"
 #include "BoingCustomScene.h"
+#include "BoingVisualization.h"
 #include "BoingWorldSubsystem.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -78,6 +79,8 @@ public:
     /** Play the floor sample through current audio preferences without advancing physics. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool TestAudio();
+    /** Preview one of the five supported analytical impact channels. */
+    bool TestImpactAudio(Boing::AudioImpact Impact);
     /** Select the authored framing or a wider version of the same view. */
     UFUNCTION(BlueprintCallable, Category="Boing")
     bool SetWideView(bool bEnabled);
@@ -92,6 +95,27 @@ public:
     FTransform GetDemonstrationView() const;
     /** Read a low-frequency local diagnostic summary. */
     FText GetDiagnostics() const;
+    /** Return the currently applied presentation-only profile. */
+    const FBoingVisualizationProfile& GetVisualization() const { return VisualizationProfile; }
+    /** Apply a validated profile after the owning preset transaction succeeds. */
+    void SetVisualization(const FBoingVisualizationProfile& Value);
+    /** List current stable selection IDs and their display names. */
+    TArray<TPair<FString, FString>> GetVisualizationBalls() const;
+    /** Read the cached educational summary without sampling the simulator. */
+    UFUNCTION(BlueprintPure, Category="Boing|Visualization")
+    FText GetPhysicsTelemetry() const;
+    /** Clear only educational history, not physics or audio. */
+    UFUNCTION(BlueprintCallable, Category="Boing|Visualization")
+    void ClearVisualizationHistory();
+    /** Measure the number of currently recorded positions for qualification. */
+    UFUNCTION(BlueprintPure, Category="Boing|Visualization")
+    int32 GetVisualizationHistorySamples() const;
+    /** Report actual reserved sample and marker storage bytes for qualification. */
+    UFUNCTION(BlueprintPure, Category="Boing|Visualization")
+    int64 GetVisualizationHistoryBytes() const;
+    /** Report the retained analytical collision count for qualification. */
+    UFUNCTION(BlueprintPure, Category="Boing|Visualization")
+    int32 GetVisualizationContactCount() const;
     /** Return simulation time for live verification. */
     UFUNCTION(BlueprintPure, Category="Boing")
     double GetSimulationSeconds() const;
@@ -131,6 +155,10 @@ private:
     void ApplyMultiRendering();
     /** Report independently measured bounds, overlaps, impacts and recovery counters. */
     void ReportMultiSample(const TCHAR* Phase) const;
+    /** Draw from the current solver, optionally ingesting a batch of newly committed events. */
+    void ObserveVisualization(bool bNewContacts);
+    /** Record actual bounded overlay state at existing qualification sample intervals. */
+    void ReportVisualization() const;
 
     /** Present position and rotation without a second collision solver. */
     void ApplyPose(UStaticMeshComponent& Mesh);
@@ -194,6 +222,8 @@ private:
     FBoingPresetLibrary Presets;
     FBoingRendering Rendering;
     TSharedPtr<FBoingControls> Controls;
+    /** Install only resolved Audio profiles for the current working configuration. */
+    void ConfigureAudio();
     TSharedPtr<FBoingAudioPlayback> Audio;
     TWeakObjectPtr<ACameraActor> DemonstrationCamera;
     FVector FittedLocation = FVector::ZeroVector;
@@ -202,6 +232,8 @@ private:
     double DiagnosticsStart = 0;
     int32 DiagnosticFrames = 0;
     TWeakObjectPtr<UStaticMeshComponent> Ball;
+    FBoingVisualizationProfile VisualizationProfile;
+    TUniquePtr<FBoingVisualization> Visualization;
 
     /** Materials in separate PIE worlds must never share a mutable pose. */
     UPROPERTY(Transient)

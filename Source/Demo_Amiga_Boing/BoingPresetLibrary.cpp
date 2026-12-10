@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Validation, component composition and atomic persistence for Boing presets.
 #include "BoingPresetLibrary.h"
+#include "BoingAudioProfile.h"
 #include "BoingBallJson.h"
 #include "BoingFactoryDemonstrations.h"
 
@@ -24,10 +25,25 @@ constexpr int64 MaxDocument = 4 * 1024 * 1024;
 constexpr int32 MaxPresets = 512;
 const FVector LargestRoom(FBoingRoomDefinition::MaximumSize);
 
+/** Stable ID tables for the built-in Audio and Visualization records. */
+const TCHAR* AudioIds[] = {TEXT("factory:audio"), TEXT("factory:audio-retro"), TEXT("factory:audio-soft"),
+    TEXT("factory:audio-metallic"), TEXT("factory:audio-bells"), TEXT("factory:audio-silent")};
+const TCHAR* AudioNames[] = {TEXT("Original"), TEXT("Classic Retro"), TEXT("Soft"),
+    TEXT("Metallic"), TEXT("Bells"), TEXT("Silent")};
+const TCHAR* VisualizationIds[] = {TEXT("factory:visualization"), TEXT("factory:visualization-motion"),
+    TEXT("factory:visualization-trajectories"), TEXT("factory:visualization-collision-analysis"),
+    TEXT("factory:visualization-energy-momentum"), TEXT("factory:visualization-physics-laboratory")};
+const TCHAR* VisualizationKeys[] = {TEXT("none"), TEXT("motion"), TEXT("trajectories"),
+    TEXT("collision-analysis"), TEXT("energy-momentum"), TEXT("physics-laboratory")};
+const TCHAR* VisualizationNames[] = {TEXT("None"), TEXT("Motion"), TEXT("Trajectories"),
+    TEXT("Collision Analysis"), TEXT("Energy and Momentum"), TEXT("Physics Laboratory")};
+
 /** Validate the existing single-ball fields even while a Ball Set is active. */
 bool ValidLegacyValue(const FBoingPresetValue& Value)
 {
     return Value.Settings.IsValid() && Value.Material.IsValid() && Value.Camera.IsValid()
+        && Value.Visualization.IsValid() && Value.AudioProfile.IsValid()
+        && (!Value.Ball.AudioOverride.IsSet() || Value.Ball.AudioOverride->IsValid())
         && Value.Ball.Fits(LargestRoom) && Value.Room.IsValid() && Value.RoomMaterial.IsValid()
         && Value.Lighting.IsValid() && Value.Surfaces.Num() == 5
         && !Value.Surfaces.ContainsByPredicate([](const auto& Material) { return !Material.IsValid(); });
@@ -44,7 +60,8 @@ bool ValidWorkingRows(const FBoingPresetValue& Value)
     {
         const auto* Resolved = Value.ResolvedBalls.FindByPredicate([&](const auto& Ball) { return Ball.Id == Row.Id; });
         if (!Resolved || Seen.Contains(Row.Id) || !Resolved->Name.Equals(Row.Name, ESearchCase::CaseSensitive)
-            || !Resolved->Ball.MaterialId.IsEmpty()) return false;
+            || !Resolved->Ball.MaterialId.IsEmpty() || !Resolved->Ball.AudioId.IsEmpty()
+            || (Resolved->Ball.AudioOverride.IsSet() && !Resolved->Ball.AudioOverride->IsValid())) return false;
         Seen.Add(Row.Id);
     }
     return true;
@@ -55,6 +72,7 @@ void FreezeValue(FBoingPresetValue& Value)
 {
     Value.BallSet.Freeze(Value.ResolvedBalls);
     Value.Ball.MaterialId.Reset();
+    Value.Ball.AudioId.Reset();
     for (FString& Material : Value.Room.Materials) Material.Reset();
     Value.Room.RecommendedBallSet.Reset();
 }
@@ -74,6 +92,15 @@ void ProjectSceneFields(FBoingPresetRecord& Item)
         Item.Value.Camera = Factory.Camera;
         Item.Value.bWide = Factory.bWide;
     }
+
+    if (Item.Category != TEXT("audio")) Item.Value.AudioProfile = Factory.AudioProfile;
+    if (Item.Category != TEXT("visualization")) Item.Value.Visualization = Factory.Visualization;
+    if (Item.Category != TEXT("ball"))
+    {
+        Item.Value.Ball.AudioId.Reset();
+        Item.Value.Ball.AudioOverride.Reset();
+    }
+    else if (!Item.Value.Ball.AudioId.IsEmpty()) Item.Value.Ball.AudioOverride.Reset();
     if (Item.Category != TEXT("room-material")) Item.Value.RoomMaterial = Factory.RoomMaterial;
     if (Item.Category != TEXT("lighting")) Item.Value.Lighting = Factory.Lighting;
 }
@@ -172,6 +199,7 @@ TSharedRef<FJsonObject> EncodeBallSet(const FBoingBallSet& Set)
         Row->SetStringField(TEXT("name"), Instance.Name);
         if (!Instance.BallId.IsEmpty()) Row->SetStringField(TEXT("ball_id"), Instance.BallId);
         if (!Instance.MaterialId.IsEmpty()) Row->SetStringField(TEXT("material_id"), Instance.MaterialId);
+        if (!Instance.AudioId.IsEmpty()) Row->SetStringField(TEXT("audio_id"), Instance.AudioId);
         if (Instance.EmbeddedBall.IsSet()) Row->SetObjectField(TEXT("ball"), Boing::BallJson::Encode(*Instance.EmbeddedBall));
         if (Instance.EmbeddedMaterial.IsSet()) Row->SetObjectField(TEXT("material"), Boing::BallJson::Encode(*Instance.EmbeddedMaterial));
         if (Instance.Diameter.IsSet()) Row->SetNumberField(TEXT("diameter_cm"), *Instance.Diameter);
@@ -216,11 +244,12 @@ bool DecodeBallSet(const FJsonObject& Doc, FBoingBallSet& Set)
         const TSharedPtr<FJsonObject>* Row = nullptr;
         auto& Instance = Set.Instances.AddDefaulted_GetRef();
         Instance.BallId.Reset();
-        TOptional<FString> BallId, MaterialId;
+        TOptional<FString> BallId, MaterialId, AudioId;
         if (!Value->TryGetObject(Row) || !ReadInstanceId(**Row, TEXT("id"), Instance.Id)
             || !ReadString(**Row, TEXT("name"), Instance.Name)
             || !ReadOptional(**Row, TEXT("ball_id"), BallId, IdField)
             || !ReadOptional(**Row, TEXT("material_id"), MaterialId, IdField)
+            || !ReadOptional(**Row, TEXT("audio_id"), AudioId, IdField)
             || !ReadOptional(**Row, TEXT("ball"), Instance.EmbeddedBall, Embedded)
             || !ReadOptional(**Row, TEXT("material"), Instance.EmbeddedMaterial, Embedded)
             || !ReadOptional(**Row, TEXT("diameter_cm"), Instance.Diameter, ReadNumber)
@@ -230,13 +259,14 @@ bool DecodeBallSet(const FJsonObject& Doc, FBoingBallSet& Set)
             || !ReadOptional(**Row, TEXT("velocity_cm_s"), Instance.Velocity, ReadVector)
             || !ReadOptional(**Row, TEXT("orientation_deg"), Instance.Angles, ReadVector)
             || !ReadOptional(**Row, TEXT("angular_rad_s"), Instance.Angular, ReadVector)) return false;
-        const int32 Known = 2 + BallId.IsSet() + MaterialId.IsSet() + Instance.EmbeddedBall.IsSet()
+        const int32 Known = 2 + BallId.IsSet() + MaterialId.IsSet() + AudioId.IsSet() + Instance.EmbeddedBall.IsSet()
             + Instance.EmbeddedMaterial.IsSet() + Instance.Diameter.IsSet() + Instance.MassKg.IsSet()
             + Instance.Density.IsSet() + Instance.Position.IsSet() + Instance.Velocity.IsSet()
             + Instance.Angles.IsSet() + Instance.Angular.IsSet();
         if ((*Row)->Values.Num() != Known) return false;
         if (BallId.IsSet()) Instance.BallId = MoveTemp(*BallId);
         if (MaterialId.IsSet()) Instance.MaterialId = MoveTemp(*MaterialId);
+        if (AudioId.IsSet()) Instance.AudioId = MoveTemp(*AudioId);
     }
     return true;
 }
@@ -284,6 +314,8 @@ TSharedRef<FJsonObject> EncodeValue(const FBoingPresetValue& Value, bool bWorkin
     Result->SetBoolField(TEXT("wide"), Camera.Mode == EBoingCameraMode::Wide);
     Result->SetObjectField(TEXT("camera"), Boing::Cameras::Encode(Camera));
     Result->SetObjectField(TEXT("settings"), Object(Value.Settings.Encode()));
+    Result->SetObjectField(TEXT("audio_profile"), Boing::AudioProfiles::Encode(Value.AudioProfile));
+    Result->SetObjectField(TEXT("visualization"), Boing::Visualization::Write(Value.Visualization));
     Result->SetObjectField(TEXT("ball"), Boing::BallJson::Encode(Value.Ball));
     Result->SetObjectField(TEXT("material"), Boing::BallJson::Encode(Value.Material));
     Result->SetObjectField(TEXT("ball_set"), EncodeBallSet(Value.BallSet));
@@ -318,7 +350,7 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
     const TSharedPtr<FJsonObject>* Audio = nullptr;
     double Version = 0, Master, Bounce;
     bool Flag;
-    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion >= 4 ? 4 : 0) + (LibraryVersion >= 5 ? 1 : 0);
+    const int32 FieldCount = LibraryVersion == 1 ? 2 : LibraryVersion == 2 ? 4 : (bWorking ? 6 : 5) + (LibraryVersion >= 4 ? 4 : 0) + (LibraryVersion >= 5 ? 1 : 0) + (LibraryVersion >= 6 ? 2 : 0);
     return Parent.TryGetObjectField(Key, Node) && (*Node)->Values.Num() == FieldCount
         && (*Node)->TryGetBoolField(TEXT("wide"), Value.bWide)
         && (*Node)->TryGetObjectField(TEXT("settings"), Settings) && (*Settings)->Values.Num() == 15
@@ -368,7 +400,14 @@ bool DecodeValue(const FJsonObject& Parent, const TCHAR* Key, FBoingPresetValue&
             const TSharedPtr<FJsonObject>* Camera = nullptr;
             return (*Node)->TryGetObjectField(TEXT("camera"), Camera) && Boing::Cameras::Decode(**Camera, Value.Camera)
                 && Value.bWide == (Value.Camera.Mode == EBoingCameraMode::Wide);
-        }();
+        }() && (LibraryVersion < 6 || [&] {
+            const TSharedPtr<FJsonObject>* Profile = nullptr;
+            const TSharedPtr<FJsonObject>* Visual = nullptr;
+            return (*Node)->TryGetObjectField(TEXT("audio_profile"), Profile)
+                && Boing::AudioProfiles::Decode(**Profile, Value.AudioProfile)
+                && (*Node)->TryGetObjectField(TEXT("visualization"), Visual)
+                && Boing::Visualization::Read(**Visual, Value.Visualization);
+        }());
 }
 
 /** Encode a map of category names to stable IDs. */
@@ -457,6 +496,8 @@ TArray<FString> FBoingPresetLibrary::FactoryIds(const FString& Category)
     if (Category == TEXT("ball-material")) Ids = Boing::BallMaterials::FactoryIds();
     else if (Category == TEXT("ball-set")) Ids = Boing::BallSets::FactoryIds();
     else if (Category == TEXT("camera")) Ids = Boing::Cameras::FactoryIds();
+    else if (Category == TEXT("audio")) for (const TCHAR* Id : AudioIds) Ids.Add(Id);
+    else if (Category == TEXT("visualization")) for (const TCHAR* Id : VisualizationIds) Ids.Add(Id);
     else if (Category == TEXT("room") || Category == TEXT("room-material") || Category == TEXT("lighting"))
         Ids = Boing::SceneDefinitions::FactoryIds(Category);
     else Ids.Add(FactoryId(Category));
@@ -536,6 +577,26 @@ bool FBoingPresetLibrary::Find(const FString& Id, FBoingPresetRecord& Out) const
         Out.Value.bWide = Camera.Mode == EBoingCameraMode::Wide;
         return true;
     }
+    for (int32 Index = 0; Index < UE_ARRAY_COUNT(AudioIds); ++Index)
+    {
+        if (!Id.Equals(AudioIds[Index], ESearchCase::CaseSensitive)) continue;
+        Out = {Id, TEXT("audio"), AudioNames[Index], {}, {}};
+        Out.Value.AudioProfile = Boing::AudioProfiles::Factory(static_cast<Boing::AudioBank>(Index));
+        if (Index == 1) Out.Value.Settings.Audio.Spatial = false;
+        if (Index == 4)
+        {
+            Out.Value.Settings.Audio.Master = 0.65;
+            Out.Value.Settings.Audio.Bounce = 0.45;
+        }
+        return true;
+    }
+    for (int32 Index = 0; Index < UE_ARRAY_COUNT(VisualizationIds); ++Index)
+    {
+        if (!Id.Equals(VisualizationIds[Index], ESearchCase::CaseSensitive)) continue;
+        Out = {Id, TEXT("visualization"), VisualizationNames[Index], {}, {}};
+        Out.Value.Visualization = Boing::Visualization::Factory(VisualizationKeys[Index]);
+        return true;
+    }
     if (Boing::Demonstrations::Factory(Id, Out)) return true;
     using namespace Boing::SceneDefinitions;
     FBoingPresetValue Scene;
@@ -575,6 +636,17 @@ FString FBoingPresetLibrary::DefaultId(const FString& Category) const
     return Selected ? *Selected : FactoryId(Category);
 }
 
+bool FBoingPresetLibrary::ResolveBallAudio(FBoingBallDefinition& Ball) const
+{
+    if (!Ball.AudioId.IsEmpty())
+    {
+        FBoingPresetRecord Audio;
+        if (!Find(Ball.AudioId, Audio) || Audio.Category != TEXT("audio")) return false;
+        Ball.AudioOverride = FBoingEmbeddedAudio{Audio.Value.Settings.Audio, Audio.Value.AudioProfile};
+    }
+    return !Ball.AudioOverride.IsSet() || Ball.AudioOverride->IsValid();
+}
+
 bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out, const FVector& RoomSize) const
 {
     if (Set.Instances.Num() > FBoingBallSet::MaxBalls) return false;
@@ -608,6 +680,9 @@ bool FBoingPresetLibrary::ResolveBallSet(const FBoingBallSet& Set, TArray<FBoing
             Row.Material = Material.Value.Material;
         }
         Row.Ball.MaterialId.Reset();
+        if (!Instance.AudioId.IsEmpty()) Row.Ball.AudioId = Instance.AudioId;
+        if (!ResolveBallAudio(Row.Ball)) return false;
+        Row.Ball.AudioId.Reset();
         if (Instance.Diameter.IsSet()) Row.Ball.Diameter = *Instance.Diameter;
         if (Instance.MassKg.IsSet()) { Row.Ball.MassKg = *Instance.MassKg; Row.Ball.bUseDensity = false; }
         if (Instance.Density.IsSet()) { Row.Ball.Density = *Instance.Density; Row.Ball.bUseDensity = true; }
@@ -646,6 +721,8 @@ bool FBoingPresetLibrary::ResolveRoom(FBoingPresetValue& Value) const
 bool FBoingPresetLibrary::PrepareWorking(FBoingPresetValue& Value) const
 {
     if (!ValidLegacyValue(Value)) return false;
+    if ((Value.Ball.AudioId != Working.Ball.AudioId || !Value.Ball.AudioOverride.IsSet())
+        && !ResolveBallAudio(Value.Ball)) return false;
     // Applied effective surfaces survive shared preset edits until explicitly reloaded.
     auto EffectiveRoom = Value;
     if (!ResolveRoom(EffectiveRoom)) return false;
@@ -662,7 +739,11 @@ void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoin
     const auto& Source = Record.Value.Settings;
     auto& Target = Value.Settings;
     if (Record.Category == TEXT("physics")) Target.Physics = Source.Physics;
-    else if (Record.Category == TEXT("audio")) Target.Audio = Source.Audio;
+    else if (Record.Category == TEXT("audio"))
+    {
+        Target.Audio = Source.Audio;
+        Value.AudioProfile = Record.Value.AudioProfile;
+    }
     else if (Record.Category == TEXT("ball"))
     {
         Value.Ball = Record.Value.Ball;
@@ -691,7 +772,11 @@ void FBoingPresetLibrary::ApplyComponent(const FBoingPresetRecord& Record, FBoin
         Value.Camera = Record.Value.EffectiveCamera();
         Value.bWide = Value.Camera.Mode == EBoingCameraMode::Wide;
     }
-    else if (Record.Category == TEXT("visualization")) Target.bDiagnostics = Source.bDiagnostics;
+    else if (Record.Category == TEXT("visualization"))
+    {
+        Target.bDiagnostics = Source.bDiagnostics;
+        Value.Visualization = Record.Value.Visualization;
+    }
     else if (Record.Category == TEXT("rendering"))
     {
         Target.Quality = Source.Quality;
@@ -733,7 +818,7 @@ bool FBoingPresetLibrary::Resolve(const FString& Id, FBoingPresetValue& Out) con
             }
         }
     }
-    if (!ValidWorkingRows(Value)) return false;
+    if (!ResolveBallAudio(Value.Ball) || !ValidWorkingRows(Value)) return false;
     Out = MoveTemp(Value);
     return true;
 }
@@ -765,7 +850,8 @@ bool FBoingPresetLibrary::Compose(const TMap<FString, FString>& Links, FBoingPre
         }
         ApplyComponent(Component, Value);
     }
-    return ResolveRoom(Value) && ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size) && ValidWorkingRows(Value);
+    return ResolveBallAudio(Value.Ball) && ResolveRoom(Value)
+        && ResolveBallSet(Value.BallSet, Value.ResolvedBalls, Value.Room.Size) && ValidWorkingRows(Value);
 }
 
 TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FString>& Links) const
@@ -794,6 +880,7 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
         ApplyComponent(Chosen, Projected);
         auto Ball = Chosen.Value.Ball;
         Ball.MaterialId = Working.Ball.MaterialId;
+        if (Category == TEXT("ball") && !ResolveBallAudio(Ball)) { Result.Add(Category); continue; }
         if (*Id == FactoryId(TEXT("ball")))
         {
             Ball.Velocity = Working.Ball.Velocity;
@@ -803,6 +890,8 @@ TArray<FString> FBoingPresetLibrary::DifferentComponents(const TMap<FString, FSt
             || (Category == TEXT("lighting") && Projected.Lighting != Working.Lighting)
             || (Category == TEXT("ball") && Ball != Working.Ball)
             || (Category == TEXT("ball-material") && Projected.Material != Working.Material)
+            || (Category == TEXT("audio") && Projected.AudioProfile != Working.AudioProfile)
+            || (Category == TEXT("visualization") && Projected.Visualization != Working.Visualization)
             || (Category != TEXT("ball") && (Projected.EffectiveCamera() != Working.EffectiveCamera()
                 || Projected.Settings.Encode() != Working.Settings.Encode())))
             Result.Add(Category);
@@ -839,7 +928,9 @@ bool FBoingPresetLibrary::Validate() const
             FBoingPresetRecord FactoryRecord;
             return Find(Id, FactoryRecord) && Item.Name.Equals(FactoryRecord.Name, ESearchCase::IgnoreCase);
         });
-        if (bProtectedName || !ValidId(Item.Id) || Ids.Contains(Item.Id) || !ValidName(Item.Name) || Item.Name.ToLower() == FactoryName
+        // Versions through 5 permitted custom names that coincide with new factory labels.
+        const bool bLegacyName = Item.Category == TEXT("audio") || Item.Category == TEXT("visualization");
+        if ((bProtectedName && !bLegacyName) || !ValidId(Item.Id) || Ids.Contains(Item.Id) || !ValidName(Item.Name) || Item.Name.ToLower() == FactoryName
             || Names.Contains(NameKey) || !RuntimeCategories().ContainsByPredicate([&](const FString& Category) {
                 return Item.Category.Equals(Category, ESearchCase::CaseSensitive);
             }) || !ValidLegacyValue(Item.Value) || !Item.Value.ResolvedBalls.IsEmpty()
@@ -854,6 +945,8 @@ bool FBoingPresetLibrary::Validate() const
         {
             FBoingPresetRecord Material;
             if (!Find(Item.Value.Ball.MaterialId, Material) || Material.Category != TEXT("ball-material")) return false;
+            auto Definition = Item.Value.Ball;
+            if (!ResolveBallAudio(Definition)) return false;
         }
         if (Item.Category == TEXT("ball-set") || (Item.Category == TEXT("demonstration") && Item.Links.IsEmpty()))
         {
@@ -861,7 +954,8 @@ bool FBoingPresetLibrary::Validate() const
             if (!ResolveBallSet(Item.Value.BallSet, Rows, Size)) return false;
             if (Item.Category == TEXT("demonstration") && Rows.IsEmpty() && !Item.Value.Ball.Fits(Size)) return false;
             if (Item.Category == TEXT("demonstration") && Item.Value.BallSet.Instances.ContainsByPredicate([](const auto& Row) {
-                return !Row.BallId.IsEmpty() || !Row.MaterialId.IsEmpty();
+                return !Row.BallId.IsEmpty() || !Row.MaterialId.IsEmpty() || !Row.AudioId.IsEmpty()
+                    || (Row.EmbeddedBall.IsSet() && !Row.EmbeddedBall->AudioId.IsEmpty());
             })) return false;
         }
         else if (Item.Value.BallSet != FBoingBallSet{}) return false;
@@ -894,7 +988,11 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
         FBoingPresetRecord Record;
         if (!Find(Next, Record)) continue;
         for (const auto& Link : Record.Links) Pending.Add(Link.Value);
-        if (Record.Category == TEXT("ball")) Pending.Add(Record.Value.Ball.MaterialId);
+        if (Record.Category == TEXT("ball"))
+        {
+            Pending.Add(Record.Value.Ball.MaterialId);
+            if (!Record.Value.Ball.AudioId.IsEmpty()) Pending.Add(Record.Value.Ball.AudioId);
+        }
         if (Record.Category == TEXT("room"))
         {
             for (const auto& Reference : Record.Value.Room.Materials)
@@ -906,6 +1004,9 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
             {
                 if (!Instance.BallId.IsEmpty()) Pending.Add(Instance.BallId);
                 if (!Instance.MaterialId.IsEmpty()) Pending.Add(Instance.MaterialId);
+                if (!Instance.AudioId.IsEmpty()) Pending.Add(Instance.AudioId);
+                if (Instance.EmbeddedBall.IsSet() && !Instance.EmbeddedBall->AudioId.IsEmpty())
+                    Pending.Add(Instance.EmbeddedBall->AudioId);
             }
     }
     return Closure;
@@ -914,7 +1015,7 @@ TSet<FString> FBoingPresetLibrary::ClosureFor(const FString& Id) const
 FString FBoingPresetLibrary::Encode(const FString& Selected, bool bPortableLibrary) const
 {
     auto Doc = MakeShared<FJsonObject>();
-    Doc->SetNumberField(TEXT("version"), 5);
+    Doc->SetNumberField(TEXT("version"), 6);
     Doc->SetStringField(TEXT("format"), Selected.IsEmpty()
         ? (bPortableLibrary ? TEXT("library-export") : TEXT("library")) : TEXT("bundle"));
     TArray<TSharedPtr<FJsonValue>> Entries;
@@ -952,7 +1053,7 @@ bool FBoingPresetLibrary::Decode(const FString& Text, bool bBundle, bool bPortab
     const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
     if (!Doc || Doc->Values.Num() != ((bBundle || bPortableLibrary) ? 4 : 5)
         || !HasFields(*Doc, EJson::Number, {TEXT("version")})
-        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5)
+        || !Doc->TryGetNumberField(TEXT("version"), Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4 && Version != 5 && Version != 6)
         || !Doc->TryGetStringField(TEXT("format"), Format)
         || !Format.Equals(bBundle ? TEXT("bundle") : bPortableLibrary ? TEXT("library-export") : TEXT("library"), ESearchCase::CaseSensitive)
         || !Doc->TryGetArrayField(TEXT("records"), Entries) || Entries->Num() > MaxPresets)
@@ -1016,6 +1117,8 @@ bool FBoingPresetLibrary::Commit(FBoingPresetLibrary&& Candidate)
         Candidate.Working.BallSet.Freeze(Candidate.Working.ResolvedBalls);
     // Removing an otherwise unused working reference keeps its last applied material value.
     FBoingPresetRecord Referenced;
+    if (!Candidate.Working.Ball.AudioId.IsEmpty() && !Candidate.Find(Candidate.Working.Ball.AudioId, Referenced))
+        Candidate.Working.Ball.AudioId.Reset();
     for (FString& Material : Candidate.Working.Room.Materials)
         if (!Material.IsEmpty() && !Candidate.Find(Material, Referenced)) Material.Reset();
     auto& Recommendation = Candidate.Working.Room.RecommendedBallSet;
@@ -1342,7 +1445,10 @@ bool FBoingPresetLibrary::ApplyImport(const FBoingImportPreview& Preview, const 
             for (auto& Link : Item.Links)
                 if (const FString* Id = Remap.Find(Link.Value)) Link.Value = *Id;
             if (Item.Category == TEXT("ball"))
+            {
                 if (const FString* Id = Remap.Find(Item.Value.Ball.MaterialId)) Item.Value.Ball.MaterialId = *Id;
+                if (const FString* Id = Remap.Find(Item.Value.Ball.AudioId)) Item.Value.Ball.AudioId = *Id;
+            }
             if (Item.Category == TEXT("room"))
             {
                 for (auto& Reference : Item.Value.Room.Materials)
@@ -1354,6 +1460,9 @@ bool FBoingPresetLibrary::ApplyImport(const FBoingImportPreview& Preview, const 
                 {
                     if (const FString* Id = Remap.Find(Instance.BallId)) Instance.BallId = *Id;
                     if (const FString* Id = Remap.Find(Instance.MaterialId)) Instance.MaterialId = *Id;
+                    if (const FString* Id = Remap.Find(Instance.AudioId)) Instance.AudioId = *Id;
+                    if (Instance.EmbeddedBall.IsSet())
+                        if (const FString* Id = Remap.Find(Instance.EmbeddedBall->AudioId)) Instance.EmbeddedBall->AudioId = *Id;
                 }
         }
     for (const auto& Pair : Incoming.Defaults)

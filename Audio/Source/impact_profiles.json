@@ -1,0 +1,377 @@
+{
+  "files": {
+    "SW_BoingBellsCeiling.wav": {
+      "bytes": 19984,
+      "duration_seconds": 0.20770833,
+      "frames": 9970,
+      "impact": "Ceiling",
+      "lowpass_cutoff_hz": 2646.0,
+      "mean_pcm": 0.002909,
+      "modal_frequencies_hz": [
+        415.8,
+        835.758,
+        1147.608,
+        1696.464,
+        2261.952
+      ],
+      "peak_pcm": 9329,
+      "profile": "Bells",
+      "rms_pcm": 1917.182,
+      "sha256": "ca7180ce893227e5141d76cd1d4059a45564d1e56240a5d8981c04606afc015c"
+    },
+    "SW_BoingBellsFloor.wav": {
+      "bytes": 32204,
+      "duration_seconds": 0.335,
+      "frames": 16080,
+      "impact": "Floor",
+      "lowpass_cutoff_hz": 1722.0,
+      "mean_pcm": 0.000435,
+      "modal_frequencies_hz": [
+        270.6,
+        543.906,
+        746.856,
+        1104.048,
+        1472.064
+      ],
+      "peak_pcm": 14352,
+      "profile": "Bells",
+      "rms_pcm": 2934.949,
+      "sha256": "de02510e30a76c90b712cd9067db1acb8cfc0759dd4a187d7966c394664f6d15"
+    },
+    "SW_BoingBellsFront.wav": {
+      "bytes": 18376,
+      "duration_seconds": 0.19095833,
+      "frames": 9166,
+      "impact": "Front",
+      "lowpass_cutoff_hz": 2352.0,
+      "mean_pcm": -0.0012,
+      "modal_frequencies_hz": [
+        369.6,
+        742.896,
+        1020.096,
+        1507.968,
+        2010.624
+      ],
+      "peak_pcm": 8372,
+      "profile": "Bells",
+      "rms_pcm": 1770.668,
+      "sha256": "d73220466609855b29cc128d719f1d60c3afbbd97157c0395880ef0cec789615"
+    },
+    "SW_BoingBellsPair.wav": {
+      "bytes": 22234,
+      "duration_seconds": 0.23114583,
+      "frames": 11095,
+      "impact": "Pair",
+      "lowpass_cutoff_hz": 3150.0,
+      "mean_pcm": -0.004867,
+      "modal_frequencies_hz": [
+        495.0,
+        994.95,
+        1366.2,
+        2019.6,
+        2692.8
+      ],
+      "peak_pcm": 11482,
+      "profile": "Bells",
+      "rms_pcm": 2286.089,
+      "sha256": "ef3498f819500803723ef70a113038d10a552b97661d98adbf532d1aa9bacf83"
+    },
+    "SW_BoingBellsWall.wav": {
+      "bytes": 23200,
+      "duration_seconds": 0.24120833,
+      "frames": 11578,
+      "impact": "Wall",
+      "lowpass_cutoff_hz": 2100.0,
+      "mean_pcm": -0.001468,
+      "modal_frequencies_hz": [
+        330.0,
+        663.3,
+        910.8,
+        1346.4,
+        1795.2
+      ],
+      "peak_pcm": 11003,
+      "profile": "Bells",
+      "rms_pcm": 2257.808,
+      "sha256": "1894c589ba6732e4f0b850525568e131dc503adb6d70e641ea5824eca9b663c1"
+    },
+    "SW_BoingMetallicCeiling.wav": {
+      "bytes": 15520,
+      "duration_seconds": 0.16120833,
+      "frames": 7738,
+      "impact": "Ceiling",
+      "lowpass_cutoff_hz": 4536.0,
+      "mean_pcm": -0.000646,
+      "modal_frequencies_hz": [
+        265.86,
+        401.449,
+        630.088,
+        1007.609,
+        1347.91
+      ],
+      "peak_pcm": 10223,
+      "profile": "Metallic",
+      "rms_pcm": 1462.627,
+      "sha256": "e5ce3876c7f9dab8fbaf5826879a41124d25bc86a593dfe324bbec10235c0cb2"
+    },
+    "SW_BoingMetallicFloor.wav": {
+      "bytes": 25004,
+      "duration_seconds": 0.26,
+      "frames": 12480,
+      "impact": "Floor",
+      "lowpass_cutoff_hz": 2952.0,
+      "mean_pcm": 0.000801,
+      "modal_frequencies_hz": [
+        173.02,
+        261.26,
+        410.057,
+        655.746,
+        877.211
+      ],
+      "peak_pcm": 15728,
+      "profile": "Metallic",
+      "rms_pcm": 2302.632,
+      "sha256": "da53fdf3c5abc0694d68c6b9803d7d7f29f99e0eb0d05078ebf75c4f6c3276ea"
+    },
+    "SW_BoingMetallicFront.wav": {
+      "bytes": 14272,
+      "duration_seconds": 0.14820833,
+      "frames": 7114,
+      "impact": "Front",
+      "lowpass_cutoff_hz": 4032.0,
+      "mean_pcm": -0.003936,
+      "modal_frequencies_hz": [
+        236.32,
+        356.843,
+        560.078,
+        895.653,
+        1198.142
+      ],
+      "peak_pcm": 9175,
+      "profile": "Metallic",
+      "rms_pcm": 1397.604,
+      "sha256": "98815d119e917f22a864aa5630ba2b8bcf643cc6be848e156d18db9b5a85bef3"
+    },
+    "SW_BoingMetallicPair.wav": {
+      "bytes": 17266,
+      "duration_seconds": 0.17939583,
+      "frames": 8611,
+      "impact": "Pair",
+      "lowpass_cutoff_hz": 5400.0,
+      "mean_pcm": 0.00151,
+      "modal_frequencies_hz": [
+        316.5,
+        477.915,
+        750.105,
+        1199.535,
+        1604.655
+      ],
+      "peak_pcm": 12583,
+      "profile": "Metallic",
+      "rms_pcm": 1640.579,
+      "sha256": "723003465bb43d12af5a80a00f60a7d585ddab524f793cdac99e3f9257463d10"
+    },
+    "SW_BoingMetallicWall.wav": {
+      "bytes": 18016,
+      "duration_seconds": 0.18720833,
+      "frames": 8986,
+      "impact": "Wall",
+      "lowpass_cutoff_hz": 3600.0,
+      "mean_pcm": 0.00434,
+      "modal_frequencies_hz": [
+        211.0,
+        318.61,
+        500.07,
+        799.69,
+        1069.77
+      ],
+      "peak_pcm": 12058,
+      "profile": "Metallic",
+      "rms_pcm": 1826.939,
+      "sha256": "9b7c0cf2ee5be9c16c193dd9b6f45184583f1fbc81b666a5ab30720ac9e0faa5"
+    },
+    "SW_BoingRetroCeiling.wav": {
+      "bytes": 11650,
+      "duration_seconds": 0.12089583,
+      "frames": 5803,
+      "impact": "Ceiling",
+      "lowpass_cutoff_hz": 3024.0,
+      "mean_pcm": 0.006376,
+      "modal_frequencies_hz": [
+        214.2,
+        642.6,
+        1071.0,
+        1499.4
+      ],
+      "peak_pcm": 10734,
+      "profile": "Retro",
+      "rms_pcm": 3192.643,
+      "sha256": "bd4f3e92f08901cee2b1764c6c6e015b827d4e6fc18a8ebefbd2d1e3d4714e27"
+    },
+    "SW_BoingRetroFloor.wav": {
+      "bytes": 18764,
+      "duration_seconds": 0.195,
+      "frames": 9360,
+      "impact": "Floor",
+      "lowpass_cutoff_hz": 1968.0,
+      "mean_pcm": 0.001816,
+      "modal_frequencies_hz": [
+        139.4,
+        418.2,
+        697.0,
+        975.8
+      ],
+      "peak_pcm": 16515,
+      "profile": "Retro",
+      "rms_pcm": 4626.225,
+      "sha256": "5c95256b9fed485c7c4b05bb031f3b8ed18f5621059808df81e94878811ce8d2"
+    },
+    "SW_BoingRetroFront.wav": {
+      "bytes": 10714,
+      "duration_seconds": 0.11114583,
+      "frames": 5335,
+      "impact": "Front",
+      "lowpass_cutoff_hz": 2688.0,
+      "mean_pcm": -0.000375,
+      "modal_frequencies_hz": [
+        190.4,
+        571.2,
+        952.0,
+        1332.8
+      ],
+      "peak_pcm": 9633,
+      "profile": "Retro",
+      "rms_pcm": 2761.082,
+      "sha256": "7068e33a977a30acbac34c712346a7f32af50dc22dfe4b506c54544b9bdcfb94"
+    },
+    "SW_BoingRetroPair.wav": {
+      "bytes": 12960,
+      "duration_seconds": 0.13454167,
+      "frames": 6458,
+      "impact": "Pair",
+      "lowpass_cutoff_hz": 3600.0,
+      "mean_pcm": 0.000929,
+      "modal_frequencies_hz": [
+        255.0,
+        765.0,
+        1275.0,
+        1785.0
+      ],
+      "peak_pcm": 13212,
+      "profile": "Retro",
+      "rms_pcm": 3716.176,
+      "sha256": "4918c88792315e609a169a7a923e77d2bae70966d975dc12956a12920f61ffbb"
+    },
+    "SW_BoingRetroWall.wav": {
+      "bytes": 13522,
+      "duration_seconds": 0.14039583,
+      "frames": 6739,
+      "impact": "Wall",
+      "lowpass_cutoff_hz": 2400.0,
+      "mean_pcm": 0.004155,
+      "modal_frequencies_hz": [
+        170.0,
+        510.0,
+        850.0,
+        1190.0
+      ],
+      "peak_pcm": 12661,
+      "profile": "Retro",
+      "rms_pcm": 3655.761,
+      "sha256": "04b75cc79f49ba939d46263adf489d70f2e46732b4e8ec7ac95293d769fb8633"
+    },
+    "SW_BoingSoftCeiling.wav": {
+      "bytes": 16412,
+      "duration_seconds": 0.1705,
+      "frames": 8184,
+      "impact": "Ceiling",
+      "lowpass_cutoff_hz": 957.6,
+      "mean_pcm": 0.001588,
+      "modal_frequencies_hz": [
+        136.08,
+        220.45,
+        330.674
+      ],
+      "peak_pcm": 8818,
+      "profile": "Soft",
+      "rms_pcm": 2171.556,
+      "sha256": "9ced394a73a2eb659b6818eccea1f30c8a0d8bf023f1da30ea41fb1a0f9a4302"
+    },
+    "SW_BoingSoftFloor.wav": {
+      "bytes": 26444,
+      "duration_seconds": 0.275,
+      "frames": 13200,
+      "impact": "Floor",
+      "lowpass_cutoff_hz": 623.2,
+      "mean_pcm": -0.002424,
+      "modal_frequencies_hz": [
+        88.56,
+        143.467,
+        215.201
+      ],
+      "peak_pcm": 13566,
+      "profile": "Soft",
+      "rms_pcm": 3424.177,
+      "sha256": "50d57661637b5192c35bf07d94fe37b13cf5ebab19d7c4a7d484b8e366d684bc"
+    },
+    "SW_BoingSoftFront.wav": {
+      "bytes": 15092,
+      "duration_seconds": 0.15675,
+      "frames": 7524,
+      "impact": "Front",
+      "lowpass_cutoff_hz": 851.2,
+      "mean_pcm": -0.000665,
+      "modal_frequencies_hz": [
+        120.96,
+        195.955,
+        293.933
+      ],
+      "peak_pcm": 7913,
+      "profile": "Soft",
+      "rms_pcm": 2043.441,
+      "sha256": "061083fd2350e03785b92aa7c5312f2aa5c3d3298929f732383eb99ba8106ea0"
+    },
+    "SW_BoingSoftPair.wav": {
+      "bytes": 18260,
+      "duration_seconds": 0.18975,
+      "frames": 9108,
+      "impact": "Pair",
+      "lowpass_cutoff_hz": 1140.0,
+      "mean_pcm": -0.005051,
+      "modal_frequencies_hz": [
+        162.0,
+        262.44,
+        393.66
+      ],
+      "peak_pcm": 10852,
+      "profile": "Soft",
+      "rms_pcm": 2505.818,
+      "sha256": "5a18c3b4e44fd2842ed31b36823b201166afeb600faeb887be28b00ce7f11c26"
+    },
+    "SW_BoingSoftWall.wav": {
+      "bytes": 19052,
+      "duration_seconds": 0.198,
+      "frames": 9504,
+      "impact": "Wall",
+      "lowpass_cutoff_hz": 760.0,
+      "mean_pcm": 0.002736,
+      "modal_frequencies_hz": [
+        108.0,
+        174.96,
+        262.44
+      ],
+      "peak_pcm": 10400,
+      "profile": "Soft",
+      "rms_pcm": 2650.391,
+      "sha256": "a98c774b20f3de18b8ae5c1160da45b7a0f79358d000679c5bb47939cc12d1fc"
+    }
+  },
+  "format": {
+    "channels": 1,
+    "encoding": "PCM signed 16-bit little-endian",
+    "sample_rate_hz": 48000
+  },
+  "generator": "tools/generate_boing_audio_profiles.py",
+  "sample_reuse": "None. No recordings, sample libraries or historical Amiga audio.",
+  "source": "Original procedural waveforms generated for Amiga Boing. Copyright 2026 Edward Teach Computing."
+}

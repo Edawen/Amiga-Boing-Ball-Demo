@@ -304,18 +304,22 @@ def automation(run):
         "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
         "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing')")
     expected = set(AUTOMATION_NAMES)
-    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         expected.update(("PresetLibrary", "PresetReview"))
-    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         expected.update(("BallDefinition", "BallLibrary"))
-    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         expected.update(("BallSets", "BallSetPortable"))
-    if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         expected.update(("RoomLibrary", "RuntimeRoomGeometry", "RuntimeRoomFrustum",
                          "RoomDefinition", "MaterialPattern", "LightingDefinition"))
 
-    if project_version() == "1.1.0-alpha.5":
+    if project_version() in {"1.1.0-alpha.5", "1.1.0-alpha.6"}:
         expected.update(("ProfileData", "Envelope", "FollowAndGestures", "FactoryDemonstrations", "ChristmasBundle"))
+
+    if project_version() == "1.1.0-alpha.6":
+        expected.update(("PresentationPresets", "Values", "HistoryAndPrediction"))
+        expected.add("Audio.ProfileData")
 
     def results():
         """Read only new native automation results from this requested run."""
@@ -323,7 +327,7 @@ def automation(run):
             stream.seek(offset)
             text = stream.read().decode("utf-8", errors="replace")
         matches = dict((name, outcome) for outcome, name in re.findall(
-            r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.(?:Controls|Scene|Camera)\.(\w+)\}", text))
+            r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.(?:Controls\.|Scene\.|Camera\.|Visualization\.)?(\w+(?:\.\w+)?)\}", text))
         return matches if expected <= matches.keys() else None
 
     observed = wait_for(results, run.timeout, "Unreal automation did not produce all expected results")
@@ -365,7 +369,7 @@ def runtime(run):
         modified = library["working"]["settings"] if library else json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
         if modified["version"] != 2 or not modified["audio"]["muted"]:
             raise ValueError("Legacy settings did not migrate or persist the mute action")
-        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"} and not library:
+        if project_version() in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"} and not library:
             raise ValueError("Preset library migration was not observed")
     with owned_pie(run, "runtime-restart", legacy if library else modified, preset_library=library):
         result = remote_python(run, "runtime-restart-policy",
@@ -374,14 +378,17 @@ def runtime(run):
             "assert not o.test_audio(); assert o.get_simulation_seconds()>0")
     report.update(legacy_migrated=True, mute_persisted=bool(result["success"]), defaults_restored=True)
     report["playback_rates"] = playback_rates(run, output, defaults)
-    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         report["ball_materials"] = alpha2_material_trials(run, defaults)
-    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         report["ball_sets"] = alpha3_set_trials(run, defaults)
-    if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         report["custom_rooms"] = alpha4_scene_trials(run, defaults)
-    if project_version() == "1.1.0-alpha.5":
+    if project_version() in {"1.1.0-alpha.5", "1.1.0-alpha.6"}:
         report["advanced_demonstrations"] = alpha5_runtime(run, output, defaults)
+    if project_version() == "1.1.0-alpha.6":
+        from tools.boing_alpha6_trials import educational_runtime
+        report["education"] = educational_runtime(run, defaults)
     json_write(output / "result.json", report)
     return report
 
@@ -423,9 +430,12 @@ assert not unreal.GameplayStatics.get_all_actors_of_class(w, unreal.Pawn)
         raise ValueError("The advanced camera transaction or portable Christmas export failed")
     bundle = json.loads(Path(target).read_bytes())
     record, = bundle["records"]
-    if bundle["version"] != 5 or bundle["format"] != "bundle" or record["links"] or len(
+    expected_version = 6 if project_version() == "1.1.0-alpha.6" else 5
+    if bundle["version"] != expected_version or bundle["format"] != "bundle" or record["links"] or len(
             record["value"]["ball_set"]["instances"]) != 6:
         raise ValueError("The Christmas example is not a resolved portable independent snapshot")
+    if expected_version == 6 and record["value"]["audio_profile"]["sounds"] != ["bells"] * 5:
+        raise ValueError("The Christmas snapshot did not preserve the complete Bells profile")
     return {"verified_camera_changes": 7, "returned_to_authored": True, "portable_christmas": Path(target).name}
 
 
@@ -685,9 +695,13 @@ def visual(run):
         raise ValueError("Visual threshold exceeded. Inspect native screenshots and region differences")
     if project_version() == "1.1.0-alpha.4":
         measurements["custom_reflections"] = alpha4_visual_matrix(run, output)
-    if project_version() == "1.1.0-alpha.5":
+    if project_version() in {"1.1.0-alpha.5", "1.1.0-alpha.6"}:
         from tools.boing_alpha5_trials import demonstration_matrix
-        measurements["demonstrations"] = demonstration_matrix(run, output, trials)
+        measurements["demonstrations"] = demonstration_matrix(run, output, trials,
+            legacy_diagnostics=project_version() == "1.1.0-alpha.5")
+    if project_version() == "1.1.0-alpha.6":
+        from tools.boing_alpha6_trials import educational_visuals
+        measurements["education"] = educational_visuals(run, output, trials)
     return measurements
 
 
@@ -786,6 +800,10 @@ def performance(run):
     json_write(output / "comparison.json", result)
     if result["failures"]:
         raise ValueError("Reproducible performance regression: " + ", ".join(result["failures"]))
+    if project_version() == "1.1.0-alpha.6":
+        from tools.boing_alpha6_trials import educational_performance
+        result["education"] = educational_performance(run, trials, unchanged_defaults())
+        json_write(output / "comparison.json", result)
     return result
 
 
@@ -818,8 +836,11 @@ def audible(run):
                                                             "maximum": max(offsets)},
               "unsounded_front_impacts": report["unsounded_front_events"],
               "scope": "Windows mix plus recording clock"}
-    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         result["sphere_pairs"] = alpha3_audible(run)
+    if project_version() == "1.1.0-alpha.6":
+        from tools.boing_alpha6_audio import qualify_profiles
+        result["profiles"] = qualify_profiles(run)
     return result
 
 
@@ -865,6 +886,22 @@ delayed_multi_reset = unreal.register_slate_post_tick_callback(release_paused_se
     json_write(output / "pair-audio.json", matches)
     return {"matched_pair_impacts": len(matches),
             "median_loopback_ms": median(event["estimated_loopback_offset_ms"] for event in matches)}
+
+
+def configured_multi_soak_fixture(version, defaults):
+    """Select the exact customized scene exercised by this milestone's live soak."""
+    if version == "1.1.0-alpha.6":
+        from tools.boing_alpha6_trials import educational_soak_fixture
+        return educational_soak_fixture(defaults)
+    if version in {"1.1.0-alpha.4", "1.1.0-alpha.5"}:
+        from tools.boing_alpha4_trials import custom_library
+        value = custom_library("reflective", 4, defaults)
+        if version == "1.1.0-alpha.5":
+            from tools.boing_alpha5_trials import with_advanced_camera
+            return with_advanced_camera(value)
+        return value
+    from tools.boing_alpha3_trials import library_for
+    return library_for("metallic", defaults)
 
 
 def soak(run):
@@ -921,21 +958,10 @@ def soak(run):
                   adopted_existing_measurement=bool(run.args.soak_evidence or adopted))
     if adopted:
         result["paired_evidence_adoption"] = adopted
-    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5"}:
-        from tools.boing_alpha3_trials import library_for
-
+    if project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
         multi = run.path / "multi-soak"
         fixture = run.path / "multi-soak-input.json"
-        if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5"}:
-            from tools.boing_alpha4_trials import custom_library
-
-            configuration = custom_library("reflective", 4, unchanged_defaults())
-            if project_version() == "1.1.0-alpha.5":
-                from tools.boing_alpha5_trials import with_advanced_camera
-                configuration = with_advanced_camera(configuration)
-            json_write(fixture, configuration)
-        else:
-            json_write(fixture, library_for("metallic", unchanged_defaults()))
+        json_write(fixture, configured_multi_soak_fixture(project_version(), unchanged_defaults()))
         if adopted:
             if json.loads(fixture.read_bytes()) != json.loads((multi / "input-library.json").read_bytes()):
                 raise ValueError("Adopted custom scene differs from the current qualification fixture")
@@ -953,12 +979,12 @@ def soak(run):
         if f"Set ProjectVersion to {run.report['application_version']}." not in log or not re.search(
                 r"Callback Buffer Frame Size To Use:\s+512", log):
             raise ValueError("Multi-ball soak application or audio mixer mismatch")
-        if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5"}:
+        if project_version() in {"1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6"}:
             room = re.findall(r"committed_room_cm=\(([\d.,]+)\) custom_meshes=(\d+) custom_lights=(\d+)", log)
             if room != [("1500.000,1450.000,1320.000", "6", "3")]:
                 raise ValueError(f"Customized soak did not retain its expected room and lights: {room}")
             live["custom_room"] = {"size_cm": [1500, 1450, 1320], "mesh_count": 6, "light_count": 3}
-        if project_version() == "1.1.0-alpha.5":
+        if project_version() in {"1.1.0-alpha.5", "1.1.0-alpha.6"}:
             camera = re.findall(r"camera_mode=(\d+) valid=(\d+) update_us=([\d.]+)", log)
             if len(camera) < seconds // 30 or any(mode != "8" or valid != "1" for mode, valid, _ in camera):
                 raise ValueError("The customized soak lacks continuous valid Follow Ball evidence")
@@ -967,6 +993,15 @@ def soak(run):
                 raise ValueError("No advanced camera update samples were observed")
             live["camera"] = {"samples": len(camera), "mode": "follow-ball", "median_update_us": median(costs),
                               "max_sample_update_us": max(costs)}
+        if project_version() == "1.1.0-alpha.6":
+            history = [tuple(map(int, values)) for values in
+                       re.findall(r"visualization samples=(\d+) history_bytes=(\d+) contacts=(\d+)", log)]
+            if (len(history) < seconds // 30 or max(sample[0] for sample in history) <= 0
+                    or any(samples > 4 * 301 or allocated > 4 * 301 * 64 or contacts > 128
+                           for samples, allocated, contacts in history)):
+                raise ValueError("Educational soak lacks observed bounded trajectory and contact history")
+            live["education"] = {"samples": len(history), "peak_trajectory_points": max(x[0] for x in history),
+                "peak_history_bytes": max(x[1] for x in history), "peak_contact_markers": max(x[2] for x in history)}
         with (multi / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         if len(rows) < max(2, seconds // 60 - 1) or float(rows[-1]["elapsed_s"]) < seconds - 70:

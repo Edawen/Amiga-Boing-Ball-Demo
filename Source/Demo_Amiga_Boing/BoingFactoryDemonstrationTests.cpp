@@ -66,7 +66,7 @@ bool FBoingFactoryDemonstrationTest::RunTest(const FString&)
         for (const auto& Ball : Laboratory.ResolvedBalls) Masses.AddUnique(Ball.Ball.EffectiveMassKg());
         TestEqual(TEXT("Laboratory gives all three balls different masses"), Masses.Num(), 3);
         TestTrue(TEXT("Laboratory enables diagnostics with elastic restitution"),
-            Laboratory.Settings.bDiagnostics && Laboratory.Settings.Physics.Restitution == 1.0);
+            Laboratory.Visualization.bEnergy && Laboratory.Settings.Physics.Restitution == 1.0);
     }
 
     FBoingPresetValue Christmas;

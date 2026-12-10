@@ -256,6 +256,8 @@ void UBoingWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
         ApplyMultiRendering();
         ApplyMultiPose();
     }
+    ConfigureAudio();
+    SetVisualization(Presets.Working.Visualization);
     ReportSample(TEXT("begin"));
 }
 
@@ -268,6 +270,7 @@ void UBoingWorldSubsystem::OnWorldEndPlay(UWorld& InWorld)
         ReportSample(TEXT("end"));
         Ball.Reset();
     }
+    Visualization.Reset();
     DestroyBalls(MultiBalls);
     CustomScene.Reset();
     FloorReflection = nullptr;
@@ -320,6 +323,7 @@ void UBoingWorldSubsystem::Tick(float DeltaTime)
         bAdvanced = bMulti ? Multi.Advance(DeltaTime) : Simulation.Advance(DeltaTime);
         LastPlaybackMicroseconds = FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - Started) * 1000;
     }
+    if (Visualization) ObserveVisualization(GetSimulationSeconds() != Previous);
     if (bMulti)
     {
         if (GetSimulationSeconds() != Previous)
@@ -712,7 +716,15 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
     }
     const bool bWasMulti = !MultiBalls.IsEmpty();
     const bool bWillBeMulti = !NextValue.ResolvedBalls.IsEmpty();
-    const bool bChangedSet = NextValue.ResolvedBalls != Presets.Working.ResolvedBalls;
+    // Audio overrides are presentation data. Editing them must leave the running solver intact.
+    const auto& PreviousRows = Presets.Working.ResolvedBalls;
+    bool bChangedSet = NextValue.ResolvedBalls.Num() != PreviousRows.Num();
+    for (int32 Index = 0; !bChangedSet && Index < PreviousRows.Num(); ++Index)
+    {
+        const auto& New = NextValue.ResolvedBalls[Index];
+        const auto& Old = PreviousRows[Index];
+        bChangedSet = New.Id != Old.Id || !New.Ball.HasSamePhysics(Old.Ball) || New.Material != Old.Material;
+    }
     bReset |= bRoomResize || bWasMulti != bWillBeMulti || bChangedSet || NextValue.Ball.Diameter != Presets.Working.Ball.Diameter
         || NextValue.Ball.Position != Presets.Working.Ball.Position || NextValue.Ball.Angles != Presets.Working.Ball.Angles;
 
@@ -779,6 +791,7 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         Audio->Stop();
     }
     Preferences = Next;
+    ConfigureAudio();
     Simulation.SetSpeed(Preferences.Speed);
     Multi.SetSpeed(Preferences.Speed);
     if (bWillBeMulti)
@@ -800,6 +813,10 @@ bool UBoingWorldSubsystem::ApplyConfiguration(const FBoingPresetValue& Value, bo
         if (bReset && !ResetPlayback()) return false;
     }
     if (bResize || bCameraChanged) FitCamera();
+    if (VisualizationProfile != Presets.Working.Visualization)
+        SetVisualization(Presets.Working.Visualization);
+    else if (bWillBeMulti && bReset && Visualization)
+        ClearVisualizationHistory();
     if (bWillBeMulti && bReset) ReportMultiSample(TEXT("reset"));
     return true;
 }
@@ -850,6 +867,7 @@ bool UBoingWorldSubsystem::ResetPlayback()
     if (!MultiBalls.IsEmpty())
     {
         if (!Multi.Reset(MultiParameters(RoomSize, Presets.Working))) return false;
+        if (Visualization) ClearVisualizationHistory();
         NextSample = 30;
         Audio->Reset();
         PresentedSamples = OutOfBoundsSamples = OverlapSamples = 0;
@@ -863,6 +881,7 @@ bool UBoingWorldSubsystem::ResetPlayback()
     {
         return false;
     }
+    if (Visualization) ClearVisualizationHistory();
     NextSample = 30;
     Audio->Reset();
     PresentedSamples = OutOfBoundsSamples = 0;
@@ -877,6 +896,7 @@ bool UBoingWorldSubsystem::StepPlayback()
     if (!MultiBalls.IsEmpty())
     {
         if (!Multi.Step()) return false;
+        if (Visualization) ObserveVisualization(true);
         ApplyMultiPose();
         Audio->PresentMulti(*GetWorld(), Multi.GetContacts(), Preferences.Audio);
         return true;
@@ -885,6 +905,7 @@ bool UBoingWorldSubsystem::StepPlayback()
     {
         return false;
     }
+    if (Visualization) ObserveVisualization(true);
     ApplyPose(*Ball.Get());
     Audio->Present(*GetWorld(), Simulation.GetImpacts(), Preferences.Audio);
     return true;
@@ -892,7 +913,31 @@ bool UBoingWorldSubsystem::StepPlayback()
 
 bool UBoingWorldSubsystem::TestAudio()
 {
-    return Audio && Audio->Preview(*GetWorld(), Preferences.Audio);
+    return TestImpactAudio(Boing::AudioImpact::Floor);
+}
+
+bool UBoingWorldSubsystem::TestImpactAudio(Boing::AudioImpact Impact)
+{
+    return Audio && Audio->Preview(*GetWorld(), Preferences.Audio, Impact);
+}
+
+void UBoingWorldSubsystem::ConfigureAudio()
+{
+    if (!Audio) return;
+    const auto& Working = Presets.Working;
+    std::vector<Boing::BallAudioOverride> Overrides;
+    if (MultiBalls.IsEmpty())
+    {
+        if (const auto& Local = Working.Ball.AudioOverride; Local.IsSet())
+            Overrides.push_back({1, Local->Options, Local->Profile});
+    }
+    else
+    {
+        for (const auto& Row : Working.ResolvedBalls)
+            if (const auto& Local = Row.Ball.AudioOverride; Local.IsSet())
+                Overrides.push_back({Row.Id, Local->Options, Local->Profile});
+    }
+    Audio->Configure(Working.AudioProfile, Overrides);
 }
 
 bool UBoingWorldSubsystem::SetWideView(bool bEnabled)
@@ -918,6 +963,70 @@ bool UBoingWorldSubsystem::SetWideView(bool bEnabled)
 FText UBoingWorldSubsystem::GetDiagnostics() const
 {
     return DiagnosticText.IsEmpty() ? NSLOCTEXT("Boing", "Measuring", "Measuring frame timing…") : DiagnosticText;
+}
+
+void UBoingWorldSubsystem::SetVisualization(const FBoingVisualizationProfile& Value)
+{
+    if (!Value.IsValid() || Value == VisualizationProfile) return;
+    VisualizationProfile = Value;
+    Visualization.Reset();
+    if (VisualizationProfile.IsEnabled() && Ball.IsValid())
+    {
+        Visualization = MakeUnique<FBoingVisualization>(*GetWorld(), VisualizationProfile, Presets.Working);
+        ObserveVisualization(false);
+    }
+}
+
+TArray<TPair<FString, FString>> UBoingWorldSubsystem::GetVisualizationBalls() const
+{
+    TArray<TPair<FString, FString>> Items;
+    if (MultiBalls.IsEmpty())
+    {
+        if (Ball.IsValid()) Items.Emplace(TEXT("original-single"), TEXT("Original Ball"));
+    }
+    else
+    {
+        for (const auto& Row : Presets.Working.ResolvedBalls) Items.Emplace(LexToString(Row.Id), Row.Name);
+    }
+    return Items;
+}
+
+FText UBoingWorldSubsystem::GetPhysicsTelemetry() const
+{
+    return Visualization ? Visualization->GetSummary() : FText::GetEmpty();
+}
+
+void UBoingWorldSubsystem::ClearVisualizationHistory()
+{
+    if (Visualization) Visualization->Reset(Presets.Working);
+}
+
+int32 UBoingWorldSubsystem::GetVisualizationHistorySamples() const
+{
+    return Visualization ? Visualization->GetHistorySamples() : 0;
+}
+
+int64 UBoingWorldSubsystem::GetVisualizationHistoryBytes() const
+{
+    return Visualization ? static_cast<int64>(Visualization->GetHistoryBytes()) : 0;
+}
+
+int32 UBoingWorldSubsystem::GetVisualizationContactCount() const
+{
+    return Visualization ? Visualization->GetContactCount() : 0;
+}
+
+void UBoingWorldSubsystem::ObserveVisualization(bool bNewContacts)
+{
+    if (MultiBalls.IsEmpty()) Visualization->Observe(Simulation, Presets.Working, bNewContacts);
+    else Visualization->Observe(Multi, Presets.Working, bNewContacts);
+}
+
+void UBoingWorldSubsystem::ReportVisualization() const
+{
+    if (Visualization)
+        UE_LOG(LogBoingSimulation, Display, TEXT("visualization samples=%d history_bytes=%lld contacts=%d"),
+            GetVisualizationHistorySamples(), GetVisualizationHistoryBytes(), GetVisualizationContactCount());
 }
 
 void UBoingWorldSubsystem::ApplyPose(UStaticMeshComponent& Mesh)
@@ -965,6 +1074,7 @@ void UBoingWorldSubsystem::ReportSample(const TCHAR* Phase) const
         ReportMultiSample(Phase);
         return;
     }
+    ReportVisualization();
     const auto& S = Simulation.GetState();
     UE_LOG(LogBoingSimulation, Display,
         TEXT("phase=%s simulated_s=%.6f dropped_s=%.6f center_cm=(%.6f,%.6f,%.6f) quaternion=(%.6f,%.6f,%.6f,%.6f) impacts=(-X:%llu,+X:%llu,-Y:%llu,+Y:%llu,floor:%llu,ceiling:%llu) presented=%llu out_of_bounds=%llu max_position_error_cm=%.9f"),
@@ -1109,6 +1219,7 @@ void UBoingWorldSubsystem::ApplyMultiPose()
 
 void UBoingWorldSubsystem::ReportMultiSample(const TCHAR* Phase) const
 {
+    ReportVisualization();
     if (bAdvancedCamera)
         UE_LOG(LogBoingSimulation, Display, TEXT("camera_mode=%d valid=%d update_us=%.3f"),
             static_cast<int32>(LiveCamera.Mode), bCameraViewValid && !GetDemonstrationView().ContainsNaN(),

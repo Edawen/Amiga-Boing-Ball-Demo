@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.4 is independently accepted. Only alpha.5 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Alpha.5 is independently accepted. Only alpha.6 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -55,3 +55,7 @@ See the [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md).
 4. Verify both native resolutions, cooked gameplay, Release and two 30-minute live stability scenarios.
 
 See the [alpha.5 checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.6 execution
+
+Use observed physics state for opt-in profiles and predicted traces from copied solvers. Route original synthesized banks through the collision audio dispatcher. Migrate library values at the next atomic save and verify native captures, recorded audio, prerequisite performance, and both 30-minute live soaks before freezing the source candidate. See the [alpha.6 checklist](V110_ALPHA6_ACCEPTANCE_CHECKLIST.md).

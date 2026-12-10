@@ -31,10 +31,18 @@ ALPHA2 = "1.1.0-alpha.2"
 ALPHA3 = "1.1.0-alpha.3"
 ALPHA4 = "1.1.0-alpha.4"
 ALPHA5 = "1.1.0-alpha.5"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5)
+ALPHA6 = "1.1.0-alpha.6"
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0", ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
+ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
+    f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
+    for kind in ("Floor", "Wall", "Ceiling", "Pair", "Front"))
+ALPHA6_REVIEW_FILES = {
+    "cooked-build.txt", "cooked-runtime.json", "visualization-ui-1080p.png", "visualization-ui-2160p.png",
+    "audio-ui-1080p.png", "audio-ui-2160p.png", "cooked-laboratory-1080p.png", "cooked-laboratory-2160p.png",
+}
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
                        "development-build.txt", "shipping-build.txt", "shipping-1080p.png", "shipping-2160p.png",
@@ -583,6 +591,12 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in alpha5_camera_evidence(args.alpha5_evidence, report, source).items():
             inputs[f"docs/evidence/alpha5/{name}"] = path
+    if args.version == ALPHA6:
+        for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json"):
+            inputs[name] = root / name
+        inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
+        for name, path in alpha6_education_evidence(args.alpha6_evidence, report, source).items():
+            inputs[f"docs/evidence/alpha6/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -781,6 +795,43 @@ def alpha5_camera_evidence(folder, report, run):
     return verified
 
 
+def alpha6_education_evidence(folder, report, run):
+    """Bind cooked review and production capture matrices to a complete alpha.6 Release run."""
+    from tools.boing_alpha6_audio import verify_evidence
+
+    if folder is None:
+        raise ValueError("Supply the alpha.6 cooked and interface evidence folder")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8-sig"))
+    if (review.get("status") != "PASS" or not review.get("reviewer")
+            or review.get("project_fingerprint") != report["project_fingerprint"]
+            or review.get("files", {}).keys() != ALPHA6_REVIEW_FILES):
+        raise ValueError("Incomplete or stale alpha.6 cooked review")
+    verified = {"review.json": review_path}
+    for name, expected in review["files"].items():
+        path = folder / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Cooked evidence hash mismatch: {name}")
+        if path.suffix == ".png":
+            verify_png(path, (3840, 2160) if "2160p" in name else (1920, 1080))
+        verified[name] = path
+    cooked = json.loads(verified["cooked-runtime.json"].read_bytes())
+    if (cooked.get("status") != "PASS" or cooked.get("version") != ALPHA6
+            or not re.fullmatch("[0-9a-f]{64}", cooked.get("runtime_sha256", ""))
+            or "BUILD SUCCESSFUL" not in verified["cooked-build.txt"].read_text(encoding="utf-8-sig")
+            or cooked.get("resolutions") != [[1920, 1080], [3840, 2160]]):
+        raise ValueError("Alpha.6 cooked evidence lacks a verified Development runtime")
+    for label in ("vectors", "trajectories", "collisions", "energy", "laboratory"):
+        for size, resolution in (("1080p", (1920, 1080)), ("2160p", (3840, 2160))):
+            relative = f"visual/education/{label}-{size}.png"
+            png = run / relative
+            verify_png(png, resolution)
+            if hashlib.sha256(png.read_bytes()).hexdigest() != report["evidence"][relative]["sha256"]:
+                raise ValueError(f"Native educational image hash mismatch: {relative}")
+    verify_evidence(run / "alpha6-audio")
+    return verified
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -816,6 +867,10 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA2_ACCEPTANCE_CHECKLIST.md",
                              "docs/examples/ornament-materials.json", "tools/boing_ball_material.py",
                              "Content/Boing/Materials/Ball/M_BoingBallCustom.uasset"))
+        if version == ALPHA6:
+            alpha6_education_evidence(stage / "docs/evidence/alpha6", qualification, stage / "docs/evidence/run")
+            required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
+                             "docs/V110_ALPHA6_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
         if version == ALPHA5:
             alpha5_camera_evidence(stage / "docs/evidence/alpha5", qualification, stage / "docs/evidence/run")
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md",
@@ -916,6 +971,7 @@ def main():
     parser.add_argument("--alpha3-evidence", type=Path)
     parser.add_argument("--alpha4-evidence", type=Path)
     parser.add_argument("--alpha5-evidence", type=Path)
+    parser.add_argument("--alpha6-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

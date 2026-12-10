@@ -49,3 +49,7 @@ The [alpha.4 checklist](V110_ALPHA4_ACCEPTANCE_CHECKLIST.md) tracks independentl
 ## Alpha.5 camera and demonstration implementation
 
 See [Camera architecture](CAMERA_ARCHITECTURE.md), [Demonstration presets](DEMONSTRATION_PRESETS.md) and the [alpha.5 acceptance checklist](V110_ALPHA5_ACCEPTANCE_CHECKLIST.md).
+
+## Alpha.6 educational presentation and audio
+
+The [alpha.6 checklist](V110_ALPHA6_ACCEPTANCE_CHECKLIST.md) tracks the concrete delivery. Modern Original keeps both overlays disabled and the accepted Original sound. Other factory demonstrations may opt into [Visualization](VISUALIZATION_ARCHITECTURE.md) and the [named audio banks](AUDIO_PROFILES.md).

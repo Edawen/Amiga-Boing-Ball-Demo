@@ -1,5 +1,53 @@
 # Amiga Boing test results
 
+## v1.1.0-alpha.6 development verification
+
+The accepted alpha.5 archive matched its reviewed SHA-256 and has a separate technical acceptance receipt. Offline alpha.6 verification passed 45 Python tests, authored WAV format checks, five native C++ programs under GCC, the exact 72,000-state and 897-collision comparison, and preservation of 19 historical archives and 440 MCP fixtures. Native audio policy also passed the targeted MSVC C++17 warnings-as-errors check. The current Editor target compiled and linked. A development editor run loaded a previous binary and timed out waiting for the new test. After rebuilding, the current editor passed 24 production automation cases, including the typed presentation preset, audio codec and visualization suites.
+
+All 20 newly synthesized WAVs were validated and all matching cooked SoundWave assets saved using supported UE import. The import script completed successfully. The Editor commandlet process returned an error after reporting two unrelated GameFeatureData startup validation errors. The imported packages and original sound files were verified independently. The isolated Win64 Development cook later completed successfully.
+
+Cooked tests used the same revised executable at 1920 x 1080 and 3840 x 2160. Both sessions loaded the three-ball laboratory, showed native trails and numerical telemetry, hit all six boundaries, submitted actual Bells pair voices and exited normally. Preview regression checking verified sequence zero and simulated time zero. Both sessions restored their exact initial local preferences. The 4K startup used manual scale 1.25 before loading the factory's scale 1.0.
+
+Live preflight loaded the exact independently accepted v5 Christmas snapshot and kept the historical Original bank, scene, camera and settings. It advanced 84 single steps while paused, verified actual history and telemetry, then verified clear, reset and zero retained history after switching to Modern Original.
+
+The initial per-ball recording logged the correct lower-ID Soft submission, but its only such pair impact did not match the recording. A repeated symmetric pair subsequently produced matched Soft but reached the walls simultaneously, so the audio grouping rule left the Metallic override without independent wall samples. The final fixture offsets the two head-on spheres together to separate wall contact times while retaining repeated pair impacts. The corrected preflight matched 8 of 12 Bells voices and 15 of 24 mixed voices, including four lower-ID Soft pair impacts. Median submission-to-recorded-output offsets were 60.15 ms and 57.06 ms. The waveform correlation threshold stayed at 0.90. Earlier observations remain in their separate qualification run folders; the production mixer and physical model were unchanged during the fixture corrections.
+
+The first Release run passed its twelve pre-soak checks and completed the live Modern Original soak at 1,834.207 wall seconds and 1,804.850 simulated seconds. The following customized process loaded the legacy version-5 Follow Ball fixture. It was closed when live telemetry showed the educational history line was absent. The stopped run and its twelve passing checks are retained. The fixture-selection function now selects the version-6 educational/Bells configuration for alpha.6, with a regression checking both the alpha.5 and alpha.6 mappings. Only qualification and test tooling changed. The final Release uses the documented `--soak-evidence` path to revalidate the unchanged default runtime and records a fresh customized run. The first run measured fixed-1080p P99 at 9.0500 ms without performance warnings or failures. The corrected preflight passed 46 Python tests, five native programs under GCC and MSVC, and 24 Unreal tests. Its exact comparison again matched 72,000 original states and 897 analytical contacts. The per-profile loopback evidence and educational captures were recorded again for the corrected report.
+
+The established Release profile passed all 13 checks. The unchanged performance gate recorded 0 warnings and 0 failures.
+
+| Scenario | Median frame | P95 | P99 | Median GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p fixed | 8.3335 ms | 8.7475 ms | 9.2288 ms | 3.8298 ms |
+| 1080p moving | 8.3336 ms | 8.7987 ms | 9.2667 ms | 3.9486 ms |
+| 4K fixed | 10.8376 ms | 11.3655 ms | 11.6880 ms | 9.9520 ms |
+
+The optional configurations ran three matched 300-frame trials each on a four-ball room.
+
+| Four-ball configuration | Median frame | P95 | P99 | Peak trajectory bytes |
+| --- | ---: | ---: | ---: | ---: |
+| disabled | 8.3336 ms | 8.5737 ms | 9.3710 ms | 0 |
+| vectors | 8.3336 ms | 8.5762 ms | 9.2232 ms | 0 |
+| trajectories | 8.3336 ms | 8.7415 ms | 9.4481 ms | 12,416 |
+| laboratory | 8.3335 ms | 8.6533 ms | 9.5296 ms | 22,144 |
+| laboratory-bells | 8.3336 ms | 8.8994 ms | 9.4428 ms | 22,144 |
+| disabled-bells | 8.3335 ms | 8.6209 ms | 9.0416 ms | 0 |
+
+Windows loopback timings include output and recording alignment.
+
+| Audio scene | Matched audible voices | Submitted voices | Median output offset |
+| --- | ---: | ---: | ---: |
+| retro | 8 | 12 | 56.51 ms |
+| soft | 8 | 12 | 58.54 ms |
+| metallic | 8 | 12 | 54.87 ms |
+| bells | 11 | 12 | 57.53 ms |
+| silent | 0 | 0 | No submitted audio |
+| override | 16 | 24 | 58.91 ms |
+
+The revalidated default live run completed 1,834.207 wall seconds and 1,804.850000 simulated seconds. The customized four-ball run completed 1,830.185 wall seconds and 1,800.458333 simulated seconds with 925 pair impacts. Each run hit all six room boundaries and recorded zero bounds violations, dropped time or audio-buffer warnings. The customized run recorded zero overlaps or rejected steps and peaked at 6 observed voices. Peak sustained history was 204 sampled trajectory points, 20,864 allocated history bytes and 12 sampled markers.
+
+Final Release, cooked desktop evidence and paired live soaks are tracked by the [alpha.6 checklist](V110_ALPHA6_ACCEPTANCE_CHECKLIST.md).
+
 ## v1.1.0-alpha.5 development verification
 
 The candidate's first Release run uses the same matched comparison thresholds as alpha.4. The initial alpha.4 fixed-1080p P99 measured 10.8877 ms and crossed the existing threshold. The unchanged retry measured 10.8242 ms against the 8.3587 ms reference. Both historical measurements remain in the accepted evidence.

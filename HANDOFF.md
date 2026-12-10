@@ -1,3 +1,9 @@
+# v1.1.0-alpha.6 development handoff
+
+Alpha.5 received independent technical acceptance. Its frozen archive is preserved and its workspace checklist records 27 PASS. The separate technical receipt is in releases. The final alpha.5 fixed-1080p P99 was 8.6728 ms against the unchanged 10.8663 ms failure threshold. Its historical failed reports and successful corrected report remain intact.
+
+Only alpha.6 is authorized. See the [active checklist](docs/V110_ALPHA6_ACCEPTANCE_CHECKLIST.md). Educational overlays use bounded observations and copied solver prediction. Typed Audio and Visualization profiles extend the version-6 library, with explicit Ball and instance audio inheritance. Continue from the current qualification and packaging evidence. Android remains deferred to v2.0.0.
+
 # v1.1.0-alpha.5 development handoff
 
 The [alpha.5 checklist](docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md) tracks advanced cameras, complete demonstrations and current evidence. Educational overlays and audio expansion begin only after separate authorization. Android remains deferred to v2.0.0.
@@ -6,7 +12,9 @@ The [alpha.5 checklist](docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md) tracks advance
 
 Controlled profiling isolated a game-thread timing artifact from per-frame CSV enumeration during recording. The corrected runner waits out the measured frame window under the same configuration and gate. Classic 4:3 and native widescreen are verified in PIE and cooked Win64. The original corrected Release run at Saved/Qualification/v110-alpha5-corrective-final passed all 13 checks with two fresh soaks. Temporary verification then caught and rejected an encoded copyright mismatch in the packager. The final applicable 13-pass Release run is Saved/Qualification/v110-alpha5-packaging-verified. The accepted renderer settings, 512-frame callback and benchmark limits are unchanged. The report validates the unchanged runtime's earlier default soak and a fresh customized soak. The original complete run and the packaging rejection remain preserved.
 
-Do not start alpha.6 before independent alpha.5 acceptance and authorization.
+The frozen source candidate is releases/Amiga-Boing-v1.1.0-alpha.5.zip. It contains 736 files and 223,529,943 bytes. SHA-256 is `8d6c195b6fe897694cb8248ad70c419d2e780f65d521150c8a37669e67bfe026`. Fresh extraction verified all 735 manifest entries and the included media. The post-staging receipt records local verification. The archive subsequently received independent technical acceptance.
+
+This section records the alpha.5 history.
 
 ## Pre-correction alpha.5 disposition
 

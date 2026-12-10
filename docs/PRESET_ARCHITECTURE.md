@@ -31,3 +31,7 @@ Linked demonstrations resolve the Room and Lighting selections and each of the R
 ## Advanced cameras and factory demonstrations
 
 Camera records own a schema version 5 camera value. Linked demonstrations resolve it through an explicit camera ID. Independent demonstrations retain the resolved profile with their frozen scene values. See [Demonstration presets](DEMONSTRATION_PRESETS.md).
+
+## Educational and acoustic components
+
+Audio and Visualization resolve independently of simulation. An Audio record owns the legacy level and mute controls and a typed acoustic response. A Visualization record owns its disabled-by-default educational controls alongside the historical diagnostic flag. Explicit demonstration links resolve these components by stable ID. Changing a user default preserves explicit links. A named Ball may reference Audio, and a Ball Set instance may override that reference. Closure traversal follows those edges. A portable independent working export embeds the resolved Audio response for the scene and every explicit ball override. See [override policy](AUDIO_OVERRIDE_POLICY.md) and [migration](PRESET_MIGRATION.md).

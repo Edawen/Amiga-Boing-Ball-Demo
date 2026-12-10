@@ -58,6 +58,7 @@ bool FBoingBallInstance::operator==(const FBoingBallInstance& Other) const
     return Id == Other.Id && Name.Equals(Other.Name, ESearchCase::CaseSensitive)
         && BallId.Equals(Other.BallId, ESearchCase::CaseSensitive)
         && MaterialId.Equals(Other.MaterialId, ESearchCase::CaseSensitive)
+        && AudioId.Equals(Other.AudioId, ESearchCase::CaseSensitive)
         && Diameter == Other.Diameter && MassKg == Other.MassKg && Density == Other.Density
         && Position == Other.Position && Velocity == Other.Velocity && Angles == Other.Angles && Angular == Other.Angular
         && EmbeddedBall == Other.EmbeddedBall && EmbeddedMaterial == Other.EmbeddedMaterial;

@@ -95,7 +95,7 @@ bool FBoingRoomLibraryTest::RunTest(const FString&)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Old)) return false;
     Old->SetNumberField(TEXT("version"), 3);
     auto StripScene = [](FJsonObject& Value) {
-        for (const TCHAR* Key : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera")})
+        for (const TCHAR* Key : {TEXT("room"), TEXT("room_material"), TEXT("lighting"), TEXT("surfaces"), TEXT("camera"), TEXT("audio_profile"), TEXT("visualization")})
             Value.RemoveField(Key);
     };
     StripScene(*Old->GetObjectField(TEXT("working")));

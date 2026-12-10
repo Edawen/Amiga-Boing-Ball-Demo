@@ -27,7 +27,7 @@ bool Triple(const TArray<TSharedPtr<FJsonValue>>& Values, FVector& Out)
 }
 
 /** Read a named coordinate array. */
-bool Vector(const FJsonObject& Node, const TCHAR* Key, FVector& Out)
+bool ReadCoordinates(const FJsonObject& Node, const TCHAR* Key, FVector& Out)
 {
     const TArray<TSharedPtr<FJsonValue>>* Values;
     return Node.TryGetArrayField(Key, Values) && Triple(*Values, Out);
@@ -75,6 +75,8 @@ TSharedRef<FJsonObject> Boing::BallJson::Encode(const FBoingBallDefinition& Data
     Node->SetNumberField(TEXT("density_kg_m3"), Data.Density);
     Node->SetBoolField(TEXT("use_density"), Data.bUseDensity);
     Node->SetStringField(TEXT("material"), Data.MaterialId);
+    if (!Data.AudioId.IsEmpty()) Node->SetStringField(TEXT("audio_id"), Data.AudioId);
+    if (Data.AudioOverride.IsSet()) Node->SetObjectField(TEXT("audio"), Boing::EmbeddedAudio::Encode(*Data.AudioOverride));
     Node->SetArrayField(TEXT("position_cm"), Triple(Data.Position.X, Data.Position.Y, Data.Position.Z));
     Node->SetArrayField(TEXT("velocity_cm_s"), Triple(Data.Velocity.X, Data.Velocity.Y, Data.Velocity.Z));
     Node->SetArrayField(TEXT("orientation_deg"), Triple(Data.Angles.X, Data.Angles.Y, Data.Angles.Z));
@@ -108,13 +110,24 @@ TSharedRef<FJsonObject> Boing::BallJson::Encode(const FBoingBallMaterial& Data)
 bool Boing::BallJson::Decode(const FJsonObject& Node, FBoingBallDefinition& Data)
 {
     const auto Density = Node.TryGetField(TEXT("use_density"));
-    return Node.Values.Num() == 9 && Density && Density->Type == EJson::Boolean
+    const bool bNamedAudio = Node.HasField(TEXT("audio_id"));
+    const bool bEmbeddedAudio = Node.HasField(TEXT("audio"));
+    if (bNamedAudio && (!Node.HasTypedField<EJson::String>(TEXT("audio_id"))
+        || !Node.TryGetStringField(TEXT("audio_id"), Data.AudioId) || Data.AudioId.IsEmpty())) return false;
+    if (bEmbeddedAudio)
+    {
+        FBoingEmbeddedAudio Effective;
+        const TSharedPtr<FJsonObject>* Audio = nullptr;
+        if (!Node.TryGetObjectField(TEXT("audio"), Audio) || !Boing::EmbeddedAudio::Decode(**Audio, Effective)) return false;
+        Data.AudioOverride = Effective;
+    }
+    return Node.Values.Num() == 9 + bNamedAudio + bEmbeddedAudio && Density && Density->Type == EJson::Boolean
         && Node.TryGetBoolField(TEXT("use_density"), Data.bUseDensity)
         && Node.TryGetStringField(TEXT("material"), Data.MaterialId)
         && Number(Node, TEXT("diameter_cm"), Data.Diameter) && Number(Node, TEXT("mass_kg"), Data.MassKg)
-        && Number(Node, TEXT("density_kg_m3"), Data.Density) && Vector(Node, TEXT("position_cm"), Data.Position)
-        && Vector(Node, TEXT("velocity_cm_s"), Data.Velocity) && Vector(Node, TEXT("orientation_deg"), Data.Angles)
-        && Vector(Node, TEXT("angular_rad_s"), Data.Angular) && Data.Fits(FVector(FBoingRoomDefinition::MaximumSize));
+        && Number(Node, TEXT("density_kg_m3"), Data.Density) && ReadCoordinates(Node, TEXT("position_cm"), Data.Position)
+        && ReadCoordinates(Node, TEXT("velocity_cm_s"), Data.Velocity) && ReadCoordinates(Node, TEXT("orientation_deg"), Data.Angles)
+        && ReadCoordinates(Node, TEXT("angular_rad_s"), Data.Angular) && Data.Fits(FVector(FBoingRoomDefinition::MaximumSize));
 }
 
 bool Boing::BallJson::Decode(const FJsonObject& Node, FBoingBallMaterial& Data)
@@ -128,10 +141,10 @@ bool Boing::BallJson::Decode(const FJsonObject& Node, FBoingBallMaterial& Data)
         || !Scalar(Node, TEXT("specular"), Data.Specular) || !Scalar(Node, TEXT("emissive"), Data.Emissive)
         || !Scalar(Node, TEXT("coat"), Data.Coat) || !Scalar(Node, TEXT("coat_roughness"), Data.CoatRoughness)
         || !Scalar(Node, TEXT("cap_degrees"), Data.CapDegrees)
-        || !Vector(Node, TEXT("primary"), Value) || !Color(Value, Data.Primary)
-        || !Vector(Node, TEXT("secondary"), Value) || !Color(Value, Data.Secondary)
-        || !Vector(Node, TEXT("north"), Value) || !Color(Value, Data.North)
-        || !Vector(Node, TEXT("south"), Value) || !Color(Value, Data.South)
+        || !ReadCoordinates(Node, TEXT("primary"), Value) || !Color(Value, Data.Primary)
+        || !ReadCoordinates(Node, TEXT("secondary"), Value) || !Color(Value, Data.Secondary)
+        || !ReadCoordinates(Node, TEXT("north"), Value) || !Color(Value, Data.North)
+        || !ReadCoordinates(Node, TEXT("south"), Value) || !Color(Value, Data.South)
         || !Node.TryGetArrayField(TEXT("panels"), Panels) || Panels->Num() < 2 || Panels->Num() > 12) return false;
 
     Data.Pattern = static_cast<EBoingBallPattern>(Pattern);

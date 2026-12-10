@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0-alpha.6
+
+- Add opt-in educational overlays, isolated prediction, measured SI telemetry and protected Visualization presets.
+- Add per-impact synthesized audio banks, bounded acoustic controls and stable per-ball override selection.
+- Extend modular preset persistence to version 6 and retain explicit legacy Audio and Visualization choices.
+
 ## v1.1.0-alpha.5
 
 - Correct Classic 4:3 by applying the aspect at the Cine Camera crop and restoring the authored crop and focal length for Original and Wide.

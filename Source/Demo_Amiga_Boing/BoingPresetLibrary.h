@@ -8,6 +8,7 @@
 #include "BoingBallSet.h"
 #include "BoingCameraProfile.h"
 #include "BoingSceneDefinition.h"
+#include "BoingVisualization.h"
 
 class FJsonObject;
 
@@ -17,6 +18,8 @@ struct FBoingPresetValue
     FBoingDemoSettings Settings;
     bool bWide = false; // Compatibility with schemas 1?4 and historical callers.
     FBoingCameraProfile Camera;
+    FBoingVisualizationProfile Visualization;
+    Boing::AudioProfile AudioProfile;
 
     /** Map legacy wide-only callers to the authored Wide profile. */
     FBoingCameraProfile EffectiveCamera() const
@@ -105,6 +108,8 @@ public:
     /** Validate and prepare the complete applied value without changing the library. */
     bool PrepareWorking(FBoingPresetValue& Value) const;
     /** Resolve named and embedded instances. An empty set selects the single-ball path. */
+    /** Resolve a Ball-level audio reference into an effective snapshot for playback. */
+    bool ResolveBallAudio(FBoingBallDefinition& Ball) const;
     bool ResolveBallSet(const FBoingBallSet& Set, TArray<FBoingResolvedBall>& Out,
         const FVector& RoomSize = FVector(1219.2)) const;
     /** Resolve named surface materials without mutating the candidate on failure. */

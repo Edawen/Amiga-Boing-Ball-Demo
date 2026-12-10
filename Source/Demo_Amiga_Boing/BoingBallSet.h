@@ -16,6 +16,7 @@ struct FBoingBallInstance
     FString Name;
     FString BallId = TEXT("factory:ball");
     FString MaterialId;
+    FString AudioId;
     TOptional<double> Diameter;
     TOptional<double> MassKg;
     TOptional<double> Density;

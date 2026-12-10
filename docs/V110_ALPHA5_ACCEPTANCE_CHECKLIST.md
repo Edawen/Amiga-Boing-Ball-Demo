@@ -29,12 +29,12 @@ Reread after context compaction. PASS requires observed evidence. FAIL records a
 | Q03 | Complete separate 30-minute customized advanced-camera multi-ball live soak. | PASS | Final four-ball Follow Ball ran 1,839.551 wall and 1,805.458333 simulated seconds with 931 pair impacts, all six boundaries and no overlap, dropped time or audio-buffer warnings. |
 | Q04 | Measure camera update cost and frame timing and investigate significant new regressions. | PASS | Matched trials and Unreal Insights isolated benchmark I/O. The final live follow camera had 62 valid samples with 18.8 microseconds median and 97 maximum sampled update. |
 | N01 | Document advanced cameras, framing, complete demonstrations, Classic and v5 migration. | PASS | Camera architecture, controls, framing, demonstrations, Classic and schema migration guides are present. |
-| Z01 | Stage, independently verify and promote the alpha.5 source ZIP. | NOT TESTED | This copy describes the revision entering staging. The post-staging receipt records completed archive verification. |
-| Z02 | Obtain independent alpha.5 technical acceptance. | BLOCKED | Review follows verified delivery. |
+| Z01 | Stage, independently verify and promote the alpha.5 source ZIP. | PASS | Temporary verification, promotion, full ZIP integrity and fresh extraction passed. All 735 manifest entries verified. The archive SHA-256 is 8d6c195b6fe897694cb8248ad70c419d2e780f65d521150c8a37669e67bfe026. |
+| Z02 | Obtain independent alpha.5 technical acceptance. | PASS | Release owner confirmed the frozen checksum and independent verification. See the separate technical acceptance receipt in releases. |
 
-## Workspace totals at staging
+## Workspace totals after verification
 
-25 PASS, 0 FAIL, 1 BLOCKED, 1 NOT TESTED and 0 WAIVED. The remaining blocker is independent acceptance.
+27 PASS, 0 FAIL, 0 BLOCKED, 0 NOT TESTED and 0 WAIVED. Independent technical acceptance was recorded after staging.
 
 ## Pre-correction workspace totals
 
