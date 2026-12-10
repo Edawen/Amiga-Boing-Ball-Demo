@@ -10,6 +10,7 @@ The [qualification entry point](../tools/qualify_boing.py) selects a test graph 
 | Owned floating PIE | Pawn-free controller, both cameras, input, exact step/reset, preferences reload and native captures |
 | Windows loopback | Audible floor, wall and ceiling waveforms with submission-relative timing |
 | Owned standalone game | Wall and simulation clocks, contacts, bounds, audio warnings and process counters |
+| Extracted Shipping executable | Native window captures, Windows input, settings persistence, WASAPI output and extended continuous operation |
 | Release packager | Current finished qualification, manual appearance record and verification of an extracted temporary candidate |
 
 The runner reads the accepted release archives for reference materials. It writes each run below `Saved/Qualification/` unless an explicit unused output directory is supplied. The shipped source, project configuration, approved Boing assets and audio files contribute to the run fingerprint. Earlier accepted archives remain read-only inputs.

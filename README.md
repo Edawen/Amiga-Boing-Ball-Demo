@@ -1,9 +1,9 @@
-# Amiga Boing v0.8.0 automated testing
+# Amiga Boing v0.9.0 release preparation
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Open `/Game/Boing/Maps/L_Boing`. The scene has a 1219.2 cm cube interior, 60.96 cm procedural grid, a fixed camera, neutral area lighting, and a 243.84 cm sphere with a procedural red-and-white checkerboard. The v0.3.0 native simulation applies gravity, rotation, and six-plane collision detection when gameplay starts. The Boing GameMode supplies a fixed-camera demonstration with no spawned player or spectator pawn. See [architecture](docs/ARCHITECTURE.md) for gameplay ownership.
+Checkerboard Boing Ball demonstration for Unreal Engine 5.8.4. Start with the [Windows installation instructions](docs/INSTALLATION.md), [quick start](docs/QUICK_START.md) and [user guide](docs/USER_GUIDE.md), or [build the source project](docs/BUILD_FROM_SOURCE.md). The editor and game start in `/Game/Boing/Maps/L_Boing`. The native solver applies gravity, rotation and six-plane collision detection. See [architecture](docs/ARCHITECTURE.md) for gameplay ownership.
 
 The original MCP content is retained as a regression fixture in the development project. The project-local Unreal Remote CLI v1.0.0 is a separate development dependency and is excluded from the release archive.
 
@@ -13,7 +13,7 @@ Bounce audio follows the analytically solved contacts. Press **F4** to mute, or 
 
 v0.7.0 uses a shorter Windows audio callback and keeps the accepted Ultra renderer. The [performance baseline](docs/PERFORMANCE_BASELINE.md), [optimization results](docs/OPTIMIZATION_RESULTS.md) and [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) describe the measurements and candidate status.
 
-For v0.8.0, run `python tools/qualify_boing.py --profile quick` for local checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing.
+Run `python tools/qualify_boing.py --profile quick` for local development checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md), [v0.9.0 checklist](docs/V090_ACCEPTANCE_CHECKLIST.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing. See [distribution](docs/DISTRIBUTION.md) and [license information](docs/LICENSE.md) before sharing an archive.
 
 ## Review
 

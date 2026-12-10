@@ -2,7 +2,7 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-The demonstration saves preferences to `Saved/Config/BoingDemo.json`. The current version is 2. Version 1 files from v0.5.0 remain readable.
+The editor and PIE save preferences to `Saved/Config/BoingDemo.json`. Packaged Win64 games save to `%LOCALAPPDATA%/Demo_Amiga_Boing/Saved/Config/BoingDemo.json`. The user can copy an existing settings file there with the standalone application closed. The current format is version 2. Version 1 files from v0.5.0 remain readable.
 
 | Fields | Format |
 | --- | --- |

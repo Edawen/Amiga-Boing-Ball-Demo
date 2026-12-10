@@ -6,6 +6,8 @@
 
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "HAL/PlatformProperties.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
@@ -190,6 +192,12 @@ bool FBoingDemoSettings::Save(const FString& Path) const
 
 FString FBoingDemoSettings::UserPath()
 {
+    // Cooked builds use the user's local app data even when the install is read-only.
+    if (FPlatformProperties::RequiresCookedData())
+    {
+        return FPaths::Combine(FPlatformProcess::UserSettingsDir(),
+            TEXT("Demo_Amiga_Boing/Saved/Config/BoingDemo.json"));
+    }
     return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Config/BoingDemo.json"));
 }
 

@@ -2,6 +2,8 @@
 
 Use the [qualification profiles](QUALIFICATION_PROFILES.md) for project checks and [running qualification](AUTOMATED_TESTING.md) for editor prerequisites, evidence paths and recovery.
 
+For a clean extraction, follow [build from source](BUILD_FROM_SOURCE.md) to establish dependencies and compile. The portable project starts with developer endpoints disabled. Use a dedicated development copy when running tests that need editor automation.
+
 Use the [profiling methods](PROFILING_METHODS.md) and [performance architecture](PERFORMANCE_ARCHITECTURE.md) for repeatable viewport timings, Unreal Insights, the 30-minute resource run and audio loopback capture.
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.

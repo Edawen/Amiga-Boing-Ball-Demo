@@ -137,7 +137,7 @@ class QualificationTests(unittest.TestCase):
                 validate_visual_review(path, report)
 
     def test_packager_rejects_a_failed_fixture_before_promotion(self):
-        """Verify the production v0.8.0 packaging command fails closed."""
+        """Verify the production gate rejects failed evidence even during verification."""
         candidate = q.ROOT / "releases/Amiga-Boing-v0.8.0.zip"
         before = q.digest(candidate) if candidate.is_file() else None
         with tempfile.TemporaryDirectory() as directory:
@@ -145,7 +145,7 @@ class QualificationTests(unittest.TestCase):
             q.json_write(report, {"schema": 1, "profile": "release", "qualified": True,
                                   "application_version": "0.8.0", "results": {"runtime": {"status": "FAIL"}}})
             process = subprocess.run([sys.executable, "tools/package_v020.py", "--version", "0.8.0",
-                                      "--qualification", str(report)], capture_output=True, text=True)
+                                      "--qualification", str(report), "--verify-only"], capture_output=True, text=True)
             self.assertNotEqual(process.returncode, 0)
             self.assertIn("Incomplete or unsuccessful Release qualification", process.stderr)
             after = q.digest(candidate) if candidate.is_file() else None

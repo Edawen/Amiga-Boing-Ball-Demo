@@ -25,7 +25,12 @@ if __package__ in (None, ""):
 RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0")
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0")
+QUALIFIED_VERSIONS = {"0.8.0", "0.9.0"}
+STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
+                       "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
+                       "development-build.txt", "shipping-build.txt", "shipping-1080p.png", "shipping-2160p.png",
+                       "shipping-loopback.wav")
 DOCUMENTS = (
     "DESIGN", "ARCHITECTURE", "SCENE_CONSTRUCTION", "DEVELOPER_GUIDE", "TEST_PLAN",
     "TEST_RESULTS", "KNOWN_ISSUES", "RELEASE_PACKAGING", "BALL_GEOMETRY",
@@ -173,12 +178,12 @@ def file_record(path, data):
     return {"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def verify_archive(archive, version="0.2.0"):
+def verify_archive(archive, version="0.2.0", *, archive_name=None):
     """Verify ZIP CRC, canonical member names, manifest coverage and each digest."""
     with zipfile.ZipFile(archive) as zipped:
         if zipped.testzip() is not None:
             raise ValueError("ZIP integrity check failed")
-        prefix = f"Amiga-Boing-v{version}/"
+        prefix = (archive_name or f"Amiga-Boing-v{version}") + "/"
         names = zipped.namelist()
         if len({name.casefold() for name in names}) != len(names):
             raise ValueError("Duplicate ZIP members")
@@ -415,7 +420,7 @@ def project_inputs(root, animation, rendering):
 
 def stage_project(root, stage, args):
     """Copy allowlisted project files and validate explicitly selected evidence."""
-    if args.version == "0.8.0":
+    if args.version in QUALIFIED_VERSIONS:
         stage_qualified_project(root, stage, args)
         return
     animation = args.version in RELEASE_VERSIONS[1:]
@@ -499,12 +504,21 @@ def normalized_engine_config(config):
     return config
 
 
+def embed_qualification_evidence(path):
+    """Keep portable evidence and inventory generated run data outside the release."""
+    relative = PurePosixPath(path)
+    return (relative.parts[:2] != ("soak", "user")
+            and relative.suffix.lower() in {".json", ".txt", ".log", ".png", ".csv", ".wav", ".mp4"}
+            and not relative.name.endswith("-preferences-before.json")
+            and relative.name != "recording-video.mp4")
+
+
 def stage_qualified_project(root, stage, args):
-    """Protect v0.8.0 promotion with the current structured Release evidence."""
+    """Protect current promotion with structured Release and staging evidence."""
     from tools.qualify_boing import validate_release
 
     if args.qualification is None:
-        raise ValueError("Supply the completed v0.8.0 Release profile report")
+        raise ValueError("Supply the completed Release profile report")
     report = validate_release(args.qualification, args.version, root)
     validate_visual_review(args.visual_review, report)
     source = args.qualification.resolve().parent
@@ -523,13 +537,23 @@ def stage_qualified_project(root, stage, args):
     external = {}
     for rel, record in report["evidence"].items():
         path = source / rel
-        if (path.suffix.lower() not in {".json", ".txt", ".log", ".png", ".csv", ".wav", ".mp4"}
-                or path.name.endswith("-preferences-before.json") or path.name == "recording-video.mp4"):
+        if not embed_qualification_evidence(rel):
             external[rel] = record
             continue
         inputs[f"docs/evidence/run/{rel}"] = path
+    if args.version == "0.9.0":
+        inputs["tools/measure_boing_temporal.ps1"] = root / "tools/measure_boing_temporal.ps1"
+        if args.standalone_evidence is None:
+            raise ValueError("Supply the current Win64 standalone evidence folder")
+        for name in STANDALONE_EVIDENCE:
+            inputs[f"docs/evidence/standalone/{name}"] = args.standalone_evidence / name
     copy_inputs(stage, inputs, False)
-    sanitize_configuration(stage)
+    if args.version == "0.9.0":
+        from tools.boing_distribution import prepare_source
+
+        prepare_source(root, stage, report)
+    else:
+        sanitize_configuration(stage)
     from tools.boing_qualification_checks import ACCEPTED, verified_archive
 
     archive = verified_archive("0.4.0")
@@ -558,7 +582,7 @@ def validate_visual_review(path, report):
         raise ValueError("Manual visual review does not cover the current candidate captures")
 
 
-def verify_extracted_project(stage, version="0.2.0"):
+def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
     controls = version in RELEASE_VERSIONS[3:]
@@ -567,7 +591,7 @@ def verify_extracted_project(stage, version="0.2.0"):
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
         *(f"docs/screenshots/{name}.png" for name in screenshots),
     ]
-    if version == "0.8.0":
+    if version in QUALIFIED_VERSIONS:
         from tools.boing_qualification_checks import RELEASE_ARTIFACTS
 
         required = [*REQUIRED, MANIFEST, "docs/evidence/qualification.json", "docs/evidence/visual-review.json",
@@ -577,6 +601,12 @@ def verify_extracted_project(stage, version="0.2.0"):
                     *(f"docs/evidence/run/{name}" for name in RELEASE_ARTIFACTS)]
         qualification = json.loads((stage / "docs/evidence/qualification.json").read_text(encoding="utf-8"))
         validate_visual_review(stage / "docs/evidence/visual-review.json", qualification)
+        if version == "0.9.0":
+            from tools.boing_distribution import INVENTORY, verify_source
+
+            path = stage / INVENTORY
+            verify_source(stage, qualification, json.loads(path.read_text(encoding="utf-8")), workspace=workspace)
+            required.extend(f"docs/evidence/standalone/{name}" for name in STANDALONE_EVIDENCE)
         external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
         for rel, record in qualification["evidence"].items():
             packaged = stage / "docs/evidence/run" / rel
@@ -585,18 +615,18 @@ def verify_extracted_project(stage, version="0.2.0"):
                     raise ValueError(f"Extracted qualification evidence differs: {rel}")
             elif external["files"].get(rel) != record:
                 raise ValueError(f"Qualification evidence missing from both archive and external inventory: {rel}")
-    if animation and version != "0.8.0":
+    if animation and version not in QUALIFIED_VERSIONS:
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
-    if version in RELEASE_VERSIONS[2:] and version != "0.8.0":
+    if version in RELEASE_VERSIONS[2:] and version not in QUALIFIED_VERSIONS:
         required.extend(RENDERING_FILES)
         required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
         required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
                         (*CORRECTION_IMAGES, *CORRECTION_REPORTS, CORRECTION_VIDEO))
-    if controls and version != "0.8.0":
+    if controls and version not in QUALIFIED_VERSIONS:
         required.extend(CONTROLS_DOCS)
         required.extend(f"docs/evidence/controls/{name}" for name in CONTROLS_REPORTS)
-    if version in RELEASE_VERSIONS[4:] and version != "0.8.0":
+    if version in RELEASE_VERSIONS[4:] and version not in QUALIFIED_VERSIONS:
         required.extend((*AUDIO_DOCS, *AUDIO_SOURCES))
         required.extend(f"Content/Boing/Audio/SW_Boing{name}.uasset" for name in ("Floor", "Wall", "Ceiling"))
         required.extend(f"docs/evidence/audio/{name}" for name in AUDIO_REPORTS)
@@ -609,8 +639,9 @@ def verify_extracted_project(stage, version="0.2.0"):
         if not (stage / rel).is_file():
             raise FileNotFoundError(f"Missing extracted release file: {rel}")
     config = (stage / "Config/DefaultEngine.ini").read_text(encoding="utf-8")
+    game_map = f"{MAP}.L_Boing" if version == "0.9.0" else "None"
     if (f"EditorStartupMap={MAP}.L_Boing" not in config
-            or "GameDefaultMap=None" not in config):
+            or f"GameDefaultMap={game_map}" not in config):
         raise ValueError("Extracted project has invalid startup map settings")
     identity = json.loads((stage / "etc-identity.json").read_text(encoding="utf-8-sig"))
     if identity != {
@@ -655,7 +686,9 @@ def main():
     parser.add_argument("--audio-evidence", type=Path)
     parser.add_argument("--performance-evidence", type=Path)
     parser.add_argument("--visual-review", type=Path)
+    parser.add_argument("--standalone-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
+    parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()
     animation = args.version in RELEASE_VERSIONS[1:]
     rendering = args.version in RELEASE_VERSIONS[2:]
@@ -669,13 +702,17 @@ def main():
         evidence = (*evidence, "audio-evidence")
     if args.version == "0.7.0":
         evidence = (*evidence, "performance-evidence")
-    if args.version == "0.8.0":
+    if args.version in QUALIFIED_VERSIONS:
         evidence = ()
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
     releases = ROOT / "releases"
     releases.mkdir(exist_ok=True)
+    if args.review_copy and (not args.verify_only or args.review_copy.resolve().is_relative_to(releases.resolve())):
+        parser.error("--review-copy requires --verify-only and a path outside releases")
+    if args.version == "0.9.0" and not args.verify_only:
+        parser.error("Stage v0.9.0 with --verify-only --review-copy, then verify both distributions before promotion")
     release = f"Amiga-Boing-v{args.version}"
     output = releases / (release + ".zip")
     if args.version in RELEASE_VERSIONS[:-1] and not args.verify_only and output.exists():
@@ -700,9 +737,12 @@ def main():
         extraction = work / "verification"
         with zipfile.ZipFile(temporary_archive) as archive:
             archive.extractall(extraction)
-        verify_extracted_project(extraction / release, args.version)
+        verify_extracted_project(extraction / release, args.version, workspace=ROOT)
         digest = hashlib.sha256(temporary_archive.read_bytes()).hexdigest()
         size = temporary_archive.stat().st_size
+        if args.review_copy:
+            with args.review_copy.open("xb") as retained, temporary_archive.open("rb") as verified:
+                shutil.copyfileobj(verified, retained)
         if not args.verify_only:
             temporary_archive.replace(output)
     print(json.dumps({"archive": str(output), "files": count, "bytes": size,

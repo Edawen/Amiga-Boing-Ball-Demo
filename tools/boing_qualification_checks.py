@@ -11,7 +11,7 @@ import sys
 import wave
 import zipfile
 
-from tools.qualify_boing import Blocked, ROOT, Test, digest, json_write
+from tools.qualify_boing import Blocked, ROOT, Test, digest, json_write, project_version
 
 
 ACCEPTED = {
@@ -22,7 +22,10 @@ ACCEPTED = {
     "0.5.0": "718e84d3aabe178bd102cdc3c0ed5428a06ae327399409ea0ff83838a04e1541",
     "0.6.0": "529002da94664342944c634d0aaab8c9c8cb7d4871c8df2e289b0bd1587c0efd",
     "0.7.0": "906829b70f8bc13d214f935f72802c2e05811c7c37ed75b8089fc168970eda3a",
+    "0.8.0": "571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81",
 }
+HISTORICAL_CANDIDATE = "Amiga-Boing-v0.8.0-candidate-80335315.zip"
+HISTORICAL_SHA256 = "80335315b756aa23ce0ab9bee043c49b42997f9e819a3da6b19127a46aa8e0d4"
 FIXTURE_DIGEST = "6479e5adc03801738a3e4240adc0f347554633b1e8a5cb42a7789e9f05d99358"
 RELEASE_ARTIFACTS = {
     "wav.json", "preservation.json", "build.json", "build-ubt.txt", "editor.png", "strict.json", "automation.json",
@@ -138,6 +141,11 @@ def preservation(run):
     """Verify all earlier releases, the external actor fixtures and the runtime baseline."""
     for version in ACCEPTED:
         verified_archive(version)
+    candidate = ROOT / "releases" / HISTORICAL_CANDIDATE
+    if not candidate.is_file():
+        raise Blocked("Preserved v0.8.0 historical candidate is unavailable")
+    if digest(candidate) != HISTORICAL_SHA256:
+        raise ValueError("Preserved v0.8.0 historical candidate changed")
     fixtures = {p.relative_to(ROOT).as_posix(): digest(p) for folder in (
         "MCPTests", "__ExternalActors__/MCPTests", "__ExternalObjects__/MCPTests")
         for p in (ROOT / "Content" / folder).rglob("*") if p.is_file()}
@@ -147,6 +155,10 @@ def preservation(run):
         raise ValueError("An MCP fixture changed")
     archive = ROOT / "releases/Amiga-Boing-v0.7.0.zip"
     from tools.package_v020 import normalized_engine_config
+    from tools.boing_distribution import START_MAP
+
+    version = project_version()
+    standalone_config = version == "0.9.0"
 
     with zipfile.ZipFile(archive) as zipped:
         prefix = "Amiga-Boing-v0.7.0/"
@@ -155,19 +167,42 @@ def preservation(run):
         for name in configurations:
             current = (ROOT / name).read_text(encoding="utf-8-sig")
             if name.endswith("/DefaultEngine.ini"):
+                if standalone_config:
+                    current = current.replace(f"GameDefaultMap={START_MAP}", "GameDefaultMap=None")
+                    current = current.replace("bAllowHighDPIInGameMode=True\n", "", 1)
                 current = normalized_engine_config(current)
             if name.endswith("/DefaultGame.ini"):
-                current = current.replace("ProjectVersion=0.8.0", "ProjectVersion=0.7.0")
+                current = current.replace(f"ProjectVersion={version}", "ProjectVersion=0.7.0")
+                if standalone_config:
+                    for setting in ('+MapsToCook=(FilePath="/Game/Boing/Maps/L_Boing")',
+                                    '+DirectoriesToNeverCook=(Path="/Game/MCPTests")'):
+                        if current.splitlines().count(setting) != 1:
+                            raise ValueError(f"Missing reviewed standalone cooking setting: {setting}")
+                        current = current.replace(f"{setting}\n", "", 1)
+                    retired = ('+PrimaryAssetTypesToScan=(PrimaryAssetType="GameFeatureData",'
+                               'AssetBaseClass="/Script/GameFeatures.GameFeatureData",bHasBlueprintClasses=False,'
+                               'bIsEditorOnly=False,Directories=,SpecificAssets=,Rules=(Priority=-1,ChunkId=-1,'
+                               'bApplyRecursively=True,CookRule=AlwaysCook))\n')
+                    approved = zipped.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
+                    if current != approved.replace(retired, ""):
+                        raise ValueError(f"Unapproved runtime configuration change: {name}")
+                    continue
             approved = zipped.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
             if current != approved:
                 raise ValueError(f"Unapproved runtime configuration change: {name}")
     sources = {item["path"]: item["sha256"] for item in manifest["files"]
                if item["path"].startswith(("Content/", "Source/", "Audio/Source/"))
                or item["path"] == "docs/V040_ACCEPTANCE_CHECKLIST.md"}
+    standalone_files = {"Source/Demo_Amiga_Boing/BoingControls.cpp", "Source/Demo_Amiga_Boing/BoingDemoSettings.cpp"}
+    permitted = sorted(standalone_files if standalone_config else ())
     for name, checksum in sources.items():
+        if name in permitted:
+            continue
         if digest(ROOT / name) != checksum:
             raise ValueError(f"Accepted runtime or asset changed: {name}")
-    report = {"archives": ACCEPTED, "fixture_files": fixtures, "accepted_runtime_files": sources,
+    report = {"archives": ACCEPTED, "historical_candidate": {HISTORICAL_CANDIDATE: HISTORICAL_SHA256},
+              "fixture_files": fixtures, "accepted_runtime_files": {p: d for p, d in sources.items() if p not in permitted},
+              "allowed_presentation_changes": permitted,
               "validated_configuration": configurations}
     json_write(run.path / "preservation.json", report)
     return {"archives": len(ACCEPTED), "fixtures": len(fixtures), "runtime_files": len(sources)}

@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import platform
 import re
 import subprocess
@@ -85,20 +85,31 @@ def project_version(root=ROOT):
     return versions[0]
 
 
-def fingerprint(root=ROOT):
-    """Bind qualification to project source, assets, configuration and testing code."""
+def fingerprint_files(root=ROOT):
+    """Return the path-to-digest inventory shared by qualification and source staging."""
     paths = [root / "Demo_Amiga_Boing.uproject", root / "etc-identity.json"]
     for folder in ("Source", "Config", "Content/Boing", "Content/__ExternalActors__/Boing",
                    "Content/__ExternalObjects__/Boing", "Audio/Source", "tools"):
         paths.extend(path for path in (root / folder).rglob("*")
                      if path.is_file() and "__pycache__" not in path.parts
                      and not path.relative_to(root).as_posix().startswith("tools/unreal/"))
+    return {path.relative_to(root).as_posix(): digest(path) for path in sorted(paths)}
+
+
+def inventory_fingerprint(files):
+    """Hash the inventory with the existing path, delimiter and binary SHA-256 format."""
     h = hashlib.sha256()
-    for path in sorted(paths):
-        h.update(path.relative_to(root).as_posix().encode())
+    # Use the original Windows path order even when a reviewer extracts the ZIP on Linux.
+    for path in sorted(files, key=lambda name: (PureWindowsPath(name), name)):
+        h.update(path.encode())
         h.update(b"\0")
-        h.update(bytes.fromhex(digest(path)))
+        h.update(bytes.fromhex(files[path]))
     return h.hexdigest()
+
+
+def fingerprint(root=ROOT):
+    """Bind qualification to project source, assets, configuration and testing code."""
+    return inventory_fingerprint(fingerprint_files(root))
 
 
 class Run:

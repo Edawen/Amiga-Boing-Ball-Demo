@@ -1,6 +1,10 @@
-# v0.8.0 handoff
+# v0.9.0 handoff
 
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
+
+The release authority independently accepted v0.8.0 at SHA-256 `571790c90e34866e4f45fe08eed2abd3cb5dd0c1d0bad8833c2db643bfdf8a81` and authorized v0.9.0 release preparation. Follow the [v0.9.0 checklist](docs/V090_ACCEPTANCE_CHECKLIST.md) and [build instructions](docs/BUILD_FROM_SOURCE.md). Preserve the eight accepted archives and the original v0.8.0 candidate. See the [production plan](docs/V100_RELEASE_PLAN.md) for later work after independent v0.9.0 review.
+
+## v0.8.0 historical handoff
 
 The release authority independently accepted v0.7.0 and authorized v0.8.0. Its approved archive SHA-256 is `906829b70f8bc13d214f935f72802c2e05811c7c37ed75b8089fc168970eda3a`. v0.8.0 adds the qualification runner and release gate. The accepted map, default renderer, controls, solver, 512-frame mixer and collision sounds carry forward.
 

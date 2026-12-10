@@ -12,6 +12,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformMisc.h"
 #include "Misc/DefaultValueHelper.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -193,7 +194,8 @@ public:
         })];
 
         Section(TEXT("About"));
-        Body->AddSlot().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).AutoWrapText(true)];
+        // The panel width is fixed in Slate units. Reserve the wrapped height during prepass.
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).WrapTextAt(320.0f)];
         Body->AddSlot().Padding(0, 6)[Button(TEXT("Restore defaults"), [this] {
             if (Owner->ApplyPreferences(FBoingDemoSettings::Defaults(), true))
             {
@@ -206,6 +208,13 @@ public:
                 Feedback = Label(TEXT("Could not save defaults."));
             }
         })];
+        // PIE belongs to the editor. Only an independent game process may exit here.
+        if (!GIsEditor)
+        {
+            Body->AddSlot().Padding(0, 6)[Button(TEXT("Exit Amiga Boing"), [] {
+                FPlatformMisc::RequestExit(false, TEXT("Boing controls exit"));
+            })];
+        }
         ChildSlot
         [
             SNew(SBox).WidthOverride(368).MaxDesiredHeight_Lambda([this] {
@@ -321,7 +330,7 @@ private:
     void Section(const TCHAR* Text, int32 Size = 14)
     {
         if (!Body) Body = SNew(SVerticalBox);
-        Body->AddSlot().Padding(0, 12, 0, 4)
+        Body->AddSlot().AutoHeight().Padding(0, 12, 0, 4)
         [SNew(STextBlock).Text(Label(Text)).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), Size))];
     }
 

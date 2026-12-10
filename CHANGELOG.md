@@ -2,6 +2,13 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.9.0 - release preparation
+
+- Configure packaged startup and add an Exit control for the standalone game.
+- Store packaged-game preferences in per-user local application data.
+- Separate distributable settings from the editor automation configuration and bind the sanitized source staging fingerprint to the qualified workspace.
+- Document Win64 dependencies, installation, build steps, distribution contents, licensing and production release readiness.
+
 ## v0.8.0 - automated testing
 
 - Correct TEST-080-001 by allowing ordinary Python test children 10 seconds and limiting the 0.3-second deadline to the intentional timeout fixture. All 28 tests passed in six Windows runs and three Ubuntu runs under WSL. The corrected revision passed all 13 Release checks.

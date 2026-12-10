@@ -1,6 +1,6 @@
 # Amiga Boing release packaging
 
-For v0.8.0, use the [release gate](RELEASE_ACCEPTANCE_GATE.md). The packager accepts the completed Release profile and a manual review keyed to the captured screenshots.
+For v0.9.0, use the [release gate](RELEASE_ACCEPTANCE_GATE.md) and [distribution instructions](DISTRIBUTION.md) for the source and Win64 ZIPs. The source packager accepts a completed Release profile and a manual review keyed to the captured screenshots. Promotion also verifies the independent standalone review.
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
