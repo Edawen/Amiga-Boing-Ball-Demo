@@ -1,0 +1,666 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
+"""Run guarded Unreal probes, matched captures and live gameplay evidence."""
+
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+from statistics import median
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+import csv
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+from tools import boing_qualification_checks as refs
+from tools import boing_qualification_soak as soak_checks
+from tools.measure_boing_performance import summarize
+from tools.qualify_boing import Blocked, ROOT, digest, json_write
+
+
+PROJECT = "/Game/Boing/Maps/L_Boing"
+PREFERENCES = ROOT / "Saved/Config/BoingDemo.json"
+LOG = ROOT / "Saved/Logs/Demo_Amiga_Boing.log"
+APP = "EditorToolset.EditorAppToolset"
+AUTOMATION_NAMES = ("AudioSettings", "Preferences", "PresentationPolicy")
+
+
+def wait_for(probe, seconds, reason):
+    """Poll a bounded lifecycle condition using a monotonic deadline."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if result := probe():
+            return result
+        time.sleep(0.35)
+    raise TimeoutError(reason)
+
+
+def remote(run, label, *options, limit=None):
+    """Run the project-scoped CLI and require a successful structured report."""
+    cli = run.args.remote_cli.resolve()
+    if not cli.is_file():
+        raise Blocked(f"Unreal Remote CLI unavailable: {cli}")
+    report = run.path / f"{label}.json"
+    run.command(label, [sys.executable, cli, "--project-root", ROOT, "--report", report, *options],
+                timeout=limit)
+    result = json.loads(report.read_text(encoding="utf-8-sig"))
+    if result.get("success") is not True:
+        raise RuntimeError(f"Unreal Remote CLI failed: {label}")
+    return result["result"]
+
+
+def remote_python(run, label, source):
+    """Run an explicit scoped editor inspection or probe through the existing CLI."""
+    result = remote(run, label, "--allow-write", "--exec", f"exec({source!r})")
+    if result.get("success") is not True:
+        raise RuntimeError(f"Editor Python failed: {label}")
+    return result
+
+
+def engine_executable(run):
+    """Resolve the verified build environment or an explicit editor executable."""
+    if run.args.engine:
+        executable = run.args.engine.resolve()
+    else:
+        info = remote(run, "engine-discovery", "--build-info")
+        executable = Path(info["engine"]) / "Binaries/Win64/UnrealEditor.exe"
+    if not executable.is_file():
+        raise Blocked(f"Unreal executable unavailable: {executable}")
+    return executable
+
+
+def build(run):
+    """Invoke the installed Unreal build tool on the designated Win64 target."""
+    info = remote(run, "build-environment", "--build-info")
+    if not info.get("can_execute"):
+        raise Blocked(f"Unreal build prerequisites: {info.get('blockers')}")
+    if editor_pids(run, "build-processes"):
+        raise Blocked("The Unreal Remote CLI requires all UnrealEditor processes closed for compilation")
+    result = remote(run, "build", "--build", "--allow-write", "--build-target", "Demo_Amiga_BoingEditor",
+                    "--build-configuration", "Development", "--build-timeout", str(max(60, run.timeout)),
+                    limit=max(65, run.timeout + 5))
+    transcript = Path(result["log"])
+    if not result.get("build_succeeded") or not transcript.is_file():
+        raise RuntimeError("Missing successful UBT build transcript")
+    shutil.copyfile(transcript, run.path / "build-ubt.txt")
+    return {"target": "Demo_Amiga_BoingEditor", "engine": result["engine"]}
+
+
+def strict(run):
+    """Require all original strict editor checks and a current viewport screenshot."""
+    if not editor_pids(run, "editor-processes"):
+        if not run.args.start_editor:
+            raise Blocked("Start the Boing editor or pass --start-editor")
+        launch_editor(run)
+    result = remote(run, "strict", "--qualify", "--qualification-screenshot", "--strict-qualification",
+                    "--width", "1920", "--height", "1080")
+    if not result.get("qualified") or result.get("counts") != {"pass": 6, "fail": 0, "skip": 0}:
+        raise ValueError("Strict Unreal Remote CLI qualification was incomplete")
+    checks = {check["name"]: check["detail"] for check in result["checks"]}
+    if checks["active_level"]["level"] != PROJECT or checks["active_level"]["dirty_packages"]:
+        raise Blocked("The intended Boing level must be loaded and saved")
+    shutil.copyfile(checks["editor_screenshot"]["path"], run.path / "editor.png")
+    return {"level": PROJECT, "checks": 6, "engine": checks["editor_connection"]["output"]}
+
+
+def editor_pids(run, label):
+    """Check for existing UE processes without making any changes to them."""
+    transcript = run.command(label, ["powershell", "-NoProfile", "-Command",
+        "Get-Process UnrealEditor -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id; exit 0"])
+    return [int(line) for line in transcript.read_text(encoding="utf-8-sig").splitlines() if line.strip().isdigit()]
+
+
+def launch_editor(run):
+    """Launch a clean owned editor and register guarded cleanup before discovery."""
+    executable = engine_executable(run)
+    argv = [str(executable), str(ROOT / "Demo_Amiga_Boing.uproject")]
+    output = run.path / "managed-editor-launch.json"
+    process = subprocess.Popen(argv, cwd=ROOT)
+    json_write(output, {"argv": argv, "pid": process.pid})
+
+    def cleanup():
+        """Allow an owned editor to close only after the scoped editor reports it is clean."""
+        if process.poll() is not None:
+            return
+        owner = verify_editor_owner(run, "managed-cleanup")
+        if owner != process.pid or remote(run, "managed-cleanup-pie", "--play-status")["active"]:
+            raise Blocked(f"Owned editor PID {process.pid} remains open for safe recovery")
+        close = run.command("managed-editor-close", ["powershell", "-NoProfile", "-Command",
+            f"if (!(Get-Process -Id {process.pid}).CloseMainWindow()) {{ exit 1 }}"])
+        process.wait(timeout=30)
+
+    run.cleanup.append(cleanup)
+    run.managed_editor = cleanup
+    deadline = time.monotonic() + run.timeout
+    attempt = 0
+    while process.poll() is None and time.monotonic() < deadline:
+        attempt += 1
+        try:
+            if verify_editor_owner(run, f"managed-ready-{attempt}") == process.pid:
+                return
+        except (Blocked, RuntimeError):
+            time.sleep(1)
+    raise Blocked("The managed editor did not become available")
+
+
+class LocalMcp:
+    """Use Unreal's loopback toolset for the floating PIE mode the CLI lacks."""
+
+    def __init__(self, timeout):
+        self.timeout = timeout
+        self.sequence = 0
+        self.headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        reply = self.send("initialize", {"protocolVersion": "2025-03-26", "capabilities": {},
+                          "clientInfo": {"name": "Boing qualification", "version": "0.8.0"}})
+        self.headers["MCP-Protocol-Version"] = reply["protocolVersion"]
+        self.send("notifications/initialized", {}, notification=True)
+
+    def send(self, method, parameters, notification=False):
+        """Send one bounded JSON-RPC request to the editor service."""
+        self.sequence += 1
+        request = {"jsonrpc": "2.0", "method": method, "params": parameters}
+        if not notification:
+            request["id"] = self.sequence
+        try:
+            with urlopen(Request("http://127.0.0.1:8000/mcp", json.dumps(request).encode(), self.headers),
+                         timeout=self.timeout) as response:
+                if response.headers.get("Mcp-Session-Id"):
+                    self.headers["Mcp-Session-Id"] = response.headers["Mcp-Session-Id"]
+                raw = response.read()
+        except URLError as error:
+            raise Blocked(f"Native Unreal MCP is unavailable: {error.reason}") from error
+        if not raw:
+            return {}
+        if raw.startswith(b"event:"):
+            messages = [json.loads(line[6:]) for line in raw.splitlines() if line.startswith(b"data: ")]
+            reply = next(message for message in messages if message.get("id") == self.sequence)
+        else:
+            reply = json.loads(raw)
+        if "error" in reply:
+            raise RuntimeError(f"Native Unreal MCP request failed: {reply['error']}")
+        return reply.get("result", {})
+
+    def app(self, tool, **arguments):
+        """Call an explicit native editor tool and extract the typed response."""
+        result = self.send("tools/call", {"name": "call_tool",
+                           "arguments": {"toolset_name": APP, "tool_name": tool, "arguments": arguments}})
+        items = result.get("content", [])
+        if result.get("isError") or not items:
+            raise RuntimeError(f"Native editor tool {tool} failed: {items}")
+        return json.loads(items[0]["text"])["returnValue"]
+
+    def close(self):
+        """Release this client's MCP session without affecting any other session."""
+        if "Mcp-Session-Id" in self.headers:
+            try:
+                with urlopen(Request("http://127.0.0.1:8000/mcp", headers=self.headers, method="DELETE"),
+                             timeout=2):
+                    pass
+            except URLError:
+                pass
+
+
+def unchanged_defaults():
+    """Read the exact accepted default preferences from published benchmark metadata."""
+    name = "docs/evidence/performance/final-fixed/initial.json"
+    return json.loads(refs.reference_members("0.7.0", [name])[name])["preferences"]
+
+
+def verify_editor_owner(run, label):
+    """Match the PID resolved by the project CLI to the native loopback listener."""
+    marker = "BOING_QUALIFY_EDITOR:"
+    result = remote_python(run, label + "-editor-owner",
+        f"import os,unreal; print({marker!r}+str(os.getpid()));"
+        " assert not unreal.EditorLoadingAndSavingUtils.get_dirty_map_packages();"
+        " assert not unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages()")
+    pids = [re.search(r"BOING_QUALIFY_EDITOR:(\d+)", entry.get("output", ""))
+            for entry in result["output"] if marker in entry.get("output", "")]
+    if len(pids) != 1 or pids[0] is None:
+        raise Blocked("Unable to verify the project editor process")
+    actual = pids[0][1]
+    # The process ID derives from the already-scoped local editor, not user input.
+    run.command(label + "-mcp-owner", ["powershell", "-NoProfile", "-Command",
+        f"if (!(Get-NetTCPConnection -State Listen -LocalPort 8000 -ErrorAction SilentlyContinue"
+        f" | Where-Object OwningProcess -eq {actual})) {{ exit 1 }}"])
+    return int(actual)
+
+
+@contextmanager
+def owned_pie(run, label, preferences=None):
+    """Start and stop only the PIE session owned by this qualification probe."""
+    lock = ROOT / "Saved/Qualification/editor.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as error:
+        raise Blocked(f"Another qualification owns the editor: {lock}") from error
+    client = None
+    started = False
+    backup = None
+    altered = False
+    try:
+        with os.fdopen(descriptor, "w") as stream:
+            stream.write(f"{os.getpid()} {run.path}\n")
+        status = remote(run, label + "-pre-pie", "--play-status")
+        if status["active"]:
+            raise Blocked("The editor already has an active PIE session")
+        verify_editor_owner(run, label)
+        client = LocalMcp(run.timeout)
+        if client.app("IsPIERunning"):
+            raise Blocked("The native editor already has an active PIE session")
+        if preferences is not None:
+            backup = PREFERENCES.read_bytes() if PREFERENCES.exists() else None
+            saved = run.path / (label + "-preferences-before.json")
+            saved.write_bytes(backup if backup is not None else b"null\n")
+            PREFERENCES.parent.mkdir(parents=True, exist_ok=True)
+            json_write(PREFERENCES, preferences)
+            altered = True
+        started = True
+        client.app("StartPIE", options={"bSimulate": False, "playMode": "PlayMode_InEditorFloating",
+                                       "warmupSeconds": 0.5})
+        yield
+    finally:
+        try:
+            if client and started and client.app("IsPIERunning"):
+                client.app("StopPIE")
+                wait_for(lambda: not client.app("IsPIERunning"), 10, "Owned PIE did not stop")
+        finally:
+            if client:
+                client.close()
+            if altered:
+                if backup is None:
+                    PREFERENCES.unlink(missing_ok=True)
+                else:
+                    PREFERENCES.write_bytes(backup)
+            lock.unlink()
+
+
+def editor_script(run, label, filename, output):
+    """Set a run-owned destination and execute a specific project-side editor script."""
+    filename = ROOT / "tools" / filename
+    source = (f"BOING_QUALIFICATION_DIR = {str(output)!r}\n"
+              f"exec(compile(open({str(filename)!r}, encoding='utf-8-sig').read(), {str(filename)!r}, 'exec'))")
+    return remote_python(run, label, source)
+
+
+def automation(run):
+    """Run UE's production settings and presentation automation while PIE is stopped."""
+    status = remote(run, "automation-pre-pie", "--play-status")
+    if status["active"]:
+        raise Blocked("Stop PIE before Unreal automation")
+    offset = LOG.stat().st_size
+    remote_python(run, "automation-request",
+        "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); "
+        "unreal.SystemLibrary.execute_console_command(w, 'Automation RunTests Boing.Controls')")
+
+    def results():
+        """Read only new native automation results from this requested run."""
+        with LOG.open("rb") as stream:
+            stream.seek(offset)
+            text = stream.read().decode("utf-8", errors="replace")
+        matches = dict((name, outcome) for outcome, name in re.findall(
+            r"Test Completed\. Result=\{(\w+)\}.*Path=\{Boing\.Controls\.(\w+)\}", text))
+        return matches if set(AUTOMATION_NAMES) <= matches.keys() else None
+
+    observed = wait_for(results, run.timeout, "Unreal automation did not produce all expected results")
+    json_write(run.path / "automation.json", observed)
+    if any(observed[name] != "Success" for name in AUTOMATION_NAMES):
+        raise ValueError(f"Unreal automation did not pass: {observed}")
+    return observed
+
+
+def _async_result(folder, name, seconds):
+    """Wait for asynchronous Unreal callbacks and preserve their first error."""
+    def collect():
+        """Read an error marker or the requested complete evidence document."""
+        error = folder / "error.txt"
+        if error.is_file():
+            raise RuntimeError(error.read_text(encoding="utf-8", errors="replace"))
+        output = folder / name
+        if output.is_file():
+            try:
+                return json.loads(output.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                pass
+        return None
+
+    return wait_for(collect, seconds, f"Missing editor callback evidence: {name}")
+
+
+def runtime(run):
+    """Verify live input, settings reload, view fit and exact fixed-step reset."""
+    output = run.path / "runtime"
+    output.mkdir()
+    defaults = unchanged_defaults()
+    legacy = {**defaults, "version": 1, "keys": defaults["keys"][:5]}
+    del legacy["audio"]
+    with owned_pie(run, "runtime-controls", legacy):
+        editor_script(run, "runtime-controls-script", "boing_qualification_runtime.py", output)
+        report = _async_result(output, "result.json", 45)
+        modified = json.loads(PREFERENCES.read_text(encoding="utf-8-sig"))
+        if modified["version"] != 2 or not modified["audio"]["muted"]:
+            raise ValueError("Legacy settings did not migrate or persist the mute action")
+    with owned_pie(run, "runtime-restart", modified):
+        result = remote_python(run, "runtime-restart-policy",
+            "import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world(); "
+            "o,=[x for x in unreal.ObjectIterator(unreal.BoingWorldSubsystem) if x.get_outer()==w]; "
+            "assert not o.test_audio(); assert o.get_simulation_seconds()>0")
+    report.update(legacy_migrated=True, mute_persisted=bool(result["success"]), defaults_restored=True)
+    report["playback_rates"] = playback_rates(run, output, defaults)
+    json_write(output / "result.json", report)
+    return report
+
+
+def playback_rates(run, output, defaults):
+    """Load all four playback rates in PIE and observe an audible enabled front event."""
+    observations = []
+    for index, rate in enumerate((0.25, 0.5, 1.0, 2.0)):
+        label = f"runtime-rate-{index}"
+        capture = output / f"rate-{index}"
+        capture.mkdir()
+        front = rate == 2.0
+        settings = {**defaults, "playback_speed": rate}
+        settings["audio"] = {**defaults["audio"], "front": front}
+        json_write(capture / "request.json", {"rate": rate, "duration": 4.5 if front else 1.2})
+        with owned_pie(run, label, settings):
+            offset = LOG.stat().st_size
+            with audio_observation(run, label) if front else nullcontext():
+                editor_script(run, label + "-script", "boing_qualification_rate.py", capture)
+                timing = _async_result(capture, "result.json", 35)
+                if abs(timing["observed"] - rate) > rate * 0.05 + 0.012:
+                    raise ValueError(f"Live {rate}x playback did not match the expected rate")
+                if front:
+                    with LOG.open("rb") as stream:
+                        stream.seek(offset)
+                        body = stream.read().decode("utf-8", errors="replace")
+                    events = [line for line in body.splitlines() if "LogBoingAudio:" in line]
+                    (capture / "front-audio.log").write_text("\n".join(events) + "\n", encoding="utf-8")
+                    if not any(re.search(r"voice id=\d+ .* face=2 .* preview=0", line) for line in events):
+                        raise ValueError("No enabled front voice was submitted during live 2x playback")
+                    timing["enabled_front_voice_observed"] = True
+                observations.append(timing)
+    return observations
+
+
+@contextmanager
+def audio_observation(run, label):
+    """Enable collision logging temporarily and restore the original diagnostic value."""
+    snapshot = remote_python(run, label + "-trace-state", "import unreal; "
+        "print('BOING_TRACE_STATE:'+str(unreal.SystemLibrary.get_console_variable_int_value('boing.AudioTrace')))")
+    previous = [re.search(r"BOING_TRACE_STATE:(-?\d+)", entry.get("output", ""))
+                for entry in snapshot["output"] if "BOING_TRACE_STATE:" in entry.get("output", "")]
+    if len(previous) != 1 or not previous[0]:
+        raise RuntimeError("Unable to record the current audio trace setting")
+    command = ('import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world(); '
+               'unreal.SystemLibrary.execute_console_command(w,"boing.AudioTrace {}")')
+    try:
+        remote_python(run, label + "-trace-on", command.format(1))
+        yield
+    finally:
+        remote_python(run, label + "-trace-restored", command.format(int(previous[0][1])))
+
+
+def trials(run, label, request):
+    """Run the existing render/capture harness with a unique run-local request."""
+    work = run.path / f"{label}-request"
+    work.mkdir()
+    json_write(work / "bench-request.json", {"label": "captures", "trials": request})
+    folder = work / "captures"
+    with owned_pie(run, label, unchanged_defaults()):
+        try:
+            editor_script(run, f"{label}-script", "boing_performance_session.py", work)
+            done = _async_result(folder, "complete.json", max(run.timeout, 20 * len(request)))
+        finally:
+            initial = folder / "initial.json"
+            if initial.is_file() and not (folder / "complete.json").exists() and not (folder / "error.txt").exists():
+                original = json.loads(initial.read_text(encoding="utf-8"))["console"]
+                remote_python(run, f"{label}-restore-cvars",
+                    "import unreal\n"
+                    "w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()\n"
+                    "if 'callback' in globals(): unreal.unregister_slate_post_tick_callback(callback)\n"
+                    f"for name, value in {original!r}.items():\n"
+                    "    unreal.SystemLibrary.execute_console_command(w, f'{name} {value}')\n")
+        if done != {"trials": len(request)}:
+            raise ValueError("One or more requested benchmark trials are missing")
+    return folder
+
+
+def install_check(*modules):
+    """Report optional toolchain modules as prerequisites when a profile needs them."""
+    unavailable = [name for name in modules if importlib.util.find_spec(name) is None]
+    if unavailable:
+        raise Blocked(f"Install profiling dependencies: {', '.join(unavailable)}")
+
+
+def visual(run):
+    """Compare fixed reference pose pixels without requiring temporal pixel equality."""
+    install_check("PIL", "numpy")
+    from PIL import Image
+    import numpy as np
+
+    output = run.path / "visual"
+    output.mkdir()
+    sizes = {"1080p": (1920, 1080), "2160p": (3840, 2160)}
+    names = {"1080p": "docs/screenshots/gameplay.png",
+             "2160p": "docs/evidence/performance/ultra-candidate-fixed.png"}
+    reference = refs.reference_members("0.7.0", names.values())
+    folder = trials(run, "visual", [{"name": name, "size": size, "cap": 0, "frames": 60, "screenshot": name}
+                                    for name, size in sizes.items()])
+    observed = json.loads((folder / "trials.json").read_text(encoding="utf-8"))
+    for trial in observed:
+        if (trial["start_sim_s"] != 0 or trial["state"]["ball_center_cm"] != [0, 0, 400]
+                or trial["state"]["console"]["r.ScreenPercentage"] != 100
+                or trial["state"]["console"]["r.SecondaryScreenPercentage.GameViewport"] != 100):
+            raise ValueError("Visual capture did not use the fixed pose and native internal scale")
+    measurements = {}
+    for name, (width, height) in sizes.items():
+        source = output / f"{name}-reference.png"
+        source.write_bytes(reference[names[name]])
+        with Image.open(folder / f"{name}.png") as window:
+            if window.size == (width + 12, height + 76):
+                current = window.crop((6, 70, 6 + width, 70 + height)).convert("RGB")
+            else:
+                current = window.convert("RGB")
+        with Image.open(source) as image:
+            baseline = image.convert("RGB")
+        if current.size != (width, height) or baseline.size != current.size:
+            raise ValueError(f"Incorrect viewport dimensions: {name}")
+        current.save(output / f"{name}.png")
+        delta = np.abs(np.asarray(current, dtype=np.int16) - np.asarray(baseline, dtype=np.int16))
+        box = {"scene": (0, 0, 1, 1), "ball": (0.42, 0.41, 0.58, 0.71),
+               "floor": (0.25, 0.74, 0.75, 0.98), "walls": (0.25, 0.25, 0.75, 0.41)}
+        measurements[name] = {}
+        for region, (left, top, right, bottom) in box.items():
+            pixels = delta[int(top * height):int(bottom * height), int(left * width):int(right * width)]
+            measurements[name][region] = {"mean_rgb_codes": float(pixels.mean()),
+                                           "p99_rgb_codes": float(np.percentile(pixels, 99))}
+        Image.fromarray(np.minimum(delta * 8, 255).astype("uint8")).save(output / f"{name}-difference.png")
+    json_write(output / "visual.json", measurements)
+    if any(m["mean_rgb_codes"] > 2.5 or m["p99_rgb_codes"] > 12
+           for frame in measurements.values() for m in frame.values()):
+        raise ValueError("Visual threshold exceeded. Inspect native screenshots and region differences")
+    return measurements
+
+
+def performance_band(accepted, current, comparable):
+    """Treat repeatable separations from the matched trial range as regressions."""
+    old, new = median(accepted), median(current)
+    ratio = new / old - 1 if old else 0
+    band = "measured"
+    if comparable and ratio > 0.30 and min(current) > max(accepted) * 1.20:
+        band = "failure"
+    elif comparable and ratio > 0.10 and min(current) > max(accepted):
+        band = "warning"
+    return {"reference_ms": old, "observed_ms": new, "relative_percent": round(100 * ratio, 3),
+            "disposition": band}
+
+
+def local_overhead(data, reference_group, comparisons, timers):
+    """Summarize UI or audio intervention cost within the same current run."""
+    reference = [row for name, row in data.items() if name.startswith(reference_group)]
+    output = {}
+    for group in comparisons:
+        current = [row for name, row in data.items() if name.startswith(group)]
+        output[group] = {}
+        for timer, metric in timers:
+            old = [row["timings"][timer][metric] for row in reference if timer in row["timings"]]
+            new = [row["timings"][timer][metric] for row in current if timer in row["timings"]]
+            output[group][f"{timer}/{metric}"] = performance_band(old, new, False) if old and new else None
+    return output
+
+
+def performance(run):
+    """Run repeated native-resolution trials and compare within a matching hardware class."""
+    request = [{"name": f"{group}-{i}", "size": size, "cap": 0, "frames": 300, **options}
+               for i in range(1, 4) for group, size, options in (
+                   ("1080p-fixed", [1920, 1080], {}), ("2160p-fixed", [3840, 2160], {}),
+                   ("1080p-moving", [1920, 1080], {"moving": True}),
+                   ("2160p-controls", [3840, 2160], {"ui": "controls"}),
+                   ("2160p-diagnostics", [3840, 2160], {"ui": "diagnostics"}),
+                   ("2160p-audio", [3840, 2160], {"ui": "audio"}),
+                   ("1080p-muted", [1920, 1080], {"moving": True, "mute": True}),
+               )]
+    folder = trials(run, "performance", request)
+    output = run.path / "performance"
+    output.mkdir()
+    data = summarize(folder)
+    json_write(output / "summary.json", data)
+    archive_files = ("docs/evidence/performance/benchmark-summary.json",
+                     "docs/evidence/performance/environment.json")
+    raw = refs.reference_members("0.7.0", archive_files)
+    accepted = json.loads(raw[archive_files[0]])
+    gpu = None
+    if shutil.which("nvidia-smi"):
+        driver = run.command("gpu-identification", ["nvidia-smi", "--query-gpu=name,driver_version",
+                              "--format=csv,noheader"])
+        gpu = driver.read_text(encoding="utf-8", errors="replace").splitlines()[0].strip()
+    engine = json.loads((run.path / "strict.json").read_text(encoding="utf-8-sig"))["result"]["checks"][0]
+    observed_engine = engine["detail"].get("output", [{}])[0].get("output", "")
+    same_hardware = (gpu == "NVIDIA GeForce RTX 4090, 610.88" and "58902052" in observed_engine
+                     and "i9-13900K" in os.environ.get("PROCESSOR_IDENTIFIER", ""))
+    if gpu and "RTX 4090" in gpu:
+        cpu = run.command("cpu-identification", ["powershell", "-NoProfile", "-Command",
+                          "(Get-CimInstance Win32_Processor).Name"]).read_text(encoding="utf-8", errors="replace")
+        same_hardware = "i9-13900K" in cpu and gpu.endswith("610.88") and "58902052" in observed_engine
+    result = {"gpu": gpu, "engine": observed_engine, "matched_reference_hardware": same_hardware,
+              "warnings": [], "failures": [], "groups": {}}
+    if not same_hardware:
+        result["warnings"].append("The local capture was measured. Historical hardware thresholds were not applied.")
+    for group, reference in (("1080p-fixed", "1080p-open"), ("2160p-fixed", "2160p-open"),
+                             ("1080p-moving", "1080p-moving")):
+        current = [r for name, r in data.items() if name.startswith(group)]
+        base = [r for name, r in accepted["moving-retest" if group.endswith("moving") else "final-fixed"].items()
+                if name.startswith(reference)]
+        if len(current) != 3 or len(base) != 3:
+            raise ValueError(f"Unmatched repeated performance condition: {group}")
+        result["groups"][group] = {}
+        for timer, metric in (("FrameTime", "median_ms"), ("FrameTime", "p95_ms"), ("FrameTime", "p99_ms"),
+                              ("GPUTime", "median_ms"), ("GameThreadTime", "median_ms")):
+            key = f"{timer}/{metric}"
+            old = [r["timings"][timer][metric] for r in base if timer in r["timings"]]
+            new = [r["timings"][timer][metric] for r in current if timer in r["timings"]]
+            if not old or not new:
+                result["groups"][group][key] = None
+                continue
+            comparison = performance_band(old, new, same_hardware and timer == "FrameTime")
+            result["groups"][group][key] = comparison
+            if comparison["disposition"] == "warning":
+                result["warnings"].append(f"{group} {key} exceeds warning margin")
+            if comparison["disposition"] == "failure":
+                result["failures"].append(f"{group} {key} exceeds reproducible failure margin")
+    result["interface_overhead"] = local_overhead(data, "2160p-fixed",
+        ("2160p-controls", "2160p-diagnostics", "2160p-audio"),
+        (("FrameTime", "median_ms"), ("FrameTime", "p99_ms"),
+         ("Slate/GameThread/DrawWindows_Private", "median_ms")))
+    result["audio_overhead"] = local_overhead(data, "1080p-muted", ("1080p-moving",),
+        (("FrameTime", "median_ms"), ("FrameTime", "p99_ms"), ("GameThreadTime", "median_ms")))
+    json_write(output / "comparison.json", result)
+    if result["failures"]:
+        raise ValueError("Reproducible performance regression: " + ", ".join(result["failures"]))
+    return result
+
+
+def audible(run):
+    """Prove actual WASAPI output separately from standalone event-policy checks."""
+    install_check("pyaudiowpatch", "PIL", "numpy")
+    if not shutil.which("ffmpeg"):
+        raise Blocked("FFmpeg is required for synchronized audiovisual evidence")
+    output = run.path / "audible"
+    with owned_pie(run, "audible", unchanged_defaults()):
+        with audio_observation(run, "audible"):
+            remote_python(run, "audible-reset",
+                'import unreal; w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world(); '
+                'o,=[a for a in unreal.ObjectIterator(unreal.BoingWorldSubsystem) if a.get_outer()==w]; '
+                'assert o.reset_playback()')
+            run.command("loopback", [sys.executable, ROOT / "tools/record_boing_loopback.py", output])
+            audio_log = [line for line in LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+                         if "LogBoingAudio:" in line or "Callback Buffer Frame Size To Use:" in line]
+            (output / "unreal.log").write_text("\n".join(audio_log) + "\n", encoding="utf-8")
+    run.command("waveform-analysis", [sys.executable, ROOT / "tools/analyze_boing_audio.py",
+                                     "--evidence", output, "--log", output / "unreal.log"])
+    report = json.loads((output / "audio-verification.json").read_text(encoding="utf-8"))
+    events = [event for event in report["events"] if event["sample_correlation"] >= 0.9]
+    if len(events) < 9 or {event["variant"] for event in events} != {"Floor", "Wall", "Ceiling"}:
+        raise ValueError("Loopback does not establish audible floor, wall and ceiling impacts")
+    if not report.get("unsounded_front_events"):
+        raise ValueError("Default front-plane suppression was not observed")
+    offsets = [event["estimated_loopback_offset_ms"] for event in events]
+    return {"matched_impacts": len(events), "loopback_ms": {"minimum": min(offsets), "median": median(offsets),
+                                                            "maximum": max(offsets)},
+            "unsounded_front_impacts": report["unsounded_front_events"],
+            "scope": "Windows mix plus recording clock"}
+
+
+def soak(run):
+    """Run an owned standalone soak or validate a separately observed current run."""
+    output = run.path / "soak"
+    seconds = run.args.soak_seconds
+    if getattr(run, "managed_editor", None):
+        run.managed_editor()
+        run.cleanup.remove(run.managed_editor)
+        run.managed_editor = None
+    if run.args.soak_evidence:
+        evidence = run.args.soak_evidence.resolve()
+        if not evidence.is_dir():
+            raise Blocked("The supplied live soak evidence directory is unavailable")
+        output.mkdir()
+        for name in ("unreal.log", "resources.csv", "soak.json", "launch.json"):
+            shutil.copyfile(evidence / name, output / name)
+    else:
+        if editor_pids(run, "soak-processes"):
+            raise Blocked("Close other UnrealEditor processes before starting an exclusive live soak")
+        executable = engine_executable(run)
+        run.command("live-soak", [sys.executable, ROOT / "tools/boing_qualification_soak.py",
+                    "--engine", executable, "--output", output, "--seconds", seconds], timeout=seconds + 240)
+    launch = json.loads((output / "launch.json").read_text(encoding="utf-8"))
+    if Path(launch[1]).resolve() != ROOT / "Demo_Amiga_Boing.uproject" or PROJECT not in launch:
+        raise ValueError("Soak evidence belongs to a different project")
+    source = (output / "unreal.log").read_text(encoding="utf-8", errors="replace")
+    if f"Set ProjectVersion to {run.report['application_version']}." not in source or not re.search(
+            r"Callback Buffer Frame Size To Use:\s+512", source):
+        raise ValueError("Soak did not report the current application version and accepted mixer")
+    telemetry, warnings = soak_checks.telemetry(output / "unreal.log")
+    result = soak_checks.verify(telemetry, warnings, seconds)
+    with (output / "resources.csv").open(encoding="utf-8-sig", newline="") as stream:
+        samples = list(csv.DictReader(stream))
+    if len(samples) < max(2, seconds // 60 - 1) or float(samples[-1]["elapsed_s"]) < seconds - 70:
+        raise ValueError("Soak resource coverage is incomplete")
+    ranges = {}
+    for name in ("working_set_bytes", "private_commit_bytes", "wddm_dedicated_bytes", "wddm_commit_bytes"):
+        settled = [int(row[name]) for row in (samples[2:] or samples[-1:]) if row.get(name)]
+        if settled:
+            if settled[-1] > max(settled[0] * 1.25, settled[0] + 512 * 1024 * 1024):
+                raise ValueError(f"Substantial post-start {name} growth requires investigation")
+            ranges[name] = [min(settled), max(settled)]
+    raw = json.loads((output / "soak.json").read_text(encoding="utf-8"))
+    if int(raw.get("minimum_observed_active_voices", 0)) != 1 or not 1 <= int(
+            raw.get("maximum_observed_active_voices", 0)) <= 6:
+        raise ValueError("Soak evidence lacks observed voice delivery and cleanup")
+    result.update(resource_samples=len(samples), settled_resource_ranges=ranges,
+                  adopted_existing_measurement=bool(run.args.soak_evidence))
+    return result

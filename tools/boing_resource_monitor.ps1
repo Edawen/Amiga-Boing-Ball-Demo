@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory = $true)][string]$OutputCsv,
     [int]$Seconds = 1840,
     [int]$Interval = 60,
-    [string]$State = "continuous"
+    [string]$State = "continuous",
+    [string]$LogPath = "Saved/Logs/Demo_Amiga_Boing.log"
 )
 
 # Report board memory and WDDM allocations separately. Missing counters stay blank.
@@ -13,13 +14,16 @@ $watch = [Diagnostics.Stopwatch]::StartNew()
 $sample = 0
 do {
     $process = Get-Process -Id $EditorPid -ErrorAction Stop
-    $board = nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits --id=0
-    $boardValues = $board -split ','
+    $boardValues = @("", "")
+    if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+        $board = nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits --id=0
+        if ($LASTEXITCODE -eq 0) { $boardValues = $board -split ',' }
+    }
     $wddm = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -ErrorAction SilentlyContinue |
         Where-Object Name -Like "pid_${EditorPid}_*")
-    $log = Get-Content Saved/Logs/Demo_Amiga_Boing.log -Tail 1200
+    $log = if (Test-Path -LiteralPath $LogPath) { Get-Content -LiteralPath $LogPath -Tail 1200 }
     $last = $log | Where-Object { $_ -match 'LogBoingSimulation:.*simulated_s=' } | Select-Object -Last 1
-    $sim = [regex]::Match(([string]::Concat($last)), 'simulated_s=([0-9.]+)').Groups[1].Value
+    $sim = if ($last) { [regex]::Match($last, 'simulated_s=([0-9.]+)').Groups[1].Value }
     [pscustomobject]@{
         utc = [DateTimeOffset]::UtcNow.ToString('o')
         state = $State

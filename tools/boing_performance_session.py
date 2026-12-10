@@ -11,12 +11,14 @@ import traceback
 import unreal
 
 project = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
-work = project / "Saved/v070"
+work = Path(globals().get("BOING_QUALIFICATION_DIR", project / "Saved/v070"))
 request = json.loads((work / "bench-request.json").read_text(encoding="utf-8-sig"))
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
 assert world.get_name() == "L_Boing"
 pc = unreal.GameplayStatics.get_player_controller(world, 0)
 bridge, = [obj for obj in unreal.ObjectIterator(unreal.BoingWorldSubsystem) if obj.get_outer() == world]
+ball, = [actor for actor in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.StaticMeshActor)
+         if actor.get_actor_label() == "BoingBall"]
 hwnd = runpy.run_path(str(project / "tools/boing_render_sequence.py"))["find_preview"]()
 user = ctypes.windll.user32
 system = unreal.SystemLibrary
@@ -57,12 +59,18 @@ def read_values():
     post = post_volume.get_editor_property("settings")
     view = pc.get_view_target()
     p = view.get_actor_location()
+    rotation = view.get_actor_rotation()
+    ball_position = ball.get_actor_location()
+    ball_quaternion = ball.get_actor_transform().rotation
     return {
         "console": {name: system.get_console_variable_float_value(name) for name in cvars},
         "post": {key: post.get_editor_property(key) for key in (
             "lumen_final_gather_quality", "lumen_scene_lighting_quality",
             "lumen_reflection_quality", "auto_exposure_min_brightness", "auto_exposure_max_brightness")},
         "camera": [p.x, p.y, p.z],
+        "camera_rotation_deg": [rotation.roll, rotation.pitch, rotation.yaw],
+        "ball_center_cm": [ball_position.x, ball_position.y, ball_position.z],
+        "ball_quaternion": [ball_quaternion.x, ball_quaternion.y, ball_quaternion.z, ball_quaternion.w],
         "size": list(pc.get_viewport_size()),
         "preferences": json.loads((project / "Saved/Config/BoingDemo.json").read_text(encoding="utf-8-sig")),
         "panel": pc.get_editor_property("show_mouse_cursor"),

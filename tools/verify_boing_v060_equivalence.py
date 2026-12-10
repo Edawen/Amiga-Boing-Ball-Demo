@@ -36,17 +36,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=Path("releases/Amiga-Boing-v0.6.0.zip"))
     parser.add_argument("--cxx", default="g++")
+    parser.add_argument("--output-dir", type=Path, help="Keep compiler artifacts in a new evidence directory")
     args = parser.parse_args()
+    if args.output_dir:
+        work = args.output_dir.resolve()
+        work.mkdir(parents=True, exist_ok=False)
+        compare(args, work)
+        return
     with TemporaryDirectory(prefix="boing-v060-equivalence-") as temporary:
-        work = Path(temporary)
-        accepted_sources(args.archive, work)
-        executable = work / "boing-equivalence.exe"
-        subprocess.run([
-            args.cxx, "-std=c++17", "-O2", f"-I{SOURCE}", f"-I{work}",
-            "tools/compare_boing_v060.cpp", str(SOURCE / "BoingSimulation.cpp"),
-            str(work / "AcceptedSimulation.cpp"), "-o", str(executable),
-        ], check=True)
-        subprocess.run([str(executable)], check=True)
+        compare(args, Path(temporary))
+
+
+def compare(args, work):
+    """Compile the namespaced reference and candidate and execute their comparison."""
+    accepted_sources(args.archive, work)
+    executable = work / "boing-equivalence.exe"
+    msvc = Path(args.cxx).stem.lower() == "cl"
+    flags = ["/std:c++17", "/EHsc", "/O2", f"/I{SOURCE.resolve()}", f"/I{work}", f"/Fe:{executable}"] if msvc else [
+        "-std=c++17", "-O2", f"-I{SOURCE.resolve()}", f"-I{work}", "-o", str(executable)]
+    command = [args.cxx, *flags, str(Path("tools/compare_boing_v060.cpp").resolve()),
+               str((SOURCE / "BoingSimulation.cpp").resolve()), str(work / "AcceptedSimulation.cpp")]
+    print("Compiler argv:", repr(command), flush=True)
+    subprocess.run(command, cwd=work, check=True)
+    subprocess.run([str(executable)], check=True)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# Amiga Boing v0.7.0 performance
+# Amiga Boing v0.8.0 automated testing
 
 Edward Teach Computing  
 Copyright © 2026 Edward Teach Computing. All rights reserved.
@@ -12,6 +12,8 @@ In the playing viewport, press **F1** to open the native control panel. Use **Sp
 Bounce audio follows the analytically solved contacts. Press **F4** to mute, or open the [Audio controls](docs/AUDIO_CONTROLS.md) for level, spatial, front-plane and preview options. See the [v0.6.0 checklist](docs/V060_ACCEPTANCE_CHECKLIST.md) for release verification.
 
 v0.7.0 uses a shorter Windows audio callback and keeps the accepted Ultra renderer. The [performance baseline](docs/PERFORMANCE_BASELINE.md), [optimization results](docs/OPTIMIZATION_RESULTS.md) and [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) describe the measurements and candidate status.
+
+For v0.8.0, run `python tools/qualify_boing.py --profile quick` for local checks. Use the [qualification profiles](docs/QUALIFICATION_PROFILES.md) and [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) for live and release testing.
 
 ## Review
 

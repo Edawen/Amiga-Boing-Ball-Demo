@@ -1,5 +1,8 @@
 # Known issues - Amiga Boing
 
+- The Visual and Performance profiles need a Windows desktop for native floating PIE. The audible evidence also requires WASAPI loopback and FFmpeg. A missing prerequisite appears in the qualification report and prevents a fully qualified Release run.
+- The published performance margins apply to the matching hardware and Unreal build. The v0.7.0 1080p moving P99 limitation remains part of the accepted baseline. See [performance regression testing](PERFORMANCE_REGRESSION_TESTING.md).
+
 Edward Teach Computing. Copyright (c) 2026 Edward Teach Computing. All rights reserved.
 
 - **L03 — WAIVED.** Repeat-to-repeat moving floor variation increased by 0.02708 luma codes airborne and 0.03228 near contact. Both profiles showed continuous motion in the inspected bounce.

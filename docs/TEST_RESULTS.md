@@ -2,6 +2,40 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+## v0.8.0 independent regression correction
+
+The review of the first candidate found TEST-080-001 in `test_failure_timeout_missing_and_cleanup`. Two independent Linux runs passed 27 of 28 tests. The ordinary child was expected to exit with code 7, but its 0.3-second deadline expired and termination returned −9. A separate Python startup measurement took about 0.67 seconds.
+
+The fixture now gives ordinary children 10 seconds and explicitly gives the deliberately delayed child 0.3 seconds. Exit handling, dependency blocking, timeout detection, cleanup, report generation and duplicate report protection retain their original assertions. Production timeout handling is unchanged.
+
+Six consecutive Windows runs and three Ubuntu runs under WSL with Python 3.14.4 passed all 28 tests. The sixth Windows run added a 0.75-second startup delay to Python `-c` children, exercising the timing condition reported by the independent reviewer. Per-run logs are in `Saved/Qualification/v080-test-080-001-regressions/`.
+
+The release gate rejected the original qualification report because its project fingerprint differed from the corrected revision. The original archive still matched its published SHA-256 after the rejection.
+
+The new `v080-test-080-001-release` report passed all 13 Release checks for the corrected fingerprint. It includes fresh Python, GCC, MSVC, exact simulation comparison, Unreal build and live PIE, visual, performance and recorded audio evidence. It used `--soak-evidence` to revalidate the existing 1,803.536-second live soak for the exact preserved runtime. The fresh fixed-pose captures passed their regional thresholds and were inspected against the references. The manual review records the current image hashes.
+
+## v0.8.0 original automated qualification
+
+The qualification infrastructure verifies dependency ordering, missing compiler classification, child exit failures, timeouts, cleanup, duplicated report protection, stale or invalid evidence, unauthorized waivers and manual image review binding. An actual promotion invocation using a deliberately failed qualification report returned a failure and left the release path untouched.
+
+The standalone suites and exact v0.6.0 comparison ran under GCC and MSVC. The comparison retained all 72,000 states and 897 analytical collision records. Unreal Build Tool freshly compiled the unchanged v0.8.0 Development Editor sources using the installed Windows toolchain.
+
+An initial live soak shared the workstation with a second Unreal instance and logged 0.103483 seconds of dropped simulation time. The failed evidence remains in `Saved/Qualification/early-live-v080`. The repeated soak used an exclusive standalone game process. A first live Integration attempt exposed the editor console's single-statement script transport. Cleanup stopped its PIE session and closed its owned editor. The retained report is under `Saved/Qualification/v080-integration-observed`.
+
+The exclusive run lasted 1,803.536 wall seconds and 1,802.858333 simulated seconds. It exercised all six boundaries with zero out-of-bounds samples, zero dropped time and no recorded audio-buffer warnings. It submitted 2,495 voices. The logged active count at submission ranged from one to two, showing earlier voices cleared. The 31 resource samples showed settled private commit of approximately 5.49–5.54 GiB and per-process WDDM dedicated allocation of approximately 2.31–2.32 GiB. The Soak profile independently evaluated the retained raw log and resource CSV.
+
+A cross-check of the live collision and voice identifiers found 2,698 unique analytical impacts and 2,495 unique voice submissions. The 203 omitted submissions were the default-suppressed front contacts.
+
+Integration passed the six strict editor checks, three Unreal automation cases and the owned PIE runtime checks. The live rate observations were 0.2494×, 0.4988×, 0.9898× and 1.9963× for the four configured rates. With front sound enabled, the trace recorded a front voice at 6.6502 simulated seconds. Legacy preferences migrated, mute survived a fresh PIE session, and the original preference bytes were restored.
+
+The Visual profile passed at both native resolutions. The whole-frame mean differences were 0.312 RGB codes at 1080p and 0.258 at 4K. All measured region P99 values were at most two codes. The Release run captures its own matched images for the promotion review.
+
+The Performance profile collected 21 complete native timing trials on the matching RTX 4090 workstation. Median/P99 frame times were 8.334/8.682 ms at fixed 1080p, 10.529/11.366 ms at fixed 4K and 8.334/8.830 ms at moving 1080p. All repeatable threshold checks passed. The accepted v0.7.0 moving P99 limitation remains recorded as its reference.
+
+All seven profiles were exercised. The final Release profile completed 13 checks, including all 28 Python tests, the standalone suites and equivalence checks under GCC and MSVC, a fresh Win64 editor compilation and actual Unreal integration. Its 21 current performance trials produced no threshold warnings. Current fixed 4K median/P99 was 10.734/11.465 ms.
+
+The Release loopback matched 16 floor, wall and ceiling impacts. Submission-to-recorded-output offsets ranged from 49.80 to 64.55 ms with a 56.97 ms median. The recording verified default front suppression and used the accepted 512-frame callback. The manual fixed-pose review covered the exact Release image hashes. The release archive includes the qualification report, its evidence and the review record.
+
 ## v0.7.0 performance
 
 Unreal Engine 5.8.4 compiled and linked the Win64 Development Editor target, including the new trace scopes. The five GCC simulation suites, standalone playback and collision-audio tests passed. The v0.6.0 equivalence check matched all 72,000 states and 897 collision records exactly. The original 14 Python tests and the new profiling tests exercise the release and timing tools.

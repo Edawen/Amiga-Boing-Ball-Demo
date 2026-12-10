@@ -2,7 +2,14 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-## v0.7.0 - performance optimization
+## v0.8.0 - automated testing
+
+- Correct TEST-080-001 by allowing ordinary Python test children 10 seconds and limiting the 0.3-second deadline to the intentional timeout fixture. All 28 tests passed in six Windows runs and three Ubuntu runs under WSL. The corrected revision passed all 13 Release checks.
+- Consolidate qualification profiles, dependencies, captured command evidence, live probes and release-gate verification.
+- Add matched native-resolution image and performance comparisons, an owned standalone soak and Windows loopback verification.
+- Retain the accepted runtime, original collision events, authored Ultra renderer and 512-frame Windows audio configuration.
+
+## v0.7.0 - performance optimization, independently accepted
 
 - Reduce the Windows mixer callback from 1,024 to 512 frames at 48 kHz and verify the change with speaker-loopback measurements.
 - Add Unreal Insights scopes for world tick, fixed-step playback, presentation, telemetry and collision audio.

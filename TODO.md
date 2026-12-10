@@ -18,9 +18,9 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.7.0 review
+## v0.8.0 review
 
-- Review the [v0.7.0 checklist](docs/V070_ACCEPTANCE_CHECKLIST.md) before authorizing the next release.
+- Review the [v0.8.0 checklist](docs/V080_ACCEPTANCE_CHECKLIST.md) and the [release gate](docs/RELEASE_ACCEPTANCE_GATE.md) before authorizing the next release.
 - Further audio latency work depends on a controlled comparison with the device period, endpoint format and recorder clock held fixed. The sub-50 ms target is exploratory.
 
 ## v0.4.0 follow-up

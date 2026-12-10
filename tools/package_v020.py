@@ -13,16 +13,19 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import struct
+import sys
 import tempfile
 import zipfile
 import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
 RELEASE = "Amiga-Boing-v0.2.0"
 MAP = "/Game/Boing/Maps/L_Boing"
 MANIFEST = "RELEASE_MANIFEST.json"
-RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0")
+RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0")
 DOCUMENTS = (
     "DESIGN", "ARCHITECTURE", "SCENE_CONSTRUCTION", "DEVELOPER_GUIDE", "TEST_PLAN",
     "TEST_RESULTS", "KNOWN_ISSUES", "RELEASE_PACKAGING", "BALL_GEOMETRY",
@@ -93,6 +96,11 @@ PERFORMANCE_TRIAL_FOLDERS = (
     "baseline-fixed", "final-fixed", "reference-1024", "moving", "moving-retest",
     "presets", "ui", "audio-overhead", "gpu-screening",
 )
+AUTOMATION_DOCS = tuple(f"docs/{name}.md" for name in (
+    "TESTING_ARCHITECTURE", "QUALIFICATION_PROFILES", "AUTOMATED_TESTING",
+    "VISUAL_REGRESSION_TESTING", "PERFORMANCE_REGRESSION_TESTING", "TEST_REPORT_FORMAT",
+    "RELEASE_ACCEPTANCE_GATE", "V080_ACCEPTANCE_CHECKLIST",
+))
 ANIMATION_FILES = (
     "Source/Demo_Amiga_Boing/BoingSimulation.h", "Source/Demo_Amiga_Boing/BoingSimulation.cpp",
     "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h", "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
@@ -381,13 +389,8 @@ def add_performance_evidence(folder, inputs):
             inputs[f"{destination}/{group}/{name}"] = reference / name
 
 
-def stage_project(root, stage, args):
-    """Copy allowlisted project files and validate explicitly selected evidence."""
-    animation = args.version in RELEASE_VERSIONS[1:]
-    rendering = args.version in RELEASE_VERSIONS[2:]
-    controls = args.version in RELEASE_VERSIONS[3:]
-    audio = args.version in RELEASE_VERSIONS[4:]
-    screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
+def project_inputs(root, animation, rendering):
+    """Enumerate release source, docs, approved assets and configuration."""
     inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
                                             *(RENDERING_FILES if rendering else ()))}
     sources = list((root / "Source").rglob("*.cpp"))
@@ -407,6 +410,20 @@ def stage_project(root, stage, args):
                 or source.name == "remote_execution.py"
             ):
                 inputs[rel] = source
+    return inputs
+
+
+def stage_project(root, stage, args):
+    """Copy allowlisted project files and validate explicitly selected evidence."""
+    if args.version == "0.8.0":
+        stage_qualified_project(root, stage, args)
+        return
+    animation = args.version in RELEASE_VERSIONS[1:]
+    rendering = args.version in RELEASE_VERSIONS[2:]
+    controls = args.version in RELEASE_VERSIONS[3:]
+    audio = args.version in RELEASE_VERSIONS[4:]
+    screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
+    inputs = project_inputs(root, animation, rendering)
     for name, size in screenshots.items():
         shot = getattr(args, name.replace("-", "_"))
         verify_png(shot, size)
@@ -442,6 +459,12 @@ def stage_project(root, stage, args):
     if args.version == "0.7.0":
         inputs["tools/boing_resource_monitor.ps1"] = root / "tools/boing_resource_monitor.ps1"
         add_performance_evidence(args.performance_evidence, inputs)
+    copy_inputs(stage, inputs, animation)
+    sanitize_configuration(stage)
+
+
+def copy_inputs(stage, inputs, animation):
+    """Copy verified inputs into an owned staging directory."""
     for rel, source in sorted(inputs.items()):
         if not source.is_file():
             raise FileNotFoundError(source)
@@ -453,8 +476,17 @@ def stage_project(root, stage, args):
             target.write_text(read_transcript(source), encoding="utf-8")
         else:
             shutil.copyfile(source, target)
+
+
+def sanitize_configuration(stage):
+    """Preserve the approved startup map and strip local credentials from the copy."""
     engine = stage / "Config/DefaultEngine.ini"
-    config = engine.read_text(encoding="utf-8-sig")
+    config = normalized_engine_config(engine.read_text(encoding="utf-8-sig"))
+    engine.write_text(config, encoding="utf-8")
+
+
+def normalized_engine_config(config):
+    """Canonicalize the few workstation-only settings excluded from source releases."""
     config = re.sub(r"(?im)^\s*SecurityToken=.*$", "", config)
     config = re.sub(r"(?m)^EditorStartupMap=.*$", f"EditorStartupMap={MAP}.L_Boing", config)
     if f"EditorStartupMap={MAP}.L_Boing" not in config or "GameDefaultMap=None" not in config:
@@ -464,7 +496,66 @@ def stage_project(root, stage, args):
         section, separator, rest = afs[1].partition("\n[")
         section = re.sub(r"(?m)^(bEnablePlugin|bAllowNetworkConnection)=.*$", r"\1=False", section)
         config = afs[0] + "[/Script/AndroidFileServerEditor.AndroidFileServerRuntimeSettings]" + section + separator + rest
-    engine.write_text(config, encoding="utf-8")
+    return config
+
+
+def stage_qualified_project(root, stage, args):
+    """Protect v0.8.0 promotion with the current structured Release evidence."""
+    from tools.qualify_boing import validate_release
+
+    if args.qualification is None:
+        raise ValueError("Supply the completed v0.8.0 Release profile report")
+    report = validate_release(args.qualification, args.version, root)
+    validate_visual_review(args.visual_review, report)
+    source = args.qualification.resolve().parent
+    inputs = project_inputs(root, True, True)
+    for name in (*AUDIO_SOURCES, "tools/boing_resource_monitor.ps1", *AUTOMATION_DOCS):
+        inputs[name] = root / name
+    inputs["docs/evidence/qualification.json"] = args.qualification
+    inputs["docs/evidence/visual-review.json"] = args.visual_review
+    for name, rel, size in (
+        ("editor", "editor.png", (1920, 1080)),
+        ("gameplay", "visual/1080p.png", (1920, 1080)),
+        ("gameplay-4k", "visual/2160p.png", (3840, 2160)),
+    ):
+        verify_png(source / rel, size)
+        inputs[f"docs/screenshots/{name}.png"] = source / rel
+    external = {}
+    for rel, record in report["evidence"].items():
+        path = source / rel
+        if (path.suffix.lower() not in {".json", ".txt", ".log", ".png", ".csv", ".wav", ".mp4"}
+                or path.name.endswith("-preferences-before.json") or path.name == "recording-video.mp4"):
+            external[rel] = record
+            continue
+        inputs[f"docs/evidence/run/{rel}"] = path
+    copy_inputs(stage, inputs, False)
+    sanitize_configuration(stage)
+    from tools.boing_qualification_checks import ACCEPTED, verified_archive
+
+    archive = verified_archive("0.4.0")
+    with zipfile.ZipFile(archive) as original:
+        prefix = "Amiga-Boing-v0.4.0/"
+        manifest = json.loads(original.read(prefix + MANIFEST))
+    waived_evidence = [item for item in manifest["files"]
+                       if item["path"].startswith("docs/evidence/rendering/corrections/")]
+    if not waived_evidence:
+        raise ValueError("The accepted archive has no original rendering waiver evidence")
+    (stage / "docs/evidence/external-evidence.json").write_text(
+        json.dumps({"run_id": report["run_id"], "files": external,
+                    "historical_waivers": {"archive": archive.name, "sha256": ACCEPTED["0.4.0"],
+                                           "evidence": waived_evidence}}, indent=2) + "\n", encoding="utf-8")
+
+
+def validate_visual_review(path, report):
+    """Bind manual composition review to the two exact captured screenshots."""
+    if path is None or not path.is_file():
+        raise ValueError("A manual review of the two candidate captures is required")
+    review = json.loads(path.read_text(encoding="utf-8-sig"))
+    expected = {name: report["evidence"][name]["sha256"] for name in ("visual/1080p.png", "visual/2160p.png")}
+    if (review.get("run_id") != report["run_id"] or review.get("status") != "PASS"
+            or review.get("images") != expected or not str(review.get("reviewer", "")).strip()
+            or not str(review.get("observations", "")).strip()):
+        raise ValueError("Manual visual review does not cover the current candidate captures")
 
 
 def verify_extracted_project(stage, version="0.2.0"):
@@ -476,18 +567,36 @@ def verify_extracted_project(stage, version="0.2.0"):
         *REQUIRED, MANIFEST, "docs/evidence/qualification.json",
         *(f"docs/screenshots/{name}.png" for name in screenshots),
     ]
-    if animation:
+    if version == "0.8.0":
+        from tools.boing_qualification_checks import RELEASE_ARTIFACTS
+
+        required = [*REQUIRED, MANIFEST, "docs/evidence/qualification.json", "docs/evidence/visual-review.json",
+                    "docs/evidence/external-evidence.json", *AUTOMATION_DOCS,
+                    *AUDIO_SOURCES, "tools/boing_resource_monitor.ps1",
+                    *(f"docs/screenshots/{name}.png" for name in ("editor", "gameplay", "gameplay-4k")),
+                    *(f"docs/evidence/run/{name}" for name in RELEASE_ARTIFACTS)]
+        qualification = json.loads((stage / "docs/evidence/qualification.json").read_text(encoding="utf-8"))
+        validate_visual_review(stage / "docs/evidence/visual-review.json", qualification)
+        external = json.loads((stage / "docs/evidence/external-evidence.json").read_text(encoding="utf-8"))
+        for rel, record in qualification["evidence"].items():
+            packaged = stage / "docs/evidence/run" / rel
+            if packaged.is_file():
+                if file_record(rel, packaged.read_bytes()) != {"path": rel, **record}:
+                    raise ValueError(f"Extracted qualification evidence differs: {rel}")
+            elif external["files"].get(rel) != record:
+                raise ValueError(f"Qualification evidence missing from both archive and external inventory: {rel}")
+    if animation and version != "0.8.0":
         required.extend(ANIMATION_FILES)
         required.extend(f"docs/evidence/{name}" for name in ANIMATION_EVIDENCE.values())
-    if version in RELEASE_VERSIONS[2:]:
+    if version in RELEASE_VERSIONS[2:] and version != "0.8.0":
         required.extend(RENDERING_FILES)
         required.extend(f"docs/evidence/rendering/{name}" for name in (*RENDERING_IMAGES, *RENDERING_REPORTS))
         required.extend(f"docs/evidence/rendering/corrections/{name}" for name in
                         (*CORRECTION_IMAGES, *CORRECTION_REPORTS, CORRECTION_VIDEO))
-    if controls:
+    if controls and version != "0.8.0":
         required.extend(CONTROLS_DOCS)
         required.extend(f"docs/evidence/controls/{name}" for name in CONTROLS_REPORTS)
-    if version in RELEASE_VERSIONS[4:]:
+    if version in RELEASE_VERSIONS[4:] and version != "0.8.0":
         required.extend((*AUDIO_DOCS, *AUDIO_SOURCES))
         required.extend(f"Content/Boing/Audio/SW_Boing{name}.uasset" for name in ("Floor", "Wall", "Ceiling"))
         required.extend(f"docs/evidence/audio/{name}" for name in AUDIO_REPORTS)
@@ -545,6 +654,7 @@ def main():
     parser.add_argument("--controls-evidence", type=Path)
     parser.add_argument("--audio-evidence", type=Path)
     parser.add_argument("--performance-evidence", type=Path)
+    parser.add_argument("--visual-review", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     args = parser.parse_args()
     animation = args.version in RELEASE_VERSIONS[1:]
@@ -559,6 +669,8 @@ def main():
         evidence = (*evidence, "audio-evidence")
     if args.version == "0.7.0":
         evidence = (*evidence, "performance-evidence")
+    if args.version == "0.8.0":
+        evidence = ()
     for name in (*evidence, "qualification"):
         if getattr(args, name.replace("-", "_")) is None:
             parser.error(f"--{name} is required for v{args.version}")
