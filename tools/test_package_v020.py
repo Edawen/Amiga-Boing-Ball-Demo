@@ -5,29 +5,31 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 import zipfile
 
-from tools.package_v020 import MANIFEST, RELEASE, file_record, verify_archive
+from tools.package_v020 import MANIFEST, file_record, add_animation_evidence, verify_archive, verify_png
 
 
 class PackagingTests(unittest.TestCase):
     """Check manifest coverage, hashes, and archive path validation."""
 
-    def verify_fixture(self, name="docs/example.md", data=b"actual", recorded=b"actual", extra=False):
+    def verify_fixture(self, name="docs/example.md", data=b"actual", recorded=b"actual", extra=False, version="0.2.0"):
         """Create one fixture and return the production verifier's count."""
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / "fixture.zip"
+            release = f"Amiga-Boing-v{version}"
             with zipfile.ZipFile(archive, "w") as zipped:
-                member = zipfile.ZipInfo(f"{RELEASE}/{name}")
-                member.filename = f"{RELEASE}/{name}"
+                member = zipfile.ZipInfo(f"{release}/{name}")
+                member.filename = f"{release}/{name}"
                 zipped.writestr(member, data)
                 if extra:
-                    zipped.writestr(f"{RELEASE}/unexpected", b"extra")
-                zipped.writestr(f"{RELEASE}/{MANIFEST}", json.dumps({
-                    "version": "0.2.0", "files": [file_record(name, recorded)],
+                    zipped.writestr(f"{release}/unexpected", b"extra")
+                zipped.writestr(f"{release}/{MANIFEST}", json.dumps({
+                    "version": version, "files": [file_record(name, recorded)],
                 }))
-            return verify_archive(archive)
+            return verify_archive(archive, version)
 
     def test_valid_archive(self):
         """A canonical archive with complete manifest coverage passes."""
@@ -47,3 +49,50 @@ class PackagingTests(unittest.TestCase):
         """Windows separators are invalid inside the distributable."""
         with self.assertRaisesRegex(ValueError, "Invalid archive path"):
             self.verify_fixture(name=r"docs\example.md")
+
+    def test_animation_manifest(self):
+        """Verify the production manifest reader with a v0.3.0 root and version."""
+        self.assertEqual(self.verify_fixture(version="0.3.0"), 2)
+
+    def test_truncated_png_rejected(self):
+        """Reject a screenshot fragment before staging a release."""
+        with tempfile.TemporaryDirectory() as directory:
+            shot = Path(directory) / "truncated.png"
+            shot.write_bytes(b"\x89PNG\r\n\x1a\n")
+            with self.assertRaisesRegex(ValueError, "Incomplete PNG"):
+                verify_png(shot, (1920, 1080))
+
+    def test_animation_requires_in_bounds_live_run_and_reset(self):
+        """Exercise the live evidence gate without creating or promoting an archive."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = SimpleNamespace(
+                build=root / "build.json",
+                build_log=root / "build.log",
+                simulation=root / "simulation.txt",
+                python_tests=root / "python-tests.txt",
+                pie_log=root / "pie.txt",
+            )
+            args.build_log.write_text("Result: Succeeded\n", encoding="utf-8")
+            args.python_tests.write_text("Ran 13 tests in 0.100s\n\nOK\n", encoding="utf-8")
+            args.build.write_text('{"success":true,"result":{"build_succeeded":true,"exit_code":0}}')
+            args.simulation.write_text("samples=72000\n5 native simulation suites passed\n", encoding="utf-16")
+            pie = (
+                "phase=begin simulated_s=0.0\n"
+                "phase=end simulated_s=603.0 impacts=(-X:1,+X:1,-Y:1,+Y:1,floor:1,ceiling:1) "
+                "presented=36000 out_of_bounds=0 max_position_error_cm=0.0\n"
+                "phase=begin simulated_s=0.0\n"
+            )
+            args.pie_log.write_text(pie)
+            inputs = {}
+            add_animation_evidence(args, inputs)
+            self.assertEqual(inputs["docs/evidence/build.log"], args.build_log)
+            self.assertEqual(inputs["docs/evidence/python-tests.txt"], args.python_tests)
+            self.assertEqual(len(inputs), 5)
+            args.python_tests.write_text("FAILED (failures=1)\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Python regression"):
+                add_animation_evidence(args, {})
+            args.python_tests.write_text("Ran 13 tests in 0.100s\n\nOK\n", encoding="utf-8")
+            args.pie_log.write_text(pie.replace("out_of_bounds=0", "out_of_bounds=1"))
+            with self.assertRaisesRegex(ValueError, "10-minute PIE run"):
+                add_animation_evidence(args, {})

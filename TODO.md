@@ -4,8 +4,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 ## v0.1.0 accepted follow-up
 
-- Accepted visual findings are recorded for v0.2.0. Actual C++ compilation was not performed.
-- The development startup map remains the MCP regression map; the release staging copy uses Boing.
+- Accepted visual findings were addressed in v0.2.0. The accepted archives remain available under `releases/`.
 
 ## Release roadmap
 
@@ -19,10 +18,10 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 - v0.9.0 — Release preparation.
 - v1.0.0 — Production release.
 
-## v0.2.0 remaining acceptance work
+## v0.3.0 acceptance work
 
-- Confirm that Boing opens automatically at the next editor restart.
-- Await independent review of the replacement v0.2.0 archive.
+- Pause for independent v0.3.0 release review before starting the next release.
+- Use the [v0.3.0 acceptance checklist](docs/V030_ACCEPTANCE_CHECKLIST.md) for the corrected runtime, packaging and preserved historical evidence.
 
 ## v0.2.0 completed source improvements
 

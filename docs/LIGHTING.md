@@ -7,3 +7,5 @@ The key RectLight uses intensity 5600, a 700 × 600 cm source and a 2800 cm atte
 The post-process volume sets vignette and film grain to zero and overrides Lumen final gather and scene lighting quality to 3 and 2. Reduced key intensity and lower ball specular and red albedo helped preserve red saturation. The soft shadow retains some visible grain.
 
 The camera uses an 18 mm focal length for a wider gameplay composition. The project renderer retains Lumen GI/reflections and virtual shadow maps. Grain and some uneven illumination remain documented review limitations rather than hidden claims of perfection.
+
+In v0.3.0 the sphere mesh becomes movable only in the playing world. The stationary key light remains the primary shadow source, so the expected shadow follows the moving mesh. Confirm this in gameplay screenshots and live motion.

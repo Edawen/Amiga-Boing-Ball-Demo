@@ -1,7 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-// Register the stock Unreal runtime module. Keeping scene construction in
-// /Game/Boing avoids introducing gameplay behavior before the next release.
+// Register the runtime module. Unreal discovers the map-scoped gameplay subsystem
+// in this module through reflection when it initializes the world.
 #include "Demo_Amiga_Boing.h"
 #include "Modules/ModuleManager.h"
 

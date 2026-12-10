@@ -1,24 +1,73 @@
 {
-  "frozen_source_sha256": "75113bdf4e4d3a33eee361687baae12a03430c360c8272a06e5b71cc6b149475",
-  "version": "0.2.0",
+  "frozen_source_sha256": "5ad7a7e0863f4478d51281def2aaa697bf3e68eedeaaa673d1fd92aec199faa5",
+  "version": "0.3.0",
   "excluded": [
     {
+      "path": "docs/evidence/build.json",
+      "size": 1382,
+      "sha256": "852bd671c11c511e16092aa28418fa6f226fbfab3a54f15380578fe17014eb12"
+    },
+    {
+      "path": "docs/evidence/build.log",
+      "size": 2140,
+      "sha256": "1c224382ad2b49eeb399dfededce5e9604ae22b9ee9c4f93e932bd01317ae567"
+    },
+    {
+      "path": "docs/evidence/pie.txt",
+      "size": 8565,
+      "sha256": "7287a4069b138492ca33c62588c2cc4e98e37df513abb0307645948ab9254eea"
+    },
+    {
+      "path": "docs/evidence/python-tests.txt",
+      "size": 122,
+      "sha256": "9e110b58006518434d3e4f69d45624abf327d2e7c48c3355509035ddea70bdfb"
+    },
+    {
       "path": "docs/evidence/qualification.json",
-      "size": 4267,
-      "sha256": "21e280734b2c83e671f007682bdba49f9a653c2b7ae5ebb7d607ccedbcfb432c"
+      "size": 4254,
+      "sha256": "e219ea16a6dd3ba3660d395b101c15c681e5a49c19c597c277a9788e2badc0e3"
+    },
+    {
+      "path": "docs/evidence/simulation.txt",
+      "size": 303,
+      "sha256": "0cdac582596a89aa650df3e622226f107a4fcb88d821b17ab72ac0dc6c7bef4a"
     }
   ],
   "modified": [
     {
       "old": {
+        "path": "docs/DEVELOPER_GUIDE.md",
+        "size": 4153,
+        "sha256": "3168e84e05052b9158a795132b129c7f0d0db281c04461bda7392bd7c2fc0826"
+      },
+      "new": {
+        "path": "docs/DEVELOPER_GUIDE.md",
+        "size": 4118,
+        "sha256": "7cd93cf47a240d9ca953b497335fced88e92ce4a9c671d5f20ce826b9ff5889c"
+      }
+    },
+    {
+      "old": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 6176,
-        "sha256": "35d0345ff8afd1d88d0307d501ab313ea636280fd8f3b74068031387c36ce49c"
+        "size": 7750,
+        "sha256": "53ce23680e4be3b25cd41ddbe74ed75fd153497bb4b34bbb54494a9a785805d3"
       },
       "new": {
         "path": "docs/TEST_RESULTS.md",
-        "size": 6146,
-        "sha256": "d2efbaa43d9b5e1f3199c594c278bcf9dca3a9715dce41dd691683bfe8313eb3"
+        "size": 7751,
+        "sha256": "0bbf1db94a77cb6fe0d01da11dcbf3fa4e769fcd3e51b3752cf58fe7a9e85244"
+      }
+    },
+    {
+      "old": {
+        "path": "docs/V030_ACCEPTANCE_CHECKLIST.md",
+        "size": 19520,
+        "sha256": "41a8d69f8fbbea255f1c4a55756fb8788b258627a628834bb22e85fe73d1274d"
+      },
+      "new": {
+        "path": "docs/V030_ACCEPTANCE_CHECKLIST.md",
+        "size": 19479,
+        "sha256": "d8c1cc28af3986716b0ddf84a9883fbce5f1b2b430e8bbd770f2179ff312e455"
       }
     }
   ],

@@ -16,6 +16,8 @@ Five 100 cm Engine cubes form 2 cm thick surfaces. The floor top is Z = 0, the c
 
 `BoingCamera` is at (0, −1300, 650), yaw 90°, pitch −6°, with an 18 mm lens and 16:9 framing. It auto-activates for Player 0 in PIE. See [lighting](LIGHTING.md) for the key, fill, SkyLight and post-process settings.
 
+These values describe the saved editor level. The v0.3.0 gameplay copy computes a one-time camera retreat and enables movement on the existing ball component. See [physics design](PHYSICS_DESIGN.md).
+
 ## Empty-map reconstruction
 
 In a disposable project copy, create and open an empty `/Game/Boing/Maps/L_Boing`. Load `tools/boing_scene.py` as a module in Unreal Editor Python and call `reconstruct_empty_level()`. It rejects other levels and populated maps, resolves the Engine cube, creates the missing materials and procedural sphere package, then spawns, configures and saves the scene. Running the script directly configures an existing Boing scene.

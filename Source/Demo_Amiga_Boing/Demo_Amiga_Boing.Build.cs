@@ -3,8 +3,8 @@
 using UnrealBuildTool;
 
 /// <summary>
-/// Runtime module dependencies for the existing blank-project module.
-/// Scene assets in v0.1.0 require no additional C++ dependencies.
+/// Runtime dependencies for the authored scene and the Boing world subsystem.
+/// The analytical simulation uses the standard C++ library.
 /// </summary>
 public class Demo_Amiga_Boing : ModuleRules
 {

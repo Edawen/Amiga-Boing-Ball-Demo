@@ -2,8 +2,8 @@
 
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
-v0.1.0 establishes a reviewable stage for a future Amiga Boing demonstration. A white cube room and fine gray measurement grid make scale and perspective visible. A red temporary sphere establishes the intended visual subject. One open side lets a fixed camera look into the room without clipping.
+The demonstration uses a white cube room and fine gray measurement grid to show scale and perspective. A fixed camera looks through the open side at the approved red-and-white checkerboard sphere.
 
-The stage is intentionally static. The sphere is suspended above the floor to make a soft shadow legible; it does not bounce, collide, or simulate physics. Procedural material avoids texture import and keeps grid spacing tied to room dimensions. Existing MCP tests remain independent.
+The editor presents the authored static scene. During gameplay, the sphere spins and bounces under gravity. Five visible planes and the invisible front plane constrain its center by the sphere radius. The approved materials and lighting remain authored in the map. The gameplay camera keeps its lens and orientation and backs up as needed to fit the full motion envelope. Existing MCP fixtures remain independent.
 
 See [scene construction](SCENE_CONSTRUCTION.md) for exact coordinates and [architecture](ARCHITECTURE.md) for ownership.

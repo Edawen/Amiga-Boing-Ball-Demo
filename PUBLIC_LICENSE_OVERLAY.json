@@ -1,8 +1,8 @@
 {
-  "version": "0.2.0",
-  "original_accepted_sha256": "75113bdf4e4d3a33eee361687baae12a03430c360c8272a06e5b71cc6b149475",
-  "prior_prepared_source_sha256": "a191c3f98bb396e548b981def59eaf4eb94e35dd1f16da5fca5f9e36096135ef",
-  "reconstruction_commit": "9415e7449aadd34785c939292434f93f8037f830",
+  "version": "0.3.0",
+  "original_accepted_sha256": "5ad7a7e0863f4478d51281def2aaa697bf3e68eedeaaa673d1fd92aec199faa5",
+  "prior_prepared_source_sha256": "daaf88379e0980c48149b416519ff5f64840972043e0eb0f5c12541e13a55045",
+  "reconstruction_commit": "610d5cefe6832b4aca6fb1469ff31e33bf047d08",
   "changed": [
     {
       "path": "ASSET_PROVENANCE.md",
@@ -26,8 +26,38 @@
     },
     {
       "path": "README.md",
-      "size": 1402,
-      "sha256": "62cb2989f486bf9c5b169efcd5f670577168e6776ff783a76fda0d90e7bbbfa0"
+      "size": 1783,
+      "sha256": "fe1345ee8e8894baee0ac215762b2c4fb0b2754bbe2b6a4c0d9027e5fe64a3fd"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingGameMode.cpp",
+      "size": 592,
+      "sha256": "2e743442d9f3acf45af661ffd7775b08b2aa3779376af4a209014eaba04195b5"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingGameMode.h",
+      "size": 911,
+      "sha256": "020a5d201ae73036b71e5d8cba8a709e84e9d5848c0667dd983f417f385c8821"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingSimulation.cpp",
+      "size": 6849,
+      "sha256": "66bdd6db7b1a778c87ed29fb6a03284d7cc47a7be154b5a81268d289ff27d5b1"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingSimulation.h",
+      "size": 2443,
+      "sha256": "f6fdb2405e54ba342dfce09cfa244584a5639749ef46dce9d5b72b243ee18f2b"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.cpp",
+      "size": 7936,
+      "sha256": "e5e29b5afd83a8e3e0dd64ed15eaf842bd52f23e11b7dc934db537a310b84cab"
+    },
+    {
+      "path": "Source/Demo_Amiga_Boing/BoingWorldSubsystem.h",
+      "size": 2445,
+      "sha256": "40004325372e081d1233b7b9ea8eee67a6a37b060415749716f060e01ffa24bc"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -76,8 +106,8 @@
     },
     {
       "path": "tools/package_v020.py",
-      "size": 12019,
-      "sha256": "d619eadbf9552f42a1f764526a1ed1cc9c9d3ad00be747c47087a809681e18a0"
+      "size": 17758,
+      "sha256": "0436002748824b0149260afbfc0babc17f2c51f82a7461df76c70a339c68ade7"
     },
     {
       "path": "tools/test_boing_scene_source.py",
@@ -85,9 +115,19 @@
       "sha256": "780bb69d726cc9cf00e283d9182f3a2118bc1bc8b269b8905c5af1f107eb891b"
     },
     {
+      "path": "tools/test_boing_simulation.cpp",
+      "size": 8519,
+      "sha256": "67783d6c4c205beda6f7eb03913d16e026a48847e69f8754a78d7026edeb089b"
+    },
+    {
       "path": "tools/test_package_v020.py",
-      "size": 2147,
-      "sha256": "df5448feebfcb69892e254e6686d657740b85fc09214ae02e67adcab6bf43377"
+      "size": 5028,
+      "sha256": "895432bc6e333f807ba3528df11646a9572ca8b304718d3dd656f03cfd7e3d6e"
+    },
+    {
+      "path": "tools/verify_boing_pie.py",
+      "size": 3704,
+      "sha256": "2b913d32e45543613b97dd895549f4655a15f8669fc11f531eeb3f1def4d4906"
     }
   ],
   "stage": "Public licensing was applied after the original internal acceptance."
