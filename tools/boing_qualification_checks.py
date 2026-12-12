@@ -32,6 +32,7 @@ ACCEPTED = {
     "1.1.0-alpha.5": "8d6c195b6fe897694cb8248ad70c419d2e780f65d521150c8a37669e67bfe026",
     "1.1.0-alpha.6": "2491eee5453ed16a99416eabd5a30b018c753350d23b556ef9fe567d39f6cd47",
     "1.1.0-alpha.7": "5159a2ec1e262a91de4f0764197652f898b239f2401f0edce14033e1549b724f",
+    "1.1.0-beta.1": "8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e",
 }
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
@@ -91,7 +92,7 @@ def wav_formats(run):
                     1, 2, 48000, "NONE") or source.getnframes() <= 0:
                 raise ValueError(f"Unexpected WAV format: {path.name}")
             results[name] = {"frames": source.getnframes(), "sha256": digest(path)}
-    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1"}:
+    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2"}:
         for bank in ("Retro", "Soft", "Metallic", "Bells"):
             for kind in ("Floor", "Wall", "Ceiling", "Pair", "Front"):
                 name = f"SW_Boing{bank}{kind}"
@@ -134,7 +135,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1"}
+    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2"}
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -209,7 +210,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -310,8 +311,14 @@ def alpha1_preservation(run, fixtures, version):
     alpha5 = version == "1.1.0-alpha.5"
     alpha6 = version == "1.1.0-alpha.6"
     beta1 = version == "1.1.0-beta.1"
+    beta2 = version == "1.1.0-beta.2"
     alpha7 = version == "1.1.0-alpha.7"
-    baseline = "1.1.0-alpha.7" if beta1 else "1.1.0-alpha.6" if alpha7 else "1.1.0-alpha.5" if alpha6 else "1.1.0-alpha.4" if alpha5 else "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    baseline = "1.1.0-beta.1" if beta2 else "1.1.0-alpha.7" if beta1 else "1.1.0-alpha.6" if alpha7 else "1.1.0-alpha.5" if alpha6 else "1.1.0-alpha.4" if alpha5 else "1.1.0-alpha.3" if alpha4 else "1.1.0-alpha.2" if alpha3 else "1.1.0-alpha.1" if alpha2 else "1.0.0"
+    if beta2:
+        edits = {"BoingControls.cpp", "BoingVisualization.cpp"}
+        receipt = ROOT / "releases/Amiga-Boing-v1.1.0-beta.1-technical-acceptance-receipt.json"
+        if json.loads(receipt.read_text(encoding="utf-8-sig"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
+            raise ValueError("Beta.1 technical acceptance is missing or inconsistent")
     if beta1:
         edits.update(("BoingPresetLibrary.h", "BoingPresetLibrary.cpp", "BoingRuntimeTools.cpp",
                       "BoingDisplayTests.cpp", "BoingBallSetTests.cpp", "BoingRoomLibraryTests.cpp"))

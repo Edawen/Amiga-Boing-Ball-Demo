@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Alpha.7 is independently accepted. Only beta.1 is authorized. Each milestone requires a verified archive, acceptance checklist and independent review. Advance only with explicit authorization.
+Beta.1 is independently accepted and published. The release owner authorized local beta.2 implementation and verification. Each subsequent milestone requires fresh authorization, a verified archive, an acceptance checklist and independent review. The [handoff](../HANDOFF.md) and [resume prompt](../RESUME_DEVELOPMENT.md) record the checkpoint.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -67,3 +67,7 @@ Use the native viewport for clean and inclusive PNGs. Collect integrated benchma
 ## Beta.1 execution
 
 Run screensaver mode through the existing demonstration transaction and share the benchmark checkpoint for exact runtime restoration. Store validated playlists and local preferences in preset schema 8. Require current cooked Win64 screenshots, display and preference recovery evidence, a transition video and three fresh live stability sessions before staging. [Beta.1 checklist](V110_BETA1_ACCEPTANCE_CHECKLIST.md)
+
+## Beta.2 execution
+
+Review F1 category navigation and benchmark descriptions at native 1080p and 4K. Verify the educational history, forecast and telemetry over the accepted room and solver. Run quick, offline and full Release qualification at the established thresholds, including the three beta stability sessions. Use the [beta.2 checklist](V110_BETA2_ACCEPTANCE_CHECKLIST.md) to prepare the local candidate for independent review.

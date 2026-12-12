@@ -8,7 +8,7 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 ## Release roadmap
 
-Feature development is suspended at the accepted v1.1.0-beta.1 Windows prerelease. Resume beta.2 or any subsequent milestone only under new release-owner authorization. Public distribution, clean-machine testing and wider installer qualification remain separate work. Preserve pending panel width, benchmark wording, trail contrast, telemetry readability and navigation improvements for the next authorized usability pass.
+Beta.2 passed independent technical acceptance. See the [published prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) and [beta.2 checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md). Clean-machine and elevated all-users installer checks remain open. Subsequent milestones require explicit release-owner authorization.
 
 - v0.2.0 — Procedural red-and-white checkerboard sphere and visual corrections.
 - v0.3.0 — Animation and collision physics.
@@ -22,6 +22,10 @@ Feature development is suspended at the accepted v1.1.0-beta.1 Windows prereleas
 - v1.1.0 — Additional Windows application functionality. The [milestone roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) records the complete cycle. Beta.1 is technically accepted. See the [beta.1 checklist](docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md).
 - v1.x — Preserve the shared architecture's cross-platform suitability. Android development begins no earlier than v2.0.0.
 - v2.0.0 — Android support.
+
+## Future maintenance
+
+- Remove the current project's dependency on `etc-identity.json`. Embed the fixed Edward Teach Computing identity and copyright notice directly in each file that uses or displays them. Update the About panel, Unreal staging, installer, packaging and qualification tools, tests, and active documentation. Preserve accepted archives, historical Git tags, and their recorded hashes. Schedule this work under explicit release-owner authorization.
 
 ## v1.0.0 outstanding items
 
@@ -54,4 +58,4 @@ Feature development is suspended at the accepted v1.1.0-beta.1 Windows prereleas
 
 ## Beta.2 usability review
 
-Review the narrow F1 panel, especially dense benchmark descriptions. Compare educational trajectory contrast against the room grid and check the lower-right physics telemetry for readable text and layout. Review how efficiently users can navigate all feature categories.
+The category menu, benchmark descriptions, outlined trajectories, and lower-right telemetry passed native 1080p and 4K PIE review. All 13 Release checks passed. The source ZIP, packaging receipt, Win64 ZIP, Setup executable, documentation ZIP and both checksum manifests are verified in `releases/` and pending independent acceptance. Clean-machine and elevated all-users installer compatibility remain open. See the [acceptance checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md).

@@ -1,5 +1,10 @@
 # GitHub publication record
 
+## v1.1.0-beta.2
+
+[Amiga Boing v1.1.0 Beta 2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) is an independently accepted Windows prerelease. Its public source has the approved license overlay and excludes internal qualification evidence. The public download manifests cover all four distribution files.
+
+
 Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. Development remains suspended.
 
 The initial publication included 18 public releases, 18 annotated tags and 55 downloaded and hash-verified assets.

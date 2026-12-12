@@ -34,10 +34,11 @@ ALPHA5 = "1.1.0-alpha.5"
 ALPHA6 = "1.1.0-alpha.6"
 ALPHA7 = "1.1.0-alpha.7"
 BETA1 = "1.1.0-beta.1"
+BETA2 = "1.1.0-beta.2"
 RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0",
-                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1)
+                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
     f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
@@ -60,6 +61,18 @@ BETA1_COOKED_CHECKS = {
     "temporary_audio", "temporary_display", "fps_limit", "sequential", "randomized", "entry_durations",
     "missing_reference", "runtime_restoration", "persistence", "playlist_transfer",
 }
+BETA2_USABILITY_CAPTURES = {
+    f"{view}-{label}.png": size
+    for view in ("categories", "benchmarks", "trajectories", "telemetry")
+    for label, size in (("1080p", (1920, 1080)), ("2160p", (3840, 2160)))
+}
+BETA2_DISTRIBUTION_DOCS = (
+    "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "ASSET_PROVENANCE.md", "EULA.txt",
+    "RESUME_DEVELOPMENT.md", "TRADEMARKS.md", "installer/README.md",
+    "installer/Amiga-Boing.iss", "installer/Build-Installer.ps1",
+    *(f"docs/gallery/{demo}.png" for demo in ("christmas-ornaments", "classic-amiga", "color-spectrum",
+                                              "metallic-showcase", "modern-original", "physics-laboratory")),
+)
 STANDALONE_EVIDENCE = ("development.json", "shipping-1080p.json", "shipping-2160p.json",
                        "shipping-audio.json", "shipping-soak.json", "shipping-controls.json",
                        "development-build.txt", "shipping-build.txt", "shipping-1080p.png", "shipping-2160p.png",
@@ -626,6 +639,13 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in beta1_runtime_evidence(args.beta1_evidence, report).items():
             inputs[f"docs/evidence/beta1/{name}"] = path
+    if args.version == BETA2:
+        for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json",
+                     *BETA2_DISTRIBUTION_DOCS):
+            inputs[name] = root / name
+        inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
+        for name, path in beta2_usability_evidence(args.beta2_evidence, report).items():
+            inputs[f"docs/evidence/beta2/{name}"] = path
     copy_inputs(stage, inputs, False)
     if args.version in PORTABLE_VERSIONS:
         from tools.boing_distribution import prepare_source
@@ -929,6 +949,26 @@ def beta1_runtime_evidence(folder, report):
     return verified
 
 
+def beta2_usability_evidence(folder, report):
+    """Require the visual review of all native usability captures from the candidate."""
+    if folder is None:
+        raise ValueError("Supply the beta.2 usability capture folder")
+    review_path = folder / "review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8-sig"))
+    if (review.get("run_id") != report["run_id"] or review.get("status") != "PASS"
+            or not str(review.get("reviewer", "")).strip() or not str(review.get("observations", "")).strip()
+            or review.get("images", {}).keys() != BETA2_USABILITY_CAPTURES.keys()):
+        raise ValueError("Beta.2 usability review must cover all eight captures and the current Release run")
+    paths = {"review.json": review_path}
+    for name, size in BETA2_USABILITY_CAPTURES.items():
+        path = folder / name
+        verify_png(path, size)
+        if file_record(name, path.read_bytes())["sha256"] != review["images"][name]:
+            raise ValueError(f"Beta.2 usability capture changed after review: {name}")
+        paths[name] = path
+    return paths
+
+
 def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     """Check the extracted candidate's required files, config and local links."""
     animation = version in RELEASE_VERSIONS[1:]
@@ -976,6 +1016,11 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             beta1_runtime_evidence(stage / "docs/evidence/beta1", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
+        if version == BETA2:
+            beta2_usability_evidence(stage / "docs/evidence/beta2", qualification)
+            required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
+                             "docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json",
+                             *BETA2_DISTRIBUTION_DOCS))
         if version == ALPHA5:
             alpha5_camera_evidence(stage / "docs/evidence/alpha5", qualification, stage / "docs/evidence/run")
             required.extend(("docs/preset-library.schema.json", "docs/V110_ALPHA5_ACCEPTANCE_CHECKLIST.md",
@@ -1079,6 +1124,7 @@ def main():
     parser.add_argument("--alpha6-evidence", type=Path)
     parser.add_argument("--alpha7-evidence", type=Path)
     parser.add_argument("--beta1-evidence", type=Path)
+    parser.add_argument("--beta2-evidence", type=Path)
     parser.add_argument("--verify-only", action="store_true", help="verify without replacing the candidate")
     parser.add_argument("--review-copy", type=Path, help="retain verified temporary ZIP outside releases")
     args = parser.parse_args()

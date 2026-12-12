@@ -1,5 +1,17 @@
 # Amiga Boing test results
 
+## v1.1.0-beta.2 development verification
+
+The frozen beta.1 Windows build reproduced the narrow F1 panel, scroll-only category navigation and dense benchmark note. The accepted Physics Laboratory captures showed slim trajectories blending with the grid and dense lower-right telemetry. Beta.2 PIE screenshots at 1920 × 1080 and 3840 × 2160 show direct category navigation, a readable benchmark description, outlined history and forecast, and grouped physics telemetry. The eight reviewed originals and hashes are under `Saved/Qualification/v110-beta2-usability-review-final` in the development workspace.
+
+The UE 5.8.4 Development Editor target compiled and linked with MSVC 14.51 and Windows SDK 10.0.28000.0. The successful retry used `-NoUBA` following a stalled first attempt. The first complete Release preflight passed 12 checks, including the 53 Python and 38 Unreal automation tests, GCC and MSVC native suites, exact 72,000-state and 897-contact equivalence, preserved input checks, strict editor qualification, live PIE runtime checks, native visual comparison, the matched performance gate, and audible collision checks. Its fixed-1080p P99 was 8.8295 ms against the unchanged 10.8663 ms limit. The soak failed before launch because automatic engine discovery tried to recreate an existing report. The retry supplies the verified executable explicitly. See the [beta.2 checklist](V110_BETA2_ACCEPTANCE_CHECKLIST.md).
+
+The explicit-engine Release retry passed the 12 pre-soak checks. Its default standalone session ended at 34.7 simulated seconds when the unchanged gate detected 0.109850 seconds of dropped time. Its final sample recorded zero out-of-bounds observations. The failed report and raw log remain under `Saved/Qualification/v110-beta2-release-explicit-engine`.
+
+The isolated default soak retry passed at 1,830.888 wall seconds and 1,801.875 simulated seconds. It recorded all six faces, 31 resource samples, zero dropped time, zero out-of-bounds observations, and no audio-buffer warnings. The follow-up Release run uses the approved `--soak-evidence` path to revalidate these raw files and runs the customized and screensaver sessions fresh.
+
+The follow-up run again passed the 12 pre-soak checks. Fixed-1080p P99 was 8.8713 ms against the unchanged 10.8663 ms gate. The customized run completed 1,832.942 wall seconds and 1,801.683 simulated seconds. It recorded 927 pair impacts and zero dropped time, rejected frames or steps, overlaps, out-of-bounds samples and audio-buffer warnings. Its final screensaver check is tracked in the acceptance checklist.
+
 ## v1.1.0-beta.1 development verification
 
 The offline profile passed Python, WAV, native, numerical equivalence and preservation checks. All 49 Python tests passed. GCC ran all six registered native workloads, including the multi-ball stress workload. The comparison against accepted v0.6.0 matched 72,000 simulation states and 897 collision events exactly. Preservation verified 21 previous archive and candidate payloads, all 440 MCP fixtures and 136 accepted runtime inputs.

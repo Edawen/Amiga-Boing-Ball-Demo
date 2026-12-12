@@ -1,5 +1,11 @@
 # Amiga Boing release packaging
 
+## Local candidate handoff
+
+Keep verified versioned candidates and their packaging verification receipts in the project `releases/` directory. Temporary work and raw evidence live under `Saved/Qualification/`. When a candidate is frozen there, copy the exact verified bytes into `releases/`, independently compare SHA-256 and SHA-512 across both copies, and retain the evidence original. Use the existing versioned filenames and never overwrite an earlier candidate or recorded manifest. Record all local artifacts as pending independent acceptance. Publication requires separate authorization.
+
+Generate the two checksum lists from the exact distribution basenames and verify both algorithms before handoff. If the unversioned checksum filenames in `releases/` are already assigned to an earlier candidate, keep the new set under a version-specific subdirectory of `releases/` and verify it alongside copies of the corresponding distribution files.
+
 ## Public release checksum policy
 
 Every future public release requires `SHA256SUMS.txt` and `SHA512SUMS.txt` with identical coverage of all explicitly attached distribution artifacts. Use the final public bytes. This policy leaves SHA-256 in place for Git objects, internal file manifests, qualification evidence, distribution fingerprints, acceptance receipts and archive identifiers.
@@ -15,6 +21,20 @@ Independently verify both manifests before publication with Windows `Get-FileHas
 
 For a historical enhancement, retain all existing artifacts, release metadata and version tags. Upload an absent manifest by its exact filename. If one is already attached, compare the public bytes and report any discrepancy. See [download verification](DOWNLOAD_VERIFICATION.md) and the [proposed ETC-wide standard](ETC-Public-Release-Integrity-Standard.md).
 
+
+The development-suspension assignment produces separate historical source distributions and local Win64 drafts. Use the frozen release inventory and `tools/reconstruct_boing_history.py` for local source snapshots. The script validates each original manifest before staging, records transformations, verifies fresh extraction and creates annotated tags. For installers use the [Inno Setup build instructions](../installer/README.md) after binary archive verification. A reconstructed historical source manifest and the original acceptance evidence cover different artifacts. See [publication decisions](PUBLICATION_DECISIONS.md) before any remote operation.
+
+## v1.1.0-beta.2 local source candidate
+
+Use the passing beta.2 Release report, the normal visual composition review, and a usability `review.json` for the same run ID. The usability review records the reviewer, observations, `PASS` status, and SHA-256 for eight PNGs. Capture `categories`, `benchmarks`, `trajectories`, and `telemetry` at both `1080p` and `2160p`. Name each capture `<view>-<resolution>.png`.
+
+```powershell
+python tools/package_v020.py --version 1.1.0-beta.2 --qualification $report `
+  --visual-review $compositionReview --beta2-evidence $usabilityFolder `
+  --verify-only --review-copy $candidatePath
+```
+
+Keep the temporary review copy outside `releases` while verification is in progress. After verification, copy the frozen source ZIP and packaging receipt into `releases` and compare both hashes as described above. See the [beta.2 checklist](V110_BETA2_ACCEPTANCE_CHECKLIST.md).
 
 ## v1.1.0-beta.1 source candidate
 

@@ -4,13 +4,13 @@
 
 Inspired by the legendary Amiga Boing Ball demonstration, this project reimagines a classic computer graphics demonstration using Unreal Engine and native C++. Edward Teach Computing developed the project with assistance from Codex and ChatGPT.
 
-**Current technical baseline:** v1.1.0-beta.1, a Windows x64 prerelease. Development is suspended. The first public series includes this prerelease.
+**Current recommended prerelease** — [Amiga Boing v1.1.0 Beta 2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) for Windows x64.
 
 ## Run on Windows
 
 Every public release includes [SHA-256 and SHA-512 download verification](docs/DOWNLOAD_VERIFICATION.md).
 
-**Beta.1 on Windows** · [Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Win64.zip) · [Read the documentation](https://github.com/Edawen/Amiga-Boing-Demo/releases/download/v1.1.0-beta.1/Amiga-Boing-v1.1.0-beta.1-Documentation.zip)
+[Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64.zip) · [Download documentation](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Documentation.zip) · [SHA-256](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA256SUMS.txt) · [SHA-512](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA512SUMS.txt)
 
 Choose the Win64 Setup installer from [Releases](https://github.com/Edawen/Amiga-Boing-Demo/releases), or extract the portable Win64 ZIP and open `Demo_Amiga_Boing.exe`. The installer is the usual choice. The portable ZIP is suitable for running from an extracted folder. Windows x64 gameplay uses DirectX 12 and Shader Model 6. See [installation](docs/INSTALLATION.md) and [quick start](docs/QUICK_START.md).
 

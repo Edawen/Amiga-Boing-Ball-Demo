@@ -1,13 +1,27 @@
 {
-  "version": "1.1.0-beta.1",
-  "original_accepted_sha256": "8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e",
-  "prior_prepared_source_sha256": "bf20dd73ebcf124cc5cd4b339457924aac30589270deb3a2d5dbd11d86aa9c4c",
-  "reconstruction_commit": "883a7cc18d7c8628ffc84969df9117c129ba15c7",
+  "version": "1.1.0-beta.2",
+  "original_accepted_sha256": "71b7c399a5885f4a97bb48d06b420eff9a3cf8f01f4fb1fa7a9255636f32e6a3",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "changed": [
     {
-      "path": "ASSET_PROVENANCE.md",
-      "size": 1264,
-      "sha256": "ba3e02971c15df3e05a2778b20aa2a1fc95fcdc1b1ae22a282c70bde7d18d374"
+      "path": ".gitattributes",
+      "size": 99,
+      "sha256": "79de0af982d9c1b114553d45b315fc142b0f63420dabea0af915d089cde5af0b"
+    },
+    {
+      "path": ".gitignore",
+      "size": 141,
+      "sha256": "59c5ae6f7c8762fb8421eaf3ccc6fe36ab8d81600274d0493951b8e945e5467d"
+    },
+    {
+      "path": "AGENTS.md",
+      "size": 3193,
+      "sha256": "eeae53acef762c62b1a83e63a51e6cb7e91079b74bc3ad10a0c0b02aea645abe"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "size": 10662,
+      "sha256": "2295ae5f4406147630833099f0fc897e0ec5e65970f7e41f0a46f43a25ba2213"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -15,34 +29,34 @@
       "sha256": "ef68323b7bdcee3048fdc01a24cb1661638cbf87e156617dc46f9fd608a15cdb"
     },
     {
-      "path": "EULA.txt",
-      "size": 1794,
-      "sha256": "c93906bf4a09ac8a55dd0b07fb83fd3a0f5b5b0cc6861be5e1304bc279f9e8f6"
-    },
-    {
       "path": "HANDOFF.md",
-      "size": 16826,
-      "sha256": "d7e8776a7f63414aff81e95beaeea559ebd9892027eb56978b97d4f112c106ac"
+      "size": 19572,
+      "sha256": "ebc188af880598ee20802c3b516c2ec7de25226406cbbfb5f0b2222ccb3f2d18"
     },
     {
-      "path": "LICENSE",
-      "size": 4563,
-      "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+      "path": "KNOWN_ISSUES.md",
+      "size": 154,
+      "sha256": "873412eb10f1b87de1dbb08750042fc77ee75b0a5bbcfe368c82ca7b03bd737c"
     },
     {
-      "path": "NOTICE",
-      "size": 496,
-      "sha256": "747782f0ae6f0d8fe65baa800117a089591c74d141f31e6870befe568020d529"
+      "path": "PUBLIC_STAGING.json",
+      "size": 147825,
+      "sha256": "2e446e658624e108427dd05bf1028ca4cb2e93c5390c3027a3a3f095bf9c2d56"
     },
     {
       "path": "README.md",
-      "size": 3824,
-      "sha256": "ebb0f4269df55498e85aed6471b98caf4f0232457da43b81cd5fac9c36e5b923"
+      "size": 4308,
+      "sha256": "2a4015f0b26615e7be44a563b8b385ce969cbdcc2b65163cf6864df200a7d0ea"
     },
     {
       "path": "RESUME_DEVELOPMENT.md",
-      "size": 1863,
-      "sha256": "6f87e2519ac52d6751295b62484a49155e9b0c14642e3a5cf62649e5a16e3d7b"
+      "size": 2525,
+      "sha256": "080e37ebd4ac0d94acb0446b12ffc1e86172c187be03dd1f16f4dc40edae77ed"
+    },
+    {
+      "path": "SECURITY.md",
+      "size": 569,
+      "sha256": "18a1c53df2ffcff5e69c4974fcf21336cdb4228620ab17025c09682a564b886e"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingAudioPlayback.cpp",
@@ -161,8 +175,8 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingControls.cpp",
-      "size": 132082,
-      "sha256": "9f73f7e98448a6510a880375f687e7ebc165e7d6757a64ae596e5b42da186711"
+      "size": 135755,
+      "sha256": "7c084b49f822f9f47080ec09d74ef87423df166193104a1574bd3f768d285ed9"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingControls.h",
@@ -436,8 +450,8 @@
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingVisualization.cpp",
-      "size": 22441,
-      "sha256": "7b7c41c6c6347731321bd4218309beca9905f4e36255313f25b4c3701549df5f"
+      "size": 23911,
+      "sha256": "adbf319c33a430b8d7b36b7acb0f1a0d8a9fbaf00076d8818caf16ee3cdd088f"
     },
     {
       "path": "Source/Demo_Amiga_Boing/BoingVisualization.h",
@@ -470,29 +484,49 @@
       "sha256": "5603be1c531f64b80399a4768471878d7cfd4c6513e6a53cd8f97b5bfa4c07de"
     },
     {
-      "path": "THIRD_PARTY_NOTICES.md",
-      "size": 1769,
-      "sha256": "bd7d79a360575bedde5e5a159b8c222c8df55f33fbaa6aa20ee0e832bb74365a"
+      "path": "TODO.md",
+      "size": 3881,
+      "sha256": "c08abcccbc3c27f846bc54b16925e4ca9af9becb659fb8c6d33828704c2b4b70"
     },
     {
-      "path": "TRADEMARKS.md",
-      "size": 547,
-      "sha256": "3d33a06b0d7625b0901efdec4474223e2df1697776e97780d0208063815721d8"
+      "path": "docs/DEVELOPER_GUIDE.md",
+      "size": 7859,
+      "sha256": "7f3640af996e8f133273c848de2b39ed5e92ef93891451c741145da13277c9bc"
     },
     {
-      "path": "docs/LICENSE.md",
-      "size": 1702,
-      "sha256": "40d04a3b5b4688f73654a5caf5bda2c202da2ba4dd3cf038d8a8a5272cdb3d8b"
+      "path": "docs/GITHUB_MAINTENANCE.md",
+      "size": 1641,
+      "sha256": "b077d43c29ad3cf7e32ed6c4f6390e7c315aa8b4d8732303b23067195fd51798"
     },
     {
-      "path": "docs/PUBLICATION_DECISIONS.md",
-      "size": 1804,
-      "sha256": "8f12bac45d5c2f632ca7b414df42c0e055b1ed47724a1e05c9d9cc8c060b8726"
+      "path": "docs/INSTALLATION.md",
+      "size": 1957,
+      "sha256": "769fed78b9f7a58f4f066e763b78ea6233694a1eee7712f486df8f4ff0ce7d3a"
     },
     {
-      "path": "docs/THIRD_PARTY_NOTICES.md",
-      "size": 1769,
-      "sha256": "bd7d79a360575bedde5e5a159b8c222c8df55f33fbaa6aa20ee0e832bb74365a"
+      "path": "docs/PUBLICATION_RECORD.md",
+      "size": 38265,
+      "sha256": "e0076981143bf861c2463c18642a41699b533eb7d47f3ceed90bc0ef356b1276"
+    },
+    {
+      "path": "docs/RELEASE_PACKAGING.md",
+      "size": 15552,
+      "sha256": "851b93a992540c9a89658bdc94197ec5551c92925a93490f3f4e419298802f3e"
+    },
+    {
+      "path": "docs/TEST_RESULTS.md",
+      "size": 99099,
+      "sha256": "9110b7dbcf4b2b39eff0125d92fd0281ea7219a5e71389f6094d9af80bf8cb69"
+    },
+    {
+      "path": "docs/V030_ACCEPTANCE_CHECKLIST.md",
+      "size": 19529,
+      "sha256": "bb3cc030a77d92edfa44e2d5a90ec0f7bdbd01f8584a198c770241f1226b9856"
+    },
+    {
+      "path": "docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md",
+      "size": 4987,
+      "sha256": "51508522c0b0531a8207576569baded89d3b1c222f1638dfa8dd6cc32f841088"
     },
     {
       "path": "installer/Amiga-Boing.iss",
@@ -551,8 +585,8 @@
     },
     {
       "path": "tools/boing_alpha6_trials.py",
-      "size": 10008,
-      "sha256": "09a831a58b425750367788c6ff73b77bf64ecc20ca8c84e82800cb35a2e9b564"
+      "size": 10024,
+      "sha256": "6eec48bc812c034ba5222d52ddb65b9347df5f61904f7698dc984932132e5c94"
     },
     {
       "path": "tools/boing_alpha7_quality.py",
@@ -581,13 +615,13 @@
     },
     {
       "path": "tools/boing_qualification_checks.py",
-      "size": 28817,
-      "sha256": "6551856da0023ea04ca205260f179a452d7640f8cec510169f365c0a7576ad8a"
+      "size": 29404,
+      "sha256": "7147f4d1d01052250b0db2c4915f6145f1a0f007c26c9ebd7d74a17e0327250f"
     },
     {
       "path": "tools/boing_qualification_editor.py",
-      "size": 61777,
-      "sha256": "93f37bcca41eeb7fb4d625240bdb326c3cd9c770f1d4d296f582d19b1ee0643e"
+      "size": 62232,
+      "sha256": "1ab89e73db447052ca72df1b675b073aa0c97640788646051ecaa4fd0cfca213"
     },
     {
       "path": "tools/boing_qualification_rate.py",
@@ -716,8 +750,8 @@
     },
     {
       "path": "tools/package_v020.py",
-      "size": 67934,
-      "sha256": "098518bd6684045c2aa9181c672b1a78c2247f835b5b7b107870f25ef2f2bd80"
+      "size": 70704,
+      "sha256": "07550ffc6231798db9baea9db34a64c114e96224fdce078c25801708963ccf1a"
     },
     {
       "path": "tools/promote_boing_v090.py",
@@ -726,8 +760,8 @@
     },
     {
       "path": "tools/qualify_boing.py",
-      "size": 22410,
-      "sha256": "0c7fc0488a804597f8a450102c8bc388108000b9482202879c99f2c790355843"
+      "size": 22476,
+      "sha256": "2045586d62e59aa4cfc71c46710a838c8068007fc59d8b9d42766c777025c23b"
     },
     {
       "path": "tools/qualify_boing_win64.py",
@@ -736,8 +770,8 @@
     },
     {
       "path": "tools/reconstruct_boing_history.py",
-      "size": 15726,
-      "sha256": "f754a93ccd957963f9436f78b6bf11cf5935548c867a12400022825e8722edde"
+      "size": 15900,
+      "sha256": "16d050ccd8a786f1ca66e2d0387041ccd84757c0bdc758225b816028f204a3f7"
     },
     {
       "path": "tools/record_boing_loopback.py",
@@ -816,8 +850,13 @@
     },
     {
       "path": "tools/test_package_v020.py",
-      "size": 8542,
-      "sha256": "e9576d89a9aab7183f05f7754a9f913901a1019ed800dc6e8634ec8cd9ed73c6"
+      "size": 10144,
+      "sha256": "c9cfd7652e31f81321352682230f5fdab2a60575616db57c215038db15ad1fe4"
+    },
+    {
+      "path": "tools/test_public_release_checksums.py",
+      "size": 2716,
+      "sha256": "2c15a9462c739c277d0e822786fe3b7e4a35d2bd61a097414b558a338837c5f9"
     },
     {
       "path": "tools/test_qualify_boing.py",
@@ -834,6 +873,5 @@
       "size": 2950,
       "sha256": "dc8d766c54f96706e09eb40469c65a38459f9f6fd55cf5e81f5ff47f53d5d831"
     }
-  ],
-  "stage": "Public licensing was applied after the original internal acceptance."
+  ]
 }

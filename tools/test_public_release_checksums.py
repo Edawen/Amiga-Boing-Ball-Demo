@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Required Notice: Copyright © 2026 Edward Teach Computing. All rights reserved.
 """Exercise the public checksum generator using small, independent fixtures."""
 
 import hashlib

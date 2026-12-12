@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.1.0-beta.2
+
+- Widen F1 controls based on viewport size and add a menu that jumps to existing categories without rebuilding drafts.
+- Describe each benchmark next to its selector and separate trial setup and restoration text.
+- Outline educational trajectories and increase the contrast, size, and spacing of lower-right physics telemetry.
+- Pass the full Release qualification and complete independent technical acceptance of the frozen source.
+
+## Development suspension
+
+- Recorded technical acceptance of v1.1.0-beta.1 and prepared its standalone Win64 portable and Inno Setup distributions from the frozen accepted source.
+- Established local historical reconstruction, preservation checks, GitHub maintenance policy and the [development resumption checkpoint](RESUME_DEVELOPMENT.md). Public licensing and distribution approval remain outstanding.
+
 ## v1.1.0-beta.1
 
 - Add temporary screensaver presentation with application-local idle activation, scoped input dismissal and ordinary runtime restoration.

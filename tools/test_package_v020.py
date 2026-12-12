@@ -7,14 +7,39 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import zipfile
 
-from tools.package_v020 import (BETA1, BETA1_REVIEW_FILES, MANIFEST, add_animation_evidence, add_performance_evidence,
-                                alpha2_material_evidence, beta1_runtime_evidence, file_record, verify_archive, verify_png)
+from tools.package_v020 import (BETA1, BETA1_REVIEW_FILES, BETA2_USABILITY_CAPTURES, MANIFEST, add_animation_evidence,
+                                add_performance_evidence, alpha2_material_evidence, beta1_runtime_evidence,
+                                beta2_usability_evidence, file_record, verify_archive, verify_png)
 
 
 class PackagingTests(unittest.TestCase):
     """Check manifest coverage, hashes, and archive path validation."""
+
+    def test_beta2_binds_native_usability_inventory_to_current_run(self):
+        """Require matching current capture hashes and pass the expected sizes to PNG verification."""
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            images = {}
+            for name in BETA2_USABILITY_CAPTURES:
+                data = name.encode()
+                (folder / name).write_bytes(data)
+                images[name] = file_record(name, data)["sha256"]
+            review = {"run_id": "current", "status": "PASS", "reviewer": "Fixture", "observations": "Test",
+                      "images": images}
+            (folder / "review.json").write_text(json.dumps(review), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "current Release run"):
+                beta2_usability_evidence(folder, {"run_id": "previous"})
+            with patch("tools.package_v020.verify_png") as verify:
+                paths = beta2_usability_evidence(folder, {"run_id": "current"})
+                self.assertEqual(set(paths), {"review.json", *images})
+                for name, size in BETA2_USABILITY_CAPTURES.items():
+                    verify.assert_any_call(folder / name, size)
+                (folder / "telemetry-1080p.png").write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "changed after review"):
+                    beta2_usability_evidence(folder, {"run_id": "current"})
 
     def test_beta1_requires_current_hashed_cooked_evidence(self):
         """Reject stale fingerprints, missing native evidence and changed file contents."""

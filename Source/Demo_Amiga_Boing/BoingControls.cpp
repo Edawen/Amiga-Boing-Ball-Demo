@@ -18,6 +18,7 @@
 #include "GeneralProjectSettings.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/DefaultValueHelper.h"
@@ -28,6 +29,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SComboBox.h"
+#include "Widgets/Input/SComboButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
@@ -173,8 +175,10 @@ public:
         BuildBallSet();
         Sections->AddSlot().AutoHeight()[SAssignNew(SceneEditor, SBoingSceneEditor).Owner(Owner)
             .IsEnabled_Lambda([this] { return CanEditConfiguration(); })];
+        Categories.Emplace(TEXT("Room and lighting"), SceneEditor, nullptr);
         Sections->AddSlot().AutoHeight()[SAssignNew(CameraSlot, SBox)
             .IsEnabled_Lambda([this] { return CanEditConfiguration(); })];
+        Categories.Emplace(TEXT("Camera"), CameraSlot, nullptr);
         Section(TEXT("Graphics Quality"));
         auto Presets = SNew(SHorizontalBox);
         for (int32 Index = 0; Index < 4; ++Index)
@@ -255,8 +259,7 @@ public:
 
         BuildPresets();
         Section(TEXT("About and application"));
-        // The panel width is fixed in Slate units. Reserve the wrapped height during prepass.
-        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).WrapTextAt(320.0f)];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).AutoWrapText(true)];
         Body->AddSlot().AutoHeight().Padding(0, 6)[Button(TEXT("Restore defaults"), [this] {
             LoadPreset(FBoingPresetLibrary::FactoryId(TEXT("demonstration")));
         })];
@@ -269,7 +272,13 @@ public:
         }
         ChildSlot
         [
-            SNew(SBox).WidthOverride(368).MaxDesiredHeight_Lambda([this] {
+            SNew(SBox).WidthOverride_Lambda([this] {
+                int32 Width = 1920, Height = 1080;
+                if (Player.IsValid()) Player->GetViewportSize(Width, Height);
+                const float Available = Width / (ViewportScale(Player.Get()) * ManualScale());
+                return FOptionalSize(FMath::Max(1.0f,
+                    FMath::Min(Available - 32.0f, FMath::Clamp(Available * 0.30f, 300.0f, 540.0f))));
+            }).MaxDesiredHeight_Lambda([this] {
                 int32 W = 0, H = 0;
                 if (Player.IsValid()) Player->GetViewportSize(W, H);
                 const float LayoutScale = ViewportScale(Player.Get()) * ManualScale();
@@ -283,7 +292,12 @@ public:
                 [
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-                    [Button(TEXT("Close controls"), [this] { SetOpen(false); })]
+                    [SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)
+                        [SNew(SComboButton).OnGetMenuContent(this, &SBoingPanel::CategoryMenu)
+                            .ButtonContent()[SNew(STextBlock).Text(Label(TEXT("Jump to category")))]]
+                        + SHorizontalBox::Slot().AutoWidth()
+                        [Button(TEXT("Close controls"), [this] { SetOpen(false); })]]
                     + SVerticalBox::Slot().AutoHeight()
                     [
                         SNew(SVerticalBox).Visibility_Lambda([this] {
@@ -309,7 +323,7 @@ public:
                         ]
                     ]
                     + SVerticalBox::Slot().FillHeight(1)
-                    [SNew(SScrollBox) + SScrollBox::Slot()[Sections.ToSharedRef()]]
+                    [SAssignNew(CategoryScroll, SScrollBox) + SScrollBox::Slot()[Sections.ToSharedRef()]]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
                     [SNew(STextBlock).Text_Lambda([this] { return CurrentFeedback(); })
                         .ColorAndOpacity(FSlateColor(FLinearColor(0.55f, 0.82f, 1))).AutoWrapText(true)]
@@ -864,8 +878,11 @@ private:
         PresentationNumber(TEXT("Seconds per trial"), 1, 300, [this] { return BenchmarkSeconds; },
             [this](double Value) { BenchmarkSeconds = Value; return true; });
         ToolToggle(TEXT("Fixed initial pose"), bBenchmarkFixed);
-        Body->AddSlot().AutoHeight().Padding(0, 5)[SNew(STextBlock).AutoWrapText(true).Text(Label(
-            TEXT("Trials settle for 3 seconds. Moving trials start at the configured initial state. Your pre-trial motion and camera are restored.")))];
+        Body->AddSlot().AutoHeight().Padding(0, 5)[SNew(STextBlock).AutoWrapText(true)
+            .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 12))
+            .Text_Lambda([this] { return Label(BenchmarkDescription(BenchmarkProfile)); })];
+        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[SNew(STextBlock).AutoWrapText(true)
+            .Text(Label(TEXT("Each trial settles for 3 seconds before measuring. Moving trials start at the configured initial pose. Your camera and motion are restored when the benchmark ends.")))];
         Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
             [ActionButton(Label(TEXT("Start benchmark")), [this] {
@@ -1050,16 +1067,56 @@ private:
         return FText::FromString(Monitor ? Monitor->Name : TEXT("Requested monitor"));
     }
 
-    /** Start one independently collapsible category. */
+    /** Explain only what the selected benchmark measures. Trial settings are shown separately. */
+    static const TCHAR* BenchmarkDescription(EBoingBenchmarkProfile Profile)
+    {
+        switch (Profile)
+        {
+        case EBoingBenchmarkProfile::Quick:
+            return TEXT("A short frame-time check of the current scene.");
+        case EBoingBenchmarkProfile::Standard:
+            return TEXT("A longer sample of the current scene for routine comparisons.");
+        case EBoingBenchmarkProfile::Extended:
+            return TEXT("A sustained sample of the current scene to expose occasional slow frames.");
+        case EBoingBenchmarkProfile::MultiBall:
+            return TEXT("Compare performance as the number of balls increases.");
+        case EBoingBenchmarkProfile::Graphics:
+            return TEXT("Compare Low, Medium, High, and Ultra in the same scene.");
+        case EBoingBenchmarkProfile::Audio:
+            return TEXT("Compare the current scene with collision audio enabled and disabled.");
+        case EBoingBenchmarkProfile::Current:
+            return TEXT("Measure the active demonstration with its current settings.");
+        }
+        return TEXT("");
+    }
+
+    /** Build a keyboard-accessible index that jumps to the original widgets and preserves drafts. */
+    TSharedRef<SWidget> CategoryMenu()
+    {
+        FMenuBuilder Menu(true, nullptr);
+        for (int32 Index = 0; Index < Categories.Num(); ++Index)
+        {
+            Menu.AddMenuEntry(Label(*Categories[Index].Name), FText::GetEmpty(), FSlateIcon(),
+                FUIAction(FExecuteAction::CreateLambda([this, Index] {
+                    const FCategory& Target = Categories[Index];
+                    if (Target.Area) Target.Area->SetExpanded(true);
+                    CategoryScroll->ScrollDescendantIntoView(Target.Anchor, false, EDescendantScrollDestination::TopOrLeft);
+                })));
+        }
+        return Menu.MakeWidget();
+    }
+
+    /** Start one independently collapsible category and register its navigation anchor. */
     void Section(const TCHAR* Text, bool bCollapsed = true, TAttribute<bool> Enabled = true, bool bRuntimeTools = false)
     {
         Body = SNew(SVerticalBox).IsEnabled_Lambda([this, Enabled, bRuntimeTools] {
             return Enabled.Get() && (bRuntimeTools || CanEditConfiguration());
         });
-        Sections->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
-        [SNew(SExpandableArea).AreaTitle(Label(Text)).InitiallyCollapsed(bCollapsed)
+        auto Area = SNew(SExpandableArea).AreaTitle(Label(Text)).InitiallyCollapsed(bCollapsed)
             .HeaderPadding(FMargin(7, 8)).Padding(FMargin(6, 4))
-            .BodyContent()[Body.ToSharedRef()]];
+            .BodyContent()[Body.ToSharedRef()];
+        Sections->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Area];
+        Categories.Emplace(Text, Area, Area);
     }
 
     /** Describe the actual mapped changes and authored Ultra restore. */
@@ -2216,6 +2273,15 @@ private:
     UBoingWorldSubsystem* Owner = nullptr;
     TWeakObjectPtr<APlayerController> Player;
     TSharedPtr<SVerticalBox> Body, Sections;
+    // The scroll anchors are presentation widgets, so jumping never recreates their drafts.
+    struct FCategory
+    {
+        FString Name;
+        TSharedPtr<SWidget> Anchor;
+        TSharedPtr<SExpandableArea> Area;
+    };
+    TArray<FCategory> Categories;
+    TSharedPtr<SScrollBox> CategoryScroll;
     TSharedPtr<SBoingScreensaverEditor> ScreensaverEditor;
     TSharedPtr<SBoingSceneEditor> SceneEditor;
     TSharedPtr<SBoingCameraEditor> CameraEditor;

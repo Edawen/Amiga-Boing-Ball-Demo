@@ -23,6 +23,7 @@ TEXT = {".py", ".md", ".ini", ".json", ".txt", ".h", ".cpp", ".cs", ".ps1", ".is
 PRIVATE = re.compile(r"(?:[A-Z]:[/\\](?:marks|Users[/\\]marks)(?:[/\\]+[^\s`<>\"|]*)?)", re.I)
 SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[A-Z0-9]{16}")
 LINK = re.compile(r"(!?)\[([^\]\n]*)\]\(([^)\n]+)\)")
+RESERVED_WINDOWS_NAME = re.compile(r"^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)", re.I)
 ROOT_FILES = {"AGENTS.md", "CHANGELOG.md", "HANDOFF.md", "README.md", "TODO.md",
               "Demo_Amiga_Boing.uproject", "etc-identity.json"}
 PROHIBITED = {"mcptests", "binaries", "intermediate", "saved", "deriveddatacache", ".git",
@@ -56,8 +57,9 @@ def read_verified(archive, expected_hash, version, root, manifest_name="RELEASE_
             name = item.filename
             parts = name.split("/")
             if (len(parts) < 2 or parts[0] != root
-                    or any(not part or part in {".", ".."} or part.endswith((" ", ".")) for part in parts)
-                    or re.search(r"[\\:\x00-\x1F]", name) or item.is_dir()
+                    or any(not part or part in {".", ".."} or part.endswith((" ", "."))
+                           or RESERVED_WINDOWS_NAME.match(part) for part in parts)
+                    or re.search(r'[\\:<>"|?*\x00-\x1F]', name) or item.is_dir()
                     or stat.S_ISLNK(item.external_attr >> 16)):
                 raise ValueError(f"Unsafe archive member {name!r}")
             rel = "/".join(parts[1:])

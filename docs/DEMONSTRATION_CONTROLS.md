@@ -2,6 +2,8 @@
 
 Edward Teach Computing. Copyright © 2026 Edward Teach Computing. All rights reserved.
 
+Press **F1** to open the controls. Use **Jump to category** to scroll directly to a section. The menu expands ordinary sections and keeps your existing fields and drafts. The room and camera groups retain their own subheadings. You can also scroll and expand sections directly.
+
 Pause freezes the simulation clock and presented ball. Resume continues with any fractional fixed-step remainder from before the pause. Step is available while paused and advances precisely 1/120 simulated second. Playback rates are 0.25×, 0.5×, 1× and 2×. They change the number of fixed steps scheduled over real time. Unreal UI, camera rendering, and diagnostics continue to run during a demonstration pause.
 
 Reset restores the configured start position, velocity, mesh orientation, elapsed time and per-face impact counters. It retains the current pause state. Physics changes take effect together through **Apply physics and reset**. Playback rate, view, rendering and appearance apply live.

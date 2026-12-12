@@ -13,7 +13,9 @@
 #include "Styling/CoreStyle.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SDPIScaler.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -21,6 +23,7 @@ namespace
 {
 using namespace Boing::Visualization;
 constexpr int32 HistoryLineBudget = 1536;
+constexpr float TelemetryTextWidth = 385.0f;
 constexpr double DrawPeriod = 1.0 / 30;
 constexpr double TextPeriod = 0.25;
 
@@ -260,7 +263,7 @@ private:
         }
     }
 
-    /** Add a compact hit-test-invisible overlay once the actual game viewport is available. */
+    /** Mount the lower-right readout with an independent heading and a wrapped, stable text column. */
     void BindOverlay(const FBoingPresetValue& Value)
     {
         if (!Overlay)
@@ -272,8 +275,18 @@ private:
             Overlay = SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
                 + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(14)
                 [SAssignNew(Scaler, SDPIScaler)
-                    [SAssignNew(Border, SBorder).Padding(10).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
-                        [SAssignNew(Text, STextBlock).Text(Summary)]]];
+                    [SAssignNew(Border, SBorder).Padding(FMargin(16, 12)).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+                        [SNew(SBox).WidthOverride(TelemetryTextWidth)
+                            [SNew(SVerticalBox)
+                                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 7)
+                                [SNew(STextBlock).Text(FText::FromString(TEXT("Physics telemetry")))
+                                    .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 17))
+                                    .ColorAndOpacity(FLinearColor(0.78f, 0.89f, 1.0f))]
+                                + SVerticalBox::Slot().AutoHeight()
+                                [SAssignNew(Text, STextBlock).Text(Summary)
+                                    .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 14))
+                                    .ColorAndOpacity(FLinearColor::White).WrapTextAt(TelemetryTextWidth)
+                                    .LineHeightPercentage(1.15f)]]]]];
             Viewport->AddViewportWidgetContent(Overlay.ToSharedRef(), 39);
         }
         if (OldScale != Value.Settings.Scale)
@@ -284,7 +297,7 @@ private:
         if (OldOpacity != Value.Settings.Opacity)
         {
             OldOpacity = Value.Settings.Opacity;
-            Border->SetBorderBackgroundColor(FLinearColor(0.028f, 0.042f, 0.066f, OldOpacity * 0.9));
+            Border->SetBorderBackgroundColor(FLinearColor(0.020f, 0.032f, 0.052f, 0.35 + OldOpacity * 0.63));
         }
     }
 
@@ -299,10 +312,18 @@ private:
     }
 
     /** Queue a presentation line on top of room occlusion so depth never suggests a false contact. */
-    void Line(FVector Start, FVector End, FColor Color)
+    void Line(FVector Start, FVector End, FColor Color, bool bTrajectory = false)
     {
         if (!Start.Equals(End, 0.01))
-            Lines.Emplace(Start, End, FLinearColor(Color), -1.0f, static_cast<float>(Profile.LineWidth), SDPG_Foreground);
+        {
+            const float Width = static_cast<float>(Profile.LineWidth);
+            if (bTrajectory)
+            {
+                // Keep the profile color and dash spacing. The dark casing separates both from bright grid cells.
+                Lines.Emplace(Start, End, FLinearColor(0.015f, 0.022f, 0.035f), -1.0f, FMath::Max(2.5f, Width) + 2.0f, SDPG_Foreground);
+            }
+            Lines.Emplace(Start, End, FLinearColor(Color), -1.0f, bTrajectory ? FMath::Max(2.5f, Width) : Width, SDPG_Foreground);
+        }
     }
 
     /** Draw a finite arrow with a 3D head. The displacement is already in centimeters. */
@@ -335,9 +356,9 @@ private:
             const int32 Count = Track.History.Num();
             const int32 Stride = FMath::Max(1, FMath::DivideAndRoundUp(Count - 1, MaxSegments));
             for (int32 From = 0; From + 1 < Count; From += Stride)
-                Line(Track.History.At(From), Track.History.At(FMath::Min(From + Stride, Count - 1)), Profile.HistoryColor);
+                Line(Track.History.At(From), Track.History.At(FMath::Min(From + Stride, Count - 1)), Profile.HistoryColor, true);
             for (int32 I = 1; I < Track.Forecast.Num(); ++I)
-                Line(Track.Forecast[I - 1], FMath::Lerp(Track.Forecast[I - 1], Track.Forecast[I], 0.55), Profile.PredictionColor);
+                Line(Track.Forecast[I - 1], FMath::Lerp(Track.Forecast[I - 1], Track.Forecast[I], 0.55), Profile.PredictionColor, true);
             if (Profile.bVelocity)
                 Arrow(Track.Position, (Track.Velocity * (0.22 * Profile.VectorScale)).GetClampedToMaxSize(320), Profile.VelocityColor);
             if (Profile.bSpin)
@@ -376,7 +397,7 @@ private:
     /** Present one selected body, an optional system total, and the latest actual contact. */
     void UpdateSummary(double Seconds, double Gravity)
     {
-        FString Output = FString::Printf(TEXT("Physics observations   %.2f s"), Seconds);
+        FString Output = FString::Printf(TEXT("Simulation time   %.2f s"), Seconds);
         const auto* Selected = Tracks.FindByPredicate([](const auto& Track) { return Track.bSelected; });
         if (!Selected)
             Output += TEXT("\nSelected ball is absent from this set.");
@@ -387,7 +408,7 @@ private:
             {
                 Output += TEXT("\n");
                 if (Profile.bHistory) Output += TEXT("Solid: recorded motion");
-                if (Profile.bHistory && Profile.bPrediction) Output += TEXT("   ");
+                if (Profile.bHistory && Profile.bPrediction) Output += TEXT("\n");
                 if (Profile.bPrediction) Output += FString::Printf(TEXT("Dashed: forecast %.2f s"), HorizonShown);
             }
             if (Profile.bVelocity || Profile.bSpin || Profile.bGravity)
@@ -401,7 +422,7 @@ private:
             {
                 const auto Section = [](const TCHAR* Name, const FEnergyMomentum& Terms)
                 {
-                    return FString::Printf(TEXT("\n%s KE %.2f  PE %.2f  E %.2f  Spin %.2f J\nP (%.2f, %.2f, %.2f) kg m/s"),
+                    return FString::Printf(TEXT("\n\n%s energy (J)\nKinetic %.2f   Potential %.2f\nMechanical %.2f   Spin %.2f\nMomentum (%.2f, %.2f, %.2f) kg m/s"),
                         Name, Terms.Kinetic, Terms.Potential, Terms.Mechanical(), Terms.Rotational,
                         Terms.Momentum.X, Terms.Momentum.Y, Terms.Momentum.Z);
                 };
@@ -424,7 +445,7 @@ private:
             if (Profile.bCounters)
             {
                 const auto& Counts = Selected->Boundaries;
-                Output += FString::Printf(TEXT("\nBall hits  X %llu/%llu   Y %llu/%llu   Z %llu/%llu   pairs %llu"),
+                Output += FString::Printf(TEXT("\n\nWall hits (-/+)  X %llu/%llu   Y %llu/%llu   Z %llu/%llu\nBall-pair hits   %llu"),
                     Counts[0], Counts[1], Counts[2], Counts[3], Counts[4], Counts[5], Selected->Pairs);
             }
             if (Profile.bContacts && Contacts.Num())
