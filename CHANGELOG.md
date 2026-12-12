@@ -2,6 +2,8 @@
 
 ## v1.1.0-beta.2
 
+[Published Windows prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Public downloads passed SHA-256 and SHA-512 verification.
+
 - Widen F1 controls based on viewport size and add a menu that jumps to existing categories without rebuilding drafts.
 - Describe each benchmark next to its selector and separate trial setup and restoration text.
 - Outline educational trajectories and increase the contrast, size, and spacing of lower-right physics telemetry.

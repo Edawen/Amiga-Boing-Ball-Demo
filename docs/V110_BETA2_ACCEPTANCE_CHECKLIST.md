@@ -1,6 +1,6 @@
 # v1.1.0-beta.2 acceptance checklist
 
-The release owner confirmed independent technical acceptance and authorized [beta.2 publication](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Historical candidate status and evidence below record the checks at staging.
+The release owner confirmed independent technical acceptance and authorized [beta.2 publication](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). All six public assets and both published manifests passed the download checks in the [publication record](PUBLICATION_RECORD.md). The evidence below records the internal staging checks.
 
 Beta.2 is a local usability milestone based on the accepted and published beta.1. Independent review follows candidate preparation. Publication requires separate approval.
 
@@ -17,7 +17,7 @@ Beta.2 is a local usability milestone based on the accepted and published beta.1
 | Q01 | Run quick and offline qualification and confirm exact simulation equivalence | PASS | Baseline quick and GCC offline passed. Beta.2 quick, GCC native and exact 72,000-state/897-event equivalence passed. Initial beta.2 preservation failed on the accepted receipt's UTF-8 BOM. The corrected production preservation check passed. All 30 targeted Python regressions passed with the project as working directory. |
 | Q02 | Build the UE 5.8.4 Win64 Development Editor target and run PIE checks with screenshots | PASS | Compile and link passed in `v110-beta2-editor-build-no-uba.log`. The first UBA run stalled and was interrupted. `-NoUBA` succeeded with MSVC 14.51.36260 and SDK 10.0.28000.0. UBT warned that the installed MSVC is newer than preferred. Current native PIE screenshots are recorded under U04. |
 | Q03 | Run applicable regression, usability, performance and Release qualification | PASS | `v110-beta2-release-default-reviewed` passed all 13 Release checks. It revalidated the isolated default soak and ran fresh customized and screensaver soaks. The earlier Release failures are preserved. |
-| Z01 | Prepare and verify a local candidate for independent review | PASS | `releases/Amiga-Boing-v1.1.0-beta.2.zip` and its packaging receipt were copied byte for byte and compared against the original qualification-folder copies with both SHA-256 and SHA-512. The source ZIP passed all 1,157 manifest checks and fresh extraction. Independent review is pending. |
+| Z01 | Prepare and verify a local candidate for independent review | PASS | `releases/Amiga-Boing-v1.1.0-beta.2.zip` and its packaging receipt were copied byte for byte and compared against the original qualification-folder copies with both SHA-256 and SHA-512. The source ZIP passed all 1,157 manifest checks and fresh extraction. Independent technical acceptance was confirmed. |
 | Z02 | Preserve separate unverified clean-machine and elevated all-users compatibility status | NOT TESTED | Neither compatibility check was run. |
 | Z03 | Prepare and verify Windows and documentation distributions and both checksum manifests | PASS | Shipping build and cook from frozen source, native 1080p and 4K runtime checks, current-user Setup metadata and install/uninstall with 85 payload hashes, documentation extraction and local links, and identical dual coverage of the four distribution artifacts passed. See `Saved/b2dist/beta2-distribution-verification.json`. |
 

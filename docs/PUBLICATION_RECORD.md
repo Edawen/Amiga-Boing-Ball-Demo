@@ -4,6 +4,19 @@
 
 [Amiga Boing v1.1.0 Beta 2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) is an independently accepted Windows prerelease. Its public source has the approved license overlay and excludes internal qualification evidence. The public download manifests cover all four distribution files.
 
+All six beta.2 release assets were downloaded anonymously from GitHub. Both published checksum manifests verified all four distributions. The prior 18 releases, 18 annotated tags and 73 assets matched the historical inventory. The catalog now contains 19 releases, 19 annotated tags and 79 public assets. Both checksum algorithms cover 41 distributions.
+
+Annotated tag object `fd74eaae1f174c086e6ed78168c5a38ad967df974a90e8b0ced8c9ada828cc12` points to [source commit](https://github.com/Edawen/Amiga-Boing-Ball-Demo/commit/890bbb5b15068ebf9513e87e8b19587a9a36577b838f0ddd226ed6aab1b0895f). Public verification completed at 2026-12-12T16:22:16.668074+00:00.
+
+| Published asset | Bytes | SHA-256 | SHA-512 |
+| --- | ---: | --- | --- |
+| [Amiga-Boing-v1.1.0-beta.2-Documentation.zip](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Documentation.zip) | 9,101,910 | `ae55fa0f1a9bd2991d6043bc786bf6f48b5721d121027dde729eefe2d21fe011` | `79494f95080901ef4760cebb63885be841ea86d3ef55b401c324280d31046a135a38dbea15a4e9f1605fca7b777d38701ad15196bc926ac3347e5255933c9055` |
+| [Amiga-Boing-v1.1.0-beta.2-Source.zip](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Source.zip) | 20,192,094 | `d061aa4cc6a84ab9a4028b253c04d9d780d7189c1ae4e212d9c12c3f1bfb79f7` | `5368d6d8b74e40b79c418271b08dcfaf326cd3015074c11042368904e3a0ad21dc26b02891734d4390d8c93590ed9dd2b5388e2059208914d9b404abf73da369` |
+| [Amiga-Boing-v1.1.0-beta.2-Win64-Setup.exe](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64-Setup.exe) | 294,928,768 | `d8736fa70c0f484e3bdca42b3aa7d2bcd0512add428661ede68ace3b29b2ee7b` | `437a25d98971e1f08124a49c20fe247c1306486700584e1d3fd61f0502b611857678182f80eaa40d12c929425e0f3125be07bbe7dfe6c58fce8c58ade3d144ff` |
+| [Amiga-Boing-v1.1.0-beta.2-Win64.zip](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64.zip) | 336,817,354 | `cdd80b5316c8f6d50e990d61658203ef75ab1b6f1e6ac34b00adf56802bdc85f` | `3451b8e33639e924cdd9bd0ea725effd5e08cd2448541cbf374051f1b608ae324bb2ea3925e9595b46a63d99a57ee5954bb9c0e88b9d404d1088752ac70d38d8` |
+| [SHA256SUMS.txt](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA256SUMS.txt) | 423 | `93d2f7b58b57d379610638ae7da0474f67627acf28a59c19e01b5f17be0fce88` | `69e0e17b7fe0467c0db22f5dfe7825432336848d0bc2fa457eb8a384d1fec482ec1684297cffed5da829e6f3731a883b2d00b7a7df55e69a871a02ce39082479` |
+| [SHA512SUMS.txt](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA512SUMS.txt) | 679 | `448c0c268caf53f71907c1a82186c47e94dc0e230c180251dab46560afe67722` | `346033e007b8efd969a05ba2348bc4c33530bce3e3d243174b810a9e46dbc8ffaf379acef138e6093c95d79839881d76348b46df6ec47f9c010d4bc55efb6271` |
+
 
 Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. Development remains suspended.
 

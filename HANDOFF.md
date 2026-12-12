@@ -6,14 +6,16 @@ The verified Shipping ZIP and Inno Setup executable were built from the frozen b
 
 The accepted internal source SHA-256 is `71b7c399a5885f4a97bb48d06b420eff9a3cf8f01f4fb1fa7a9255636f32e6a3`. Public distributions require both checksum manifests. See the [verification guide](docs/DOWNLOAD_VERIFICATION.md) and [resume checkpoint](RESUME_DEVELOPMENT.md). Further development requires release-owner authorization. The identity cleanup remains in [TODO](TODO.md).
 
+All six GitHub assets passed anonymous download and hash verification. The four distributions match both published manifests.
+
 ## Historical checkpoints
 
 
 Public distributions require both `SHA256SUMS.txt` and `SHA512SUMS.txt`. Follow the [public release checksum policy](docs/RELEASE_PACKAGING.md#public-release-checksum-policy) and retain the original SHA-256 internal evidence. Development remains suspended.
 
-## Public release checkpoint
+## Historical beta.1 public release checkpoint
 
-Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. The [public repository](https://github.com/Edawen/Amiga-Boing-Demo) has 18 annotated [version tags](https://github.com/Edawen/Amiga-Boing-Demo/tags), and the [release catalog](https://github.com/Edawen/Amiga-Boing-Demo/releases) has 18 published releases with 55 publicly downloaded, hash-verified assets. The [beta.1 release](https://github.com/Edawen/Amiga-Boing-Demo/releases/tag/v1.1.0-beta.1) is the current Windows prerelease. The public Git repository uses SHA-256 object IDs. The original internal archives and accepted checksums retain their original scope. Development stays suspended. Further publication or development requires its own authorization.
+Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. The [public repository](https://github.com/Edawen/Amiga-Boing-Demo) has 18 annotated [version tags](https://github.com/Edawen/Amiga-Boing-Demo/tags), and the [release catalog](https://github.com/Edawen/Amiga-Boing-Demo/releases) has 18 published releases with 55 publicly downloaded, hash-verified assets. The [beta.1 release](https://github.com/Edawen/Amiga-Boing-Demo/releases/tag/v1.1.0-beta.1) was the recommended Windows prerelease at that checkpoint. The public Git repository uses SHA-256 object IDs. The original internal archives and accepted checksums retain their original scope. Development stays suspended. Further publication or development requires its own authorization.
 
 The release owner accepted v1.1.0-beta.1 and suspended feature development. The frozen source under `releases/Amiga-Boing-v1.1.0-beta.1.zip` has SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. See the [technical acceptance receipt](docs/V110_BETA1_TECHNICAL_ACCEPTANCE_RECEIPT.md) and [resume prompt](RESUME_DEVELOPMENT.md).
 

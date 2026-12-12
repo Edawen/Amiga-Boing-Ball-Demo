@@ -58,4 +58,4 @@ Beta.2 passed independent technical acceptance. See the [published prerelease](h
 
 ## Beta.2 usability review
 
-The category menu, benchmark descriptions, outlined trajectories, and lower-right telemetry passed native 1080p and 4K PIE review. All 13 Release checks passed. The source ZIP, packaging receipt, Win64 ZIP, Setup executable, documentation ZIP and both checksum manifests are verified in `releases/` and pending independent acceptance. Clean-machine and elevated all-users installer compatibility remain open. See the [acceptance checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md).
+Beta.2 usability and all 13 Release checks passed. [Public beta.2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) is verified under both checksum algorithms. Clean-machine and elevated all-users installer compatibility remain open. See the [acceptance checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md).
