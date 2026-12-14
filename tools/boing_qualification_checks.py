@@ -11,7 +11,7 @@ import sys
 import wave
 import zipfile
 
-from tools.qualify_boing import Blocked, ROOT, Test, digest, json_write, project_version
+from tools.qualify_boing import Blocked, ROOT, Test, digest, json_write, includes_v110_milestone, project_version
 
 
 ACCEPTED = {
@@ -34,6 +34,11 @@ ACCEPTED = {
     "1.1.0-alpha.7": "5159a2ec1e262a91de4f0764197652f898b239f2401f0edce14033e1549b724f",
     "1.1.0-beta.1": "8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e",
     "1.1.0-beta.2": "71b7c399a5885f4a97bb48d06b420eff9a3cf8f01f4fb1fa7a9255636f32e6a3",
+}
+FROZEN_RC2 = {
+    "name": "Amiga-Boing-v1.1.0-rc.2.zip", "bytes": 538151131,
+    "sha256": "6c4aaa62f0476b37e0714be5d860166869960ee1ad6b6cada8383262a4b4b225",
+    "sha512": "3086fd6a4aad41dafe4cd1e26238af0fd25edd90b1739fec2774c91682880644b075e428211a696a8e19440b28318e26bf7a022997831e745b6da46fc0c648a4",
 }
 FROZEN_RC1_SHA256 = "5610606b2d76627c0943b62f0bd8112b498ec2e3bddfafe95f7d267ddc4d198c"
 ACCEPTED_WIN64 = {
@@ -94,7 +99,7 @@ def wav_formats(run):
                     1, 2, 48000, "NONE") or source.getnframes() <= 0:
                 raise ValueError(f"Unexpected WAV format: {path.name}")
             results[name] = {"frames": source.getnframes(), "sha256": digest(path)}
-    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(project_version(), "alpha.6"):
         for bank in ("Retro", "Soft", "Metallic", "Bells"):
             for kind in ("Floor", "Wall", "Ceiling", "Pair", "Front"):
                 name = f"SW_Boing{bank}{kind}"
@@ -137,7 +142,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}
+    alpha3 = includes_v110_milestone(project_version(), "alpha.3")
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -212,7 +217,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(version, "alpha.1"):
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -325,6 +330,10 @@ def alpha1_preservation(run, fixtures, version):
         edits = {"BoingControls.cpp", "BoingControls.h", "BoingControlsTests.cpp", "BoingDemoSettings.cpp",
                  "BoingPresetDialogs.cpp", "BoingScreensaverRuntime.cpp", "BoingWorldSubsystem.h",
                  "Demo_Amiga_Boing.Build.cs"}
+    stable = version == "1.1.0"
+    if stable:
+        baseline = "1.1.0-rc.2"
+        edits = {"BoingControls.cpp", "BoingControlsTests.cpp", "BoingBenchmark.cpp", "BoingScreenshot.cpp"}
     if beta2:
         edits = {"BoingControls.cpp", "BoingVisualization.cpp"}
         receipt = ROOT / "releases/Amiga-Boing-v1.1.0-beta.1-technical-acceptance-receipt.json"
@@ -390,6 +399,17 @@ def alpha1_preservation(run, fixtures, version):
         baseline_path = ROOT / "releases/Amiga-Boing-v1.1.0-rc.1.zip"
         if digest(baseline_path) != FROZEN_RC1_SHA256 or (ROOT / "etc-identity.json").exists():
             raise ValueError("Frozen RC.1 source changed or the RC.2 legacy identity file remains")
+    elif stable:
+        from tools.public_release_checksums import digest_file
+
+        baseline_path = ROOT / "releases" / FROZEN_RC2["name"]
+        receipt = baseline_path.with_name(baseline_path.stem + "-technical-acceptance-receipt.json")
+        if (json.loads(receipt.read_bytes())["accepted_archive"] != FROZEN_RC2
+                or baseline_path.stat().st_size != FROZEN_RC2["bytes"]
+                or digest_file(baseline_path, "sha256", "sha512") != {
+                    name: FROZEN_RC2[name] for name in ("sha256", "sha512")}
+                or (ROOT / "etc-identity.json").exists()):
+            raise ValueError("Stable baseline source or acceptance receipt does not match frozen RC.2")
     else:
         baseline_path = verified_archive(baseline)
     with zipfile.ZipFile(baseline_path) as archive:
@@ -442,6 +462,11 @@ def alpha1_preservation(run, fixtures, version):
                "runtime_files": len(preserved), "prior_receipts": len(V100_RECEIPTS)}
     if rc2:
         details["frozen_rc1_source_sha256"] = FROZEN_RC1_SHA256
+    if stable:
+        from tools.boing_identity import verify_compiled_identity
+
+        verify_compiled_identity(ROOT / "Source/Demo_Amiga_Boing/BoingApplicationIdentity.h", version)
+        details["frozen_rc2_source"] = FROZEN_RC2
     json_write(run.path / "preservation.json", {**details, "fixture_files": fixtures, "accepted_runtime_files": preserved,
         "source_archives": ACCEPTED, "binary_archives": ACCEPTED_WIN64, "prior_receipt_hashes": V100_RECEIPTS,
         "alpha1_historical_candidate": {ALPHA1_HISTORY: ALPHA1_HISTORY_SHA256},

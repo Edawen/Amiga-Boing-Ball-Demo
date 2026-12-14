@@ -1,4 +1,4 @@
-﻿# Multi-ball architecture
+# Multi-ball architecture
 
 The world keeps the qualified single-sphere playback bridge for Modern Original and legacy working configurations. An applied Ball Set uses the independent C++ solver and the same 120 Hz cadence. The multi-ball clock advances at most 30 fixed steps each frame and carries pending simulated time into later frames. Invalid frame input, more than two seconds of pending time, or a rejected solver step pauses playback and records the failure. A reset clears the backlog.
 

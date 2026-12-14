@@ -1,5 +1,11 @@
 # Amiga Boing test results
 
+## Stable v1.1.0 qualification
+
+The actual Shipping application displayed the approved About identity and version at 1080p in the control run and with loose DefaultGame.ini, isolated generated Game.ini and command-line override attempts. Every process exited with code zero. The loose configuration was restored. Unreal automation also changed the loaded General Project Settings object in memory and verified the production About formatter remained unchanged. Windows VERSIONINFO and Setup resources were checked separately. Packaged executable sections outside the resource section and every cooked container matched the fresh stable build.
+
+The completed Python suite passed 55 tests. Both native compilers passed all five production standalone programs and the 72,000-state, 897-event comparison. All 39 Unreal automation tests and strict Editor checks passed. Stable fixed-1080p P95 measured 9.1488 ms and P99 measured 9.6696 ms against the unchanged P99 limit of 10.8663 ms. The stable run issued the P99 warning. RC.2 issued both P95 and P99 warnings, which remain recorded with its historical evidence. All 13 stable Release groups passed. Default gameplay completed 1833.764 wall-clock seconds, 1803.025 simulated seconds. Customized four-ball gameplay completed 1834.768 wall-clock seconds, 1802.550 simulated seconds, 929 pair collisions. Screensaver playlist completed 1805.925 wall-clock seconds, 1805.667 simulated seconds, 91 playlist transitions. Windows and installer results are in the [stable checklist](V110_STABLE_ACCEPTANCE_CHECKLIST.md). RC.2 measurements remain available below.
+
 ## v1.1.0-rc.2 corrective verification
 
 <!-- RC.2 final measurements -->

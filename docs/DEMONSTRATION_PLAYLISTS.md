@@ -1,4 +1,4 @@
-﻿# Demonstration playlists
+# Demonstration playlists
 
 Open **F1 → Screensaver → Playlist editor** to select a saved playlist or begin a new draft. Choose a demonstration and **Add entry**. Select an existing entry to move, duplicate, remove or change its duration. Blank duration uses the playlist default. Intervals and overrides run from 5 seconds to 24 hours. A saved playlist contains 1 to 128 entries. The same demonstration may appear more than once.
 

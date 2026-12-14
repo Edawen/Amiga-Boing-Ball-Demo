@@ -14,7 +14,7 @@
 
 #include "Engine/GameViewportClient.h"
 #include "Engine/UserInterfaceSettings.h"
-#include "GeneralProjectSettings.h"
+#include "BoingApplicationIdentity.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
@@ -43,14 +43,6 @@
 
 namespace
 {
-/** Format About from the project settings used by the Windows build. */
-FText AboutText()
-{
-    const auto* Project = GetDefault<UGeneralProjectSettings>();
-    return FText::FromString(FString::Printf(TEXT("Amiga Boing %s\n%s\n%s"),
-        *Project->ProjectVersion, *Project->CompanyName, *Project->CopyrightNotice));
-}
-
 /** Read the local Slate DPI curve for the actual render viewport size. */
 float ViewportScale(const APlayerController* Player)
 {
@@ -246,7 +238,7 @@ public:
 
         BuildPresets();
         Section(TEXT("About and application"));
-        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(AboutText()).AutoWrapText(true)];
+        Body->AddSlot().AutoHeight().Padding(0, 4)[SNew(STextBlock).Text(BoingApplicationIdentity::About()).AutoWrapText(true)];
         Body->AddSlot().AutoHeight().Padding(0, 6)[Button(TEXT("Restore defaults"), [this] {
             LoadPreset(FBoingPresetLibrary::FactoryId(TEXT("demonstration")));
         })];
@@ -2457,6 +2449,11 @@ FBoingControls::FBoingControls(UBoingWorldSubsystem& Owner, APlayerController& P
 {
     auto* Viewport = Player.GetWorld()->GetGameViewport();
     Panel = SNew(SBoingPanel, &Owner, &Player);
+    // The standalone game owns its title. Leave the editor-owned PIE title intact.
+    if (!GIsEditor && Viewport->GetWindow())
+    {
+        Viewport->GetWindow()->SetTitle(FText::FromString(BoingApplicationIdentity::Product));
+    }
     // PIE belongs to the editor. Bind only the independent game's native close route.
     if (!GIsEditor && !Viewport->OnWindowCloseRequested().IsBound())
     {

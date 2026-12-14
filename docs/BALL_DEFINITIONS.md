@@ -1,4 +1,4 @@
-﻿# Ball definitions
+# Ball definitions
 
 Alpha.2 runs one sphere. A Ball preset stores a stable ID, a name, diameter, mass or density, starting center, orientation, initial velocity, angular velocity and a named material ID. Gravity, restitution and whether spin is enabled remain in Physics. In a linked demonstration a named custom Ball supplies velocity and angular velocity. Selecting the authored ball retains control of those values in the selected Physics profile, including alpha.1 imports. A linked demonstration can choose a different explicit Material preset for that demonstration.
 

@@ -1,4 +1,4 @@
-﻿# v1.1.0-alpha.1 acceptance checklist
+# v1.1.0-alpha.1 acceptance checklist
 
 PASS records verified success. FAIL records an observed failure. BLOCKED records an unavailable prerequisite. NOT TESTED records outstanding verification. WAIVED requires explicit release-owner approval. After context compaction, reread this checklist before continuing.
 

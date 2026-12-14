@@ -37,12 +37,13 @@ BETA1 = "1.1.0-beta.1"
 BETA2 = "1.1.0-beta.2"
 RC1 = "1.1.0-rc.1"
 RC2 = "1.1.0-rc.2"
+STABLE = "1.1.0"
 RC2_DOCS = ("docs/V110_RC2_ACCEPTANCE_CHECKLIST.md", "docs/MAINTENANCE_POLICY.md",
             "docs/V110_STABLE_RELEASE_PLAN.md")
 RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0",
-                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2)
+                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2, STABLE)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2, STABLE}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
     f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
@@ -647,11 +648,13 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in beta1_runtime_evidence(args.beta1_evidence, report).items():
             inputs[f"docs/evidence/beta1/{name}"] = path
-    if args.version == RC2:
+    if args.version in {RC2, STABLE}:
         inputs.update({name: root / name for name in RC2_DOCS})
+    if args.version == STABLE:
+        inputs["docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md"] = root / "docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md"
     if args.version == RC1:
         inputs["docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"] = root / "docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"
-    if args.version in {BETA2, RC1, RC2}:
+    if args.version in {BETA2, RC1, RC2, STABLE}:
         for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json",
                      *BETA2_DISTRIBUTION_DOCS):
             inputs[name] = root / name
@@ -1028,11 +1031,13 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             beta1_runtime_evidence(stage / "docs/evidence/beta1", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
-        if version == RC2:
+        if version in {RC2, STABLE}:
             required.extend(RC2_DOCS)
+        if version == STABLE:
+            required.append("docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md")
         if version == RC1:
             required.append("docs/V110_RC1_ACCEPTANCE_CHECKLIST.md")
-        if version in {BETA2, RC1, RC2}:
+        if version in {BETA2, RC1, RC2, STABLE}:
             beta2_usability_evidence(stage / "docs/evidence/beta2", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json",
@@ -1099,6 +1104,10 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             raise ValueError("Extracted organizational identity differs from the accepted release")
     else:
         verify_project_identity(stage / "Config/DefaultGame.ini")
+        if version == STABLE:
+            from tools.boing_identity import verify_compiled_identity
+
+            verify_compiled_identity(stage / "Source/Demo_Amiga_Boing/BoingApplicationIdentity.h", version)
         if (stage / "etc-identity.json").exists():
             raise ValueError("Unexpected legacy identity JSON in the staged source")
     excluded = {

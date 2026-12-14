@@ -85,6 +85,17 @@ def project_version(root=ROOT):
     return versions[0]
 
 
+V110_MILESTONES = (*[f"alpha.{number}" for number in range(1, 8)],
+                   "beta.1", "beta.2", "rc.1", "rc.2", "")
+
+
+def includes_v110_milestone(version, milestone):
+    """Retain each historical v1.1.0 gate and include all of them for stable."""
+    base, _, suffix = version.partition("-")
+    return (base == "1.1.0" and suffix in V110_MILESTONES
+            and V110_MILESTONES.index(suffix) >= V110_MILESTONES.index(milestone))
+
+
 def fingerprint_files(root=ROOT):
     """Return the path-to-digest inventory shared by qualification and source staging."""
     paths = [root / "Demo_Amiga_Boing.uproject"]
@@ -321,7 +332,7 @@ def validate_release(path, version, root=ROOT):
                 or working.get("lighting", {}).get("authored", True)
                 or working.get("surfaces", [{}])[0].get("reflection", 0) <= 0):
             raise ValueError("Alpha.4 Release lacks a customized live soak and runtime scaling measurements")
-    if version in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(version, "alpha.6"):
         from tools.boing_alpha6_audio import BANKS, verify_evidence
 
         multi = soak.get("multi_ball", {})
@@ -342,7 +353,7 @@ def validate_release(path, version, root=ROOT):
                 or len(results["performance"].get("details", {}).get("education", {})) != 6
                 or not profiles or profiles != verify_evidence(path.parent / "alpha6-audio")):
             raise ValueError("Alpha.6 Release lacks qualified education, customized soak or audible profile evidence")
-    if version in {"1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(version, "alpha.7"):
         graphics = results["performance"].get("details", {}).get("graphics_quality", {})
         groups = {f"{scene}-{size}" for scene in ("modern", "metallic") for size in ("1080p", "2160p")}
         if (set(graphics) != groups or not {"performance/alpha7-quality.json"} <= evidence.keys()
@@ -350,7 +361,7 @@ def validate_release(path, version, root=ROOT):
                        or any(len(record["trials"]) != 2 for record in group.values())
                        for group in graphics.values())):
             raise ValueError("Alpha.7 Release lacks repeated native graphics quality comparisons")
-    if version in {"1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(version, "beta.1"):
         from tools.boing_qualification_soak import verify_screensaver_evidence
 
         names = {f"screensaver-soak/{name}" for name in ("unreal.log", "resources.csv", "soak.json", "launch.json")}
@@ -405,7 +416,7 @@ def main(argv=None):
         args.profile = args.profile or "quick"
     if args.profile == "release" and args.soak_seconds < 1800:
         parser.error("Release qualification requires at least 1800 seconds of live gameplay")
-    if args.profile == "release" and project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if args.profile == "release" and includes_v110_milestone(project_version(), "alpha.6"):
         # Begin the mandatory live sessions only after the release preflight passes.
         soak = registry["soak"]
         registry["soak"] = Test(soak.description, soak.action,

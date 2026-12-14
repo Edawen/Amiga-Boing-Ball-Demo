@@ -1,20 +1,20 @@
 # Amiga Boing — A Classic Reimagined
 
-**v1.1.0-rc.2 source candidate pending independent acceptance.**
-
 **From a single bouncing ball to an interactive laboratory for computer graphics, physics, and sound.**
 
 Inspired by the legendary Amiga Boing Ball demonstration, this project reimagines a classic computer graphics demonstration using Unreal Engine and native C++. Edward Teach Computing developed the project with assistance from Codex and ChatGPT.
 
-**Current recommended prerelease** — [Amiga Boing v1.1.0 Beta 2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) for Windows x64.
+**Stable Windows release** — [Amiga Boing v1.1.0](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0) for Windows x64.
+
+The v1.1.0 stable source is in local release preparation. See the [stable checklist](docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md).
 
 ## Run on Windows
 
 Every public release includes [SHA-256 and SHA-512 download verification](docs/DOWNLOAD_VERIFICATION.md).
 
-[Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Win64.zip) · [Download documentation](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/Amiga-Boing-v1.1.0-beta.2-Documentation.zip) · [SHA-256](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA256SUMS.txt) · [SHA-512](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0-beta.2/SHA512SUMS.txt)
+[Install Windows Setup](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0/Amiga-Boing-v1.1.0-Win64-Setup.exe) · [Download portable ZIP](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0/Amiga-Boing-v1.1.0-Win64.zip) · [Download documentation](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0/Amiga-Boing-v1.1.0-Documentation.zip) · [SHA-256](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0/SHA256SUMS.txt) · [SHA-512](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/download/v1.1.0/SHA512SUMS.txt)
 
-Choose the Win64 Setup installer from [Releases](https://github.com/Edawen/Amiga-Boing-Demo/releases), or extract the portable Win64 ZIP and open `Demo_Amiga_Boing.exe`. The installer is the usual choice. The portable ZIP is suitable for running from an extracted folder. Windows x64 gameplay uses DirectX 12 and Shader Model 6. See [installation](docs/INSTALLATION.md) and [quick start](docs/QUICK_START.md).
+Choose the Win64 Setup installer from [Releases](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases), or extract the portable Win64 ZIP and open `Demo_Amiga_Boing.exe`. The installer is the usual choice. The portable ZIP is suitable for running from an extracted folder. Windows x64 gameplay uses DirectX 12 and Shader Model 6. See [installation](docs/INSTALLATION.md) and [quick start](docs/QUICK_START.md).
 
 Press **F1** for controls, **Space** to pause, **R** to reset, **F2** for diagnostics, **F4** to mute and **F12** for a native PNG. You can remap these shortcuts.
 
@@ -30,7 +30,7 @@ Press **F1** for controls, **Space** to pause, **R** to reset, **F2** for diagno
 
 Customize spheres, materials, rooms and lights. Explore collisions with fixed-step deterministic multi-ball physics, camera cutaways or close-up inspection, spatial impact audio and educational overlays. Compose reusable presets into demonstrations, export them as portable JSON, or schedule them as an in-application screensaver playlist. Benchmark your current scene, capture PNGs and apply display changes with confirmation and rollback.
 
-The screensaver operates inside the application. Native Windows SCR support, beta.2 usability changes and Android are outside this baseline.
+The [screensaver](docs/SCREENSAVER_MODE.md) runs inside Amiga Boing. Windows screensaver registration is a [future integration task](docs/SCREENSAVER_WINDOWS_INTEGRATION.md).
 
 ## Learn and contribute
 

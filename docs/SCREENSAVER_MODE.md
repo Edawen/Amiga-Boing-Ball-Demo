@@ -1,6 +1,8 @@
 # Application screensaver mode
 
-Open **Screensaver** in F1 to start a named demonstration or playlist. Automatic activation is opt-in and starts with a five-minute idle timeout. Activity means input in the application. Time spent away from the application does not establish system-wide Windows inactivity. Screensaver mode is a presentation feature. Windows handles workstation locking and authentication.
+Open **Screensaver** in F1. Choose a **Demonstration** or a named playlist, save the screensaver settings, and use **Start Screensaver** for immediate activation. In the playlist editor, add demonstrations and set the duration of each entry. Sequential playback follows the list order. Enable **Randomize order** for shuffled playback. [Demonstration playlists](DEMONSTRATION_PLAYLISTS.md)
+
+For automatic activation, enable **Start after application inactivity**, enter an idle timeout between 5 and 86,400 seconds, and save. The factory timeout is 300 seconds. The timer tracks local application input and activation. Automatic start requires Amiga Boing to own the active game window. Moving the mouse or typing in other Windows applications does not supply Amiga Boing with system-wide inactivity information. Windows handles workstation locking and authentication.
 
 The control panel and cursor are hidden during presentation. Diagnostics can be hidden independently. Choose Muted, Reduced Volume or Original Volume. Muted is the factory audio policy. The reduced-volume factory multiplier is 25% of the demonstration's linear master gain. Manual activation can preview a different monitor, window mode or resolution through the ordinary Keep Changes or Revert prompt. A timeout cancels activation and restores the previous mode. Automatic activation keeps the existing window configuration and can apply supported temporary frame-cap, VSync and render-scale choices. [Display recovery](DISPLAY_RECOVERY.md)
 

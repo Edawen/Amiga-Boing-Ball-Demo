@@ -1,4 +1,4 @@
-﻿# Multi-ball reflections
+# Multi-ball reflections
 
 Modern Original continues to use the accepted analytical checkerboard-sphere projection and the exact authored room lights. The analytical projection uses the sphere transform and the authored floor shader. That path is disabled for a Ball Set, a custom room, or custom lighting.
 

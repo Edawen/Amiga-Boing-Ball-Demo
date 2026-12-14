@@ -1,12 +1,16 @@
 # TODO
 
+## v1.1.0 stable
+
+- Track remaining local stable work in the [acceptance checklist](docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md).
+- Seek independent stable review after verification of all eight local artifacts and both checksum manifests.
+- Track the resource growth investigation in the [maintenance policy](docs/MAINTENANCE_POLICY.md). Include both gameplay scenarios and the screensaver.
+- Preserve the future [v1.2.0 roadmap](docs/V110_DEVELOPMENT_ROADMAP.md) and deferred [native Windows screensaver integration](docs/SCREENSAVER_WINDOWS_INTEGRATION.md).
+
 ## v1.1.0-rc.2
 
-- Escape and Alt+F4 correction and focused verification are complete. Keep the original failed observations. Finish consolidated production qualification and preparation of the independent RC.2 review set.
-
-
-- Complete RC.2 corrective and extended production qualification using the [acceptance checklist](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md). The live identity file has been removed and source-staging regression coverage passes. The fresh build, portable and installed runtime, and both installer scopes passed. Complete the Release and extended stability checks before staging.
-- Complete the four-hour screensaver run on a reserved Windows input session, then finish final local archive preparation and pause for independent RC.2 acceptance.
+- The Release and extended tests passed. The [acceptance checklist](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md) records Escape and Alt+F4 verification, identity-file removal, build and installer qualification, and the remaining compatibility and interruption limitations.
+- Independent RC.2 archive acceptance is complete. Its separate receipt records the review scope and archive identity.
 - Use the [stable release plan](docs/V110_STABLE_RELEASE_PLAN.md) only after the owner authorizes promotion. The [maintenance policy](docs/MAINTENANCE_POLICY.md) defines the v1.1.x scope. Feature work remains in the roadmap.
 
 

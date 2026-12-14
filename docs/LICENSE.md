@@ -1,4 +1,4 @@
-﻿# Project licensing
+# Project licensing
 
 Amiga Boing is source-available software. Edward Teach Computing licenses the original contributions it owns under the PolyForm Noncommercial License 1.0.0. The full text and licensor notice control. Commercial use outside the license's permissions requires separate written authorization from Edward Teach Computing. [License](../LICENSE) and [notice](../NOTICE).
 

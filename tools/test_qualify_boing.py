@@ -19,6 +19,21 @@ from tools.package_v020 import validate_visual_review
 class QualificationTests(unittest.TestCase):
     """Test the real scheduler and evidence boundary without an editor."""
 
+    def test_stable_includes_current_qualification_milestones(self):
+        """Stable and the previous candidate select the same cumulative gates."""
+        from tools.package_v020 import PORTABLE_VERSIONS, QUALIFIED_VERSIONS
+
+        for milestone in ("alpha.1", "alpha.3", "alpha.6", "alpha.7", "beta.1"):
+            with self.subTest(milestone=milestone):
+                self.assertTrue(q.includes_v110_milestone("1.1.0", milestone))
+                self.assertTrue(q.includes_v110_milestone("1.1.0-rc.2", milestone))
+                self.assertFalse(q.includes_v110_milestone("1.0.0", milestone))
+        self.assertFalse(q.includes_v110_milestone("1.1.0-alpha.5", "alpha.6"))
+        self.assertFalse(q.includes_v110_milestone("1.1.0-alpha.6", "alpha.7"))
+        self.assertFalse(q.includes_v110_milestone("1.1.0-alpha.7", "beta.1"))
+        self.assertIn("1.1.0", PORTABLE_VERSIONS)
+        self.assertIn("1.1.0", QUALIFIED_VERSIONS)
+
     def test_screensaver_soak_rejects_lost_or_incomplete_transitions(self):
         """The screensaver gate rejects a truncated run, reset, skipped transition or mixer warning."""
         base = dict(wall_seconds=0, simulated_seconds=0, completed_transitions=0, failed_transitions=0,
@@ -151,6 +166,14 @@ class QualificationTests(unittest.TestCase):
             path = run / "report.json"
             q.json_write(path, report)
             q.validate_release(path, "0.8.0", fixture)
+            config = fixture / "Config/DefaultGame.ini"
+            config.write_text("ProjectVersion=1.1.0\n", encoding="utf-8")
+            report.update(application_version="1.1.0", project_fingerprint=q.fingerprint(fixture))
+            q.json_write(path, report)
+            with self.assertRaisesRegex(ValueError, "customized soak or audible profile evidence"):
+                q.validate_release(path, "1.1.0", fixture)
+            config.write_text("ProjectVersion=0.8.0\n", encoding="utf-8")
+            report.update(application_version="0.8.0", project_fingerprint=q.fingerprint(fixture))
             for status in ("FAIL", "BLOCKED", "NOT TESTED", "WAIVED"):
                 results["runtime"]["status"] = status
                 q.json_write(path, report)

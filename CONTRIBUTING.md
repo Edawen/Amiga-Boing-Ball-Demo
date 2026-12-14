@@ -1,4 +1,4 @@
-﻿# Contributing
+# Contributing
 
 Amiga Boing is a source-available education project. You may study, modify and share the original Edward Teach Computing contributions within the permissions of [PolyForm Noncommercial License 1.0.0](LICENSE). Preserve the [Required Notice](NOTICE) and keep third-party components under their own terms.
 

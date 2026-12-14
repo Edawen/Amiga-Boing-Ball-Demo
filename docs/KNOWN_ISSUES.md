@@ -1,5 +1,12 @@
 # Known issues - Amiga Boing
 
+## Stable v1.1.0 scope
+
+- The Windows executable and installer are unsigned. Compiled identity prevents ordinary configuration-based changes to the displayed fields. A modified or rebuilt executable can show different values, and the identity is not cryptographic publisher authentication.
+- The clean Windows guest had no audio endpoint. The owner deferred clean-machine listening. The earlier slow application close and the subsequent successful no-endpoint launch and shutdown are separate developer observations.
+- The guest OS shutdown request timed out before clean process exit could be verified. This result is separate from normal application shutdown. Exact interruption during atomic benchmark publication remains untested.
+- RC.2 extended resource growth passed the established gate. The source of the growth remains unknown. See the [maintenance investigation](MAINTENANCE_POLICY.md#resource-investigation).
+
 ## v1.1.0-rc.2 qualification
 
 - The earlier no-endpoint close exceeded the 20-second probe. A controlled comparison reproduced that timing on frozen RC.1, which exited 0 after 20.038 seconds. RC.2 closed in 1.549 seconds with exit code 0. The final corrected Shipping build also launched and exited successfully in the standard-user clean guest without an audio endpoint. The original failure and both follow-ups remain in the qualification evidence.

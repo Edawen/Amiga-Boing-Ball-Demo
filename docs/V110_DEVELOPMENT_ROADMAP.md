@@ -79,13 +79,13 @@ Resolve verified defects within existing functionality. [RC.2 acceptance](V110_R
 
 ## v1.2.0 Environmental, Physics and Preset Library Expansion
 
-The future design work covers approved future numerical limits and defensive boundary and reproducibly seeded randomized qualification. Preserve the v1.1.0 limits until those changes are authorized. Bind numerical values to the separate approved design before implementation.
+The approved future envelope includes ball diameters of 4 to 600 cm, independently sized room axes of 100 to 5,000 cm, 1 to 64 balls, gravity magnitude from 0 to 2,479 cm/s?, and restitution from 0 to 1. Warn above an 80 percent ball-to-shortest-room-dimension ratio and reject above 90 percent. Before exposing the expanded ranges, run comprehensive boundary cases and reproducible seeded randomized qualification. Preserve the v1.1.0 limits until implementation is authorized.
 
 - Sports ball presets, oversized ball presets and procedural sports ball materials.
 - Natural rock, sand, clay and ice materials.
 - Planetary gravity and planetary lighting. Keep Earth Moonlight distinct from Lunar Surface Daylight.
 - Martian Rock Chamber, Lunar Boulder Experiment, Titan, Phobos, zero-gravity and scientific comparative gravity demonstrations.
-- User-defined preset categories, descriptions and tags, factory and user filtering, search, favorites and recently used presets.
-- Offline exchange of creations. Community submission services, centralized galleries and user accounts are outside this roadmap.
+- Use the single versioned JSON library for factory and user filtering, user-defined categories, an Uncategorized default, descriptions, tags, search, favorites and recently used presets.
+- Support category management and preserve creations when categories are deleted. Include organizational metadata in imports, exports and direct offline exchange. Keep the library usable offline without user accounts or centralized submissions and hosting.
 
 Android is deferred until v2.0.0.

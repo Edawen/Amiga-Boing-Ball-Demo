@@ -1,4 +1,4 @@
-﻿# Scene reconstruction
+# Scene reconstruction
 
 Room width, depth and height are X, Y and Z in centimeters. Visible inward wall faces lie at X and Y half-extents, floor Z = 0 and ceiling Z = height. The camera-facing analytical boundary stays invisible. Each transient surface uses a 100 cm engine cube scaled to its actual panel size with a 2 cm exterior thickness. The single-ball or multi-ball solver receives the same size before committing. Neither runtime geometry nor Unreal rigid bodies provide physics for the balls.
 

@@ -45,3 +45,5 @@ $signCommand = 'signtool.exe sign /sha1 CERTIFICATE_THUMBPRINT /fd SHA256 /tr SI
 ```
 
 Verify the signed installer and the installed uninstaller with `signtool.exe verify /pa /v` before release. [Inno Setup SignTool reference](https://jrsoftware.org/inno-setup/documentation/topic_setup_signtool.htm)
+
+Setup installs the application and its ordinary shortcuts. Configure the [application screensaver](../docs/SCREENSAVER_MODE.md) in F1. Windows screensaver registration is a [separate future integration](../docs/SCREENSAVER_WINDOWS_INTEGRATION.md).

@@ -1,4 +1,4 @@
-﻿# Publication decisions
+# Publication decisions
 
 Edward Teach Computing approved the PolyForm Noncommercial License 1.0.0 for original contributions it owns, including eligible historical source versions. The first public release series uses current publication dates and retains the provenance and checksums of the original internal releases. Public source and package checksums are separate. [Approved license](../LICENSE).
 

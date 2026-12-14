@@ -12,10 +12,13 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
 PATTERN = re.compile(r"^\[([^]]+)\].*LogBoingSimulation: Display: phase=(\w+) (.*)$")
 WARNINGS = re.compile(r"audio buffer underrun|audio.*buffer underflow|audio.*device invalidated", re.IGNORECASE)
 SCREENSAVER_TAG = "LogBoingScreensaver: Display: BoingScreensaverQualification "
@@ -195,10 +198,13 @@ def run(engine, output, seconds, *, fixture=None, screensaver=False):
     options = [str(engine), str(ROOT / "Demo_Amiga_Boing.uproject"), "/Game/Boing/Maps/L_Boing",
                "-game", "-windowed", "-ResX=1920", "-ResY=1080", f"-ABSLOG={log}",
                f"-UserDir={output / 'user'}", "-ExecCmds=boing.AudioTrace 1"]
+    from tools.qualify_boing import project_version
+
     if screensaver:
-        # The installed editor executable can start editor Python scripts on the
-        # first game frame. A cooked standalone never uses that tooling.
-        options.extend(("-BoingScreensaverQualification", "-DisablePython"))
+        options.append("-BoingScreensaverQualification")
+    if screensaver or project_version(ROOT) == "1.1.0":
+        # Match the cooked startup boundary for standalone Release measurements.
+        options.append("-DisablePython")
     (output / "launch.json").write_text(json.dumps(options, indent=2), encoding="utf-8")
     script = (ROOT / "tools/boing_resource_monitor.ps1").read_text(encoding="utf-8-sig")
     process = subprocess.Popen(options, cwd=ROOT)

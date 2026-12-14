@@ -54,6 +54,7 @@ class DistributionTests(unittest.TestCase):
         self.assertFalse((self.stage / "etc-identity.json").exists())
         self.assertTrue(uses_legacy_identity("1.1.0-rc.1"))
         self.assertFalse(uses_legacy_identity("1.1.0-rc.2"))
+        self.assertFalse(uses_legacy_identity("1.1.0"))
         verify_project_identity(self.stage / "Config/DefaultGame.ini")
         distribution.verify_source(self.stage, self.qualification, inventory)
 

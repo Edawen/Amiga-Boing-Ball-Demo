@@ -1,6 +1,14 @@
 # Changelog
 
-## v1.1.0-rc.2 — corrective development in progress
+## v1.1.0 ? stable Windows release preparation
+
+- Compile the application identity and version used by About, the standalone window title, benchmark output and screenshot metadata. Keep matching resource metadata in the Windows distributions.
+- Route stable v1.1.0 through the current Release qualification and packaging gates. Retain the previous releases' historical requirements.
+- Clarify application-local screensaver setup and document deferred native Windows integration. Establish the v1.1.x maintenance scope.
+
+## v1.1.0-rc.2 pending independent acceptance
+
+- Pass all 13 Release checks and the extended two-hour default, two-hour four-ball and four-hour screensaver trials. Verify eight local review artifacts.
 
 - Correct standalone Escape exit and prioritize dismissing menus, dialogs, pending display changes, benchmarks, the screensaver and the F1 panel. Keep remappable shortcuts and existing unsaved-changes protection.
 

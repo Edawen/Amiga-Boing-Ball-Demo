@@ -1,5 +1,11 @@
 # GitHub publication record
 
+## v1.1.0 local publication preparation
+
+Beta.2 remains the newest published release. RC.1 and RC.2 are prepared as prereleases. Stable v1.1.0 is prepared as the stable Windows release after review. See the [release notes and publication checklist](V110_STABLE_PUBLICATION_CHECKLIST.md). The publication baseline remains 19 published releases, 19 annotated version tags and 79 public release assets.
+
+RC.1 received developer qualification. RC.2 received separate independent technical acceptance of its frozen internal archive, and the release owner confirmed Escape exit. The [stable acceptance checklist](V110_STABLE_ACCEPTANCE_CHECKLIST.md) tracks full stable verification. Public release entries require separate authorization.
+
 ## v1.1.0-beta.2
 
 [Amiga Boing v1.1.0 Beta 2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) is an independently accepted Windows prerelease. Its public source has the approved license overlay and excludes internal qualification evidence. The public download manifests cover all four distribution files.

@@ -3,6 +3,7 @@
 // Copyright 2026 Edward Teach Computing. All rights reserved.
 // Editor automation coverage for the real settings codec, presets and key router.
 #include "BoingControls.h"
+#include "BoingApplicationIdentity.h"
 #include "BoingDemoSettings.h"
 #include "BoingRendering.h"
 
@@ -10,9 +11,26 @@
 #include "HAL/FileManager.h"
 #include "Dom/JsonObject.h"
 #include "Misc/AutomationTest.h"
+#include "GeneralProjectSettings.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoingIdentityTest, "Boing.Controls.CompiledIdentity",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** Verify the actual About formatter ignores changes in the loaded Game config object. */
+bool FBoingIdentityTest::RunTest(const FString&)
+{
+    auto* Settings = GetMutableDefault<UGeneralProjectSettings>();
+    TGuardValue<FString> Product(Settings->ProjectName, FString(TEXT("Override Product")));
+    TGuardValue<FString> Version(Settings->ProjectVersion, FString(TEXT("99.88.77")));
+    TGuardValue<FString> Organization(Settings->CompanyName, FString(TEXT("Override Publisher")));
+    TGuardValue<FString> Copyright(Settings->CopyrightNotice, FString(TEXT("Override Copyright")));
+    TestEqual(TEXT("About uses the compiled identity"), BoingApplicationIdentity::About().ToString(),
+        FString(TEXT("Amiga Boing 1.1.0\nEdward Teach Computing\nCopyright \u00a9 2026 Edward Teach Computing. All rights reserved.")));
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoingPreferencesTest, "Boing.Controls.Preferences",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

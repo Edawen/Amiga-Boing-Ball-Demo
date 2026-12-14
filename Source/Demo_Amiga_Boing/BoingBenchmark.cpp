@@ -5,7 +5,7 @@
 #include "BoingBenchmark.h"
 
 #include "Dom/JsonObject.h"
-#include "GeneralProjectSettings.h"
+#include "BoingApplicationIdentity.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformProperties.h"
@@ -432,7 +432,7 @@ bool FBoingBenchmark::WriteJson(const FString& Path) const
     Root->SetNumberField(TEXT("schema"), 1);
     Root->SetStringField(TEXT("run_id"), RunId);
     Root->SetStringField(TEXT("started_utc"), Started.ToIso8601());
-    Root->SetStringField(TEXT("application_version"), GetDefault<UGeneralProjectSettings>()->ProjectVersion);
+    Root->SetStringField(TEXT("application_version"), BoingApplicationIdentity::Version);
     Root->SetStringField(TEXT("engine_version"), FEngineVersion::Current().ToString());
     Root->SetStringField(TEXT("profile"), ProfileName(Profile));
     Root->SetStringField(TEXT("status"), State == EState::Complete ? TEXT("complete")
@@ -501,7 +501,7 @@ bool FBoingBenchmark::WriteCsv(const FString& Path) const
         TEXT("spheres,output_width,output_height,screen_percentage,quality,vsync,fps_cap,audio_enabled,")
         TEXT("settled_seconds,measured_seconds,frame,frame_ms,gpu_ms,game_thread_ms,render_thread_ms,simulation_ms,audio_voices\r\n");
     const FString Prefix = FString::Printf(TEXT("%s,%s,%s,%s,"), *RunId,
-        *CsvString(GetDefault<UGeneralProjectSettings>()->ProjectVersion),
+        *CsvString(BoingApplicationIdentity::Version),
         *CsvString(FEngineVersion::Current().ToString()), *CsvString(ProfileName(Profile)));
     for (int32 TrialIndex = 0; TrialIndex < Results.Num(); ++TrialIndex)
     {

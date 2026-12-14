@@ -21,10 +21,10 @@ RC.2 starts from the frozen RC.1 candidate while independent RC.1 archive review
 | Extended customized multi-ball gameplay | PASS | 7,236.6 wall-clock and 7,202.7 simulated seconds. 49,303 boundary impacts and 3,909 pair impacts. Peak audio concurrency 6. Zero bounds, dropped time and audio-buffer faults. |
 | Extended screensaver playlist | PASS | 14,405.7 wall-clock and 14,403.7 simulated seconds. 131,189 boundary impacts and 10,656 pair impacts. Peak audio concurrency 6. Zero bounds, dropped time and audio-buffer faults. 721 transitions. |
 | Native Windows runtime and installer | PASS | Portable and current-user installed gameplay passed native 1920 × 1080 and 3840 × 2160 with clean shutdown. Setup and uninstall passed under the current user and in the elevated guest. The guest enforced downgrade rejection and preserved data through the upgrade and uninstall. |
-| Security and licensing | PASS | Verified cooked settings disable development services and exclude the Android File Server token. The exact Shipping runtime passed repeated normal close and observed no TCP sockets or UDP endpoints. Approved license, separate terms and unsigned status are retained. Public Source ZIP privacy verification remains part of final staging. |
-| RC.2 staging and dual checksums | PENDING | All runtime qualification gates required for preparation passed. Final archive verification and the distribution receipt provide the definitive staging result. |
+| Security and licensing | PASS | Verified cooked settings disable development services and exclude the Android File Server token. The exact Shipping runtime passed repeated normal close and observed no TCP sockets or UDP endpoints. Approved license, separate terms and unsigned status are retained. The final public Source ZIP passed privacy scanning, archive verification and fresh extraction. It excludes internal qualification evidence and MCP fixtures. |
+| RC.2 staging and dual checksums | PASS | Eight review artifacts were verified and placed in releases. Both public manifests cover the four distributions in releases/v1.1.0-rc.2. See the receipt and Saved/RC2/final/artifact-inventory.json. |
 | Stable planning and maintenance transition | PASS | Prepared the stable release plan, draft notes, publication checklist and v1.1.x maintenance policy. Recorded the requested v1.2.0 expansion in the roadmap and preserved the Android deferral. |
-| Independent RC.2 acceptance | PENDING | The four-hour gate passed. Independent review is a separate activity. |
+| Independent RC.2 acceptance | PASS | Independent technical acceptance and successful reconstruction were recorded in the separate RC.2 receipt. Windows runtime, installer execution, MSVC, and external evidence inspection were developer evidence or outside the independent review. |
 
 ## Separate qualification items
 
@@ -45,7 +45,7 @@ RC.2 starts from the frozen RC.1 candidate while independent RC.1 archive review
 | Historical audio deferral | BLOCKED | The RC.1 clean guest exposed no audio endpoint. Owner deferral only covers this clean-machine listening check. |
 | Elevated all-users installer and user data | PASS | The final corrected Setup verified its expected Program Files location, HKLM publisher and all 84 manifested files. RC.1 downgrade was refused and RC.1-to-RC.2 upgrade passed. User presets and backup remained byte-identical through upgrade, rejected downgrade and uninstall. |
 | Windows Setup identity and license | PASS | The final unsigned Setup compiled with Inno Setup 6.7.3 and the approved EULA. The installer shows v1.1.0-rc.2, Edward Teach Computing and the exact copyright notice. |
-| Working documentation ZIP | PASS | Fresh extraction verified 157 members, the approved license and local documentation links. |
+| Final documentation ZIP | PASS | Fresh extraction verified 157 members, the approved license and local documentation links. |
 
 ## Escape and clean exit correction
 

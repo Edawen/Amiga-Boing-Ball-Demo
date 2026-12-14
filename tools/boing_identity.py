@@ -27,3 +27,16 @@ def verify_project_identity(config):
         values = re.findall(rf"(?m)^{key}=(.*)$", section.group(1)) if section else []
         if values != [expected]:
             raise ValueError(f"Incorrect project identity setting: {key}")
+
+
+
+def verify_compiled_identity(header, version):
+    """Check the approved identity and version embedded by the C++ compiler."""
+    text = header.read_text(encoding="utf-8-sig")
+    expected = {"Product": PROJECT_IDENTITY["ProjectName"], "Version": version,
+                "Organization": PROJECT_IDENTITY["CompanyName"], "Copyright": PROJECT_IDENTITY["CopyrightNotice"]}
+    for key, value in expected.items():
+        literals = re.findall(rf'(?m)^\s*inline constexpr TCHAR {key}\[\] = TEXT\("([^"]+)"\);$', text)
+        decoded = [literal.replace(r"\u00a9", "\u00a9") for literal in literals]
+        if decoded != [value]:
+            raise ValueError(f"Incorrect compiled application identity: {key}")

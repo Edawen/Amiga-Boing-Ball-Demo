@@ -7,7 +7,7 @@
 #include "Async/Async.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
-#include "GeneralProjectSettings.h"
+#include "BoingApplicationIdentity.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
@@ -333,7 +333,7 @@ TOptional<FString> FBoingScreenshot::MakeMetadata() const
     const auto Json = MakeShared<FJsonObject>();
     Json->SetNumberField(TEXT("schema"), 1);
     Json->SetStringField(TEXT("requested_utc"), CaptureUtc.ToIso8601());
-    Json->SetStringField(TEXT("application_version"), GetDefault<UGeneralProjectSettings>()->ProjectVersion);
+    Json->SetStringField(TEXT("application_version"), BoingApplicationIdentity::Version);
     Json->SetStringField(TEXT("engine_version"), FEngineVersion::Current().ToString());
     Json->SetStringField(TEXT("demonstration"), Demonstration);
     Json->SetNumberField(TEXT("requested_simulation_seconds"), CapturedSimulationSeconds);

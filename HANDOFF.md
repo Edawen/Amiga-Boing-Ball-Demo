@@ -1,9 +1,19 @@
 # Amiga Boing production qualification handoff
 
-## Current checkpoint — v1.1.0-rc.2
+## Current checkpoint ? v1.1.0 stable qualification
+
+The release owner authorized stable local preparation after independent RC.2 technical acceptance and separately confirmed Escape exit. Record the accepted archive, both hashes and review scope in the separate RC.2 technical acceptance receipt. Keep the RC.2 archive unchanged. The stable [acceptance checklist](docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md) and [release plan](docs/V110_STABLE_RELEASE_PLAN.md) govern the remaining checks. Beta.2 remains the public download.
+
+The stable application compiles its About fields, standalone title and export version through BoingApplicationIdentity.h. Verify the staged Shipping build and installer version resources separately. The local Shipping and Editor builds used UE 5.8.4. Full Release qualification is tracked separately from the application and installer probes.
+
+Record artifact inventory and complete local publication preparation using the [publication checklist](docs/V110_STABLE_PUBLICATION_CHECKLIST.md). Publication requires separate approval.
+
+## Historical checkpoint — RC.2 staging
+
+All eight RC.2 artifacts are verified locally and pending independent acceptance. The packaging receipt is releases/Amiga-Boing-v1.1.0-rc.2-packaging-verification.json. The full path, byte size, SHA-256 and SHA-512 for each artifact are in Saved/RC2/final/artifact-inventory.json.
 
 <!-- RC.2 qualified checkpoint -->
-All 13 Release groups passed, including three live 30-minute sessions. 9.8386 ms fixed-1080p P99 against 10.8663 ms. PASS with a warning. The missing historical checklist was restored byte-for-byte in the isolated Editor copy. The separate failed report, resumption ledger and retained valid preflight evidence remain preserved. The extended default, four-ball and screensaver trials completed. Review the checklist and machine evidence in Saved/RC2/extended-reserved before checking the staged distribution receipt.
+All 13 Release groups passed, including three live 30-minute sessions. 9.8386 ms fixed-1080p P99 against 10.8663 ms. PASS with a warning. The missing historical checklist was restored byte-for-byte in the isolated Editor copy. The separate failed report, resumption ledger and retained valid preflight evidence remain preserved. The extended default, four-ball and screensaver trials passed. The archive contains the checklist as it stood at freeze. The separate staged receipt records post-freeze verification, and the working checklist reflects that result.
 <!-- End RC.2 qualified checkpoint -->
 
 Three historical screensaver attempts ended at 1,132.969, 0.359 and 465.596 seconds. The monitored foreground dismissal correlated with pointer movement. Windows denied the separate window-station attempt. See Saved/RC2/blocked-review/screensaver-blocker.json. The subsequent reserved-desktop trial completed the full four-hour gate. The initial failed evidence remains available.

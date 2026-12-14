@@ -1,6 +1,14 @@
 # Resume Amiga Boing development
 
-## Resume the authorized RC.2 corrective pass
+## v1.1.0 stable verification
+
+Start with the [stable checklist](docs/V110_STABLE_ACCEPTANCE_CHECKLIST.md) and current [handoff](HANDOFF.md). The verified baseline is frozen RC.2. The release owner authorized the local stable work, including the compiled identity correction. Preserve RC.1, RC.2 and their evidence. If interrupted, inspect the current build status, running processes and the qualification report before rerunning any step. The [stable release plan](docs/V110_STABLE_RELEASE_PLAN.md) records the qualification and promotion sequence. Keep publication and future development outside this authorization.
+
+## Historical RC.2 staging checkpoint
+
+All eight RC.2 artifacts are verified locally and pending independent acceptance. The packaging receipt is releases/Amiga-Boing-v1.1.0-rc.2-packaging-verification.json. The full path, byte size, SHA-256 and SHA-512 for each artifact are in Saved/RC2/final/artifact-inventory.json. Stable promotion requires independent RC.2 acceptance and release-owner authorization.
+
+## Recorded RC.2 corrective pass
 
 <!-- RC.2 qualified checkpoint -->
 All 13 Release groups passed, including three live 30-minute sessions. 9.8386 ms fixed-1080p P99 against 10.8663 ms. PASS with a warning. The missing historical checklist was restored byte-for-byte in the isolated Editor copy. The separate failed report, resumption ledger and retained valid preflight evidence remain preserved. The extended trials completed. The final distribution receipt and acceptance checklist govern the handoff to independent RC.2 review.

@@ -1,4 +1,4 @@
-﻿# Camera architecture
+# Camera architecture
 
 A playing world retains its authored camera and an immutable copy of its optical view. Original and Wide use the same authored lens and movement-envelope calculation as earlier releases. Advanced profiles use a separate planner. The player controller keeps viewing the existing camera actor, without a pawn.
 

@@ -119,7 +119,7 @@ def educational_runtime(run, defaults):
     """Exercise a genuine alpha.5 snapshot and reset/cleanup through live Production PIE."""
     from tools.boing_qualification_checks import reference_members
     from tools.boing_qualification_editor import owned_pie, remote_python
-    from tools.qualify_boing import json_write, project_version
+    from tools.qualify_boing import json_write, includes_v110_milestone, project_version
 
     legacy_name = "docs/examples/Christmas-Ornaments.json"
     bundle = json.loads(reference_members("1.1.0-alpha.5", (legacy_name,))[legacy_name])
@@ -165,7 +165,7 @@ print('BOING_ALPHA6_LIFECYCLE_PASS')
         if migrated[key] != original[key]:
             raise ValueError(f"Version-5 Christmas snapshot changed its legacy {key} values")
     expected_settings = original["settings"].copy()
-    if project_version() in {"1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
+    if includes_v110_milestone(project_version(), "alpha.7"):
         if "F12" in expected_settings["keys"]:
             raise ValueError("The preserved Christmas fixture unexpectedly uses the screenshot binding")
         expected_settings.update(version=3, keys=[*expected_settings["keys"], "F12"])
