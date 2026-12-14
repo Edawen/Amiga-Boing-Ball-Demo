@@ -1,6 +1,6 @@
 # GitHub maintenance
 
-The repository is `Edawen/Amiga-Boing-Demo`, published by Edward Teach Computing. Public changes require the release owner’s authorization. Development is suspended. Resume only within an explicitly authorized scope.
+The repository is `Edawen/Amiga-Boing-Demo`, published by Edward Teach Computing. Public changes require the release owner’s authorization. Perform local development within the explicitly authorized milestone.
 
 - Use `main` for the latest accepted public source, `develop` for ongoing work, `feature/*` for features and `fix/*` for corrections. Commit meaningful checkpoints and push only to authorized branches.
 - Maintain README, CHANGELOG, TODO, HANDOFF, acceptance checklists and pertinent documentation. Record executed tests and preserve original failures, waivers, independent reviews and qualification receipts.

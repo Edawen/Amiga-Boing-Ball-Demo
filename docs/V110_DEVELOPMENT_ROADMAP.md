@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Beta.1 is independently accepted and published. The release owner authorized local beta.2 implementation and verification. Each subsequent milestone requires fresh authorization, a verified archive, an acceptance checklist and independent review. The [handoff](../HANDOFF.md) and [resume prompt](../RESUME_DEVELOPMENT.md) record the checkpoint.
+Beta.1 is independently accepted and published. The release owner authorized local beta.2 implementation and verification. Each subsequent milestone requires fresh authorization, a verified archive, an acceptance checklist and independent review. The [handoff](../HANDOFF.md) and resume prompt record the checkpoint.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |

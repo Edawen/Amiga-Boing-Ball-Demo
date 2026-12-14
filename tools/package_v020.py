@@ -35,10 +35,11 @@ ALPHA6 = "1.1.0-alpha.6"
 ALPHA7 = "1.1.0-alpha.7"
 BETA1 = "1.1.0-beta.1"
 BETA2 = "1.1.0-beta.2"
+RC1 = "1.1.0-rc.1"
 RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0",
-                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2)
+                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
     f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
@@ -639,7 +640,9 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in beta1_runtime_evidence(args.beta1_evidence, report).items():
             inputs[f"docs/evidence/beta1/{name}"] = path
-    if args.version == BETA2:
+    if args.version == RC1:
+        inputs["docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"] = root / "docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"
+    if args.version in {BETA2, RC1}:
         for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json",
                      *BETA2_DISTRIBUTION_DOCS):
             inputs[name] = root / name
@@ -1016,7 +1019,9 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             beta1_runtime_evidence(stage / "docs/evidence/beta1", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
-        if version == BETA2:
+        if version == RC1:
+            required.append("docs/V110_RC1_ACCEPTANCE_CHECKLIST.md")
+        if version in {BETA2, RC1}:
             beta2_usability_evidence(stage / "docs/evidence/beta2", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json",

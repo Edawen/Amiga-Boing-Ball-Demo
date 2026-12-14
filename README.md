@@ -1,5 +1,7 @@
 # Amiga Boing — A Classic Reimagined
 
+**v1.1.0-rc.1 source candidate pending independent acceptance.**
+
 **From a single bouncing ball to an interactive laboratory for computer graphics, physics, and sound.**
 
 Inspired by the legendary Amiga Boing Ball demonstration, this project reimagines a classic computer graphics demonstration using Unreal Engine and native C++. Edward Teach Computing developed the project with assistance from Codex and ChatGPT.

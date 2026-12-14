@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.0-rc.1 pending independent acceptance
+
+- Carry the accepted beta.2 runtime forward into local Windows production qualification.
+- Record separate numerical, library transfer, stability, installer and Shipping security evidence in the [RC.1 checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md).
+
 ## v1.1.0-beta.2
 
 [Published Windows prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Public downloads passed SHA-256 and SHA-512 verification.
@@ -12,7 +17,7 @@
 ## Development suspension
 
 - Recorded technical acceptance of v1.1.0-beta.1 and prepared its standalone Win64 portable and Inno Setup distributions from the frozen accepted source.
-- Established local historical reconstruction, preservation checks, GitHub maintenance policy and the [development resumption checkpoint](RESUME_DEVELOPMENT.md). Public licensing and distribution approval remain outstanding.
+- Established local historical reconstruction, preservation checks, GitHub maintenance policy and the development resumption checkpoint. Public licensing and distribution approval remain outstanding.
 
 ## v1.1.0-beta.1
 

@@ -6,9 +6,13 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 - Accepted visual findings were addressed in v0.2.0. The accepted archives remain available under `releases/`.
 
+## RC.1 production qualification
+
+- Complete the current Release retry, scoped Windows checks, and local candidate staging. Track actual results and independent acceptance in the [RC.1 checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md).
+
 ## Release roadmap
 
-Beta.2 passed independent technical acceptance. See the [published prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) and [beta.2 checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md). Clean-machine and elevated all-users installer checks remain open. Subsequent milestones require explicit release-owner authorization.
+Beta.2 is the [accepted and verified public prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Clean-machine and elevated all-users installer checks remain open. Subsequent milestones require explicit authorization.
 
 - v0.2.0 — Procedural red-and-white checkerboard sphere and visual corrections.
 - v0.3.0 — Animation and collision physics.
@@ -58,4 +62,4 @@ Beta.2 passed independent technical acceptance. See the [published prerelease](h
 
 ## Beta.2 usability review
 
-Beta.2 usability and all 13 Release checks passed. [Public beta.2](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2) is verified under both checksum algorithms. Clean-machine and elevated all-users installer compatibility remain open. See the [acceptance checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md).
+The category menu, benchmark descriptions, outlined trajectories, and lower-right telemetry passed native 1080p and 4K PIE review. All 13 Release checks passed. The source ZIP, packaging receipt, Win64 ZIP, Setup executable, documentation ZIP and both checksum manifests are verified in `releases/` and the public downloads passed both checksum checks. Clean-machine and elevated all-users installer compatibility remain open. See the [acceptance checklist](docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md).

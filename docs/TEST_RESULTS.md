@@ -10,7 +10,9 @@ The explicit-engine Release retry passed the 12 pre-soak checks. Its default sta
 
 The isolated default soak retry passed at 1,830.888 wall seconds and 1,801.875 simulated seconds. It recorded all six faces, 31 resource samples, zero dropped time, zero out-of-bounds observations, and no audio-buffer warnings. The follow-up Release run uses the approved `--soak-evidence` path to revalidate these raw files and runs the customized and screensaver sessions fresh.
 
-The follow-up run again passed the 12 pre-soak checks. Fixed-1080p P99 was 8.8713 ms against the unchanged 10.8663 ms gate. The customized run completed 1,832.942 wall seconds and 1,801.683 simulated seconds. It recorded 927 pair impacts and zero dropped time, rejected frames or steps, overlaps, out-of-bounds samples and audio-buffer warnings. Its final screensaver check is tracked in the acceptance checklist.
+The follow-up run passed all 13 Release checks. Fixed-1080p P99 was 8.8713 ms against the unchanged 10.8663 ms gate. The customized run completed 1,832.942 wall seconds and 1,801.683 simulated seconds. It recorded 927 pair impacts and zero dropped time, rejected frames or steps, overlaps, out-of-bounds samples and audio-buffer warnings. The screensaver completed 1,803.086 wall seconds, 1,802.825 simulated seconds and 91 transitions. It recorded no failed transitions, dropped time, bounds violations, overlaps, collision-limit events or audio-buffer warnings.
+
+The final source review ZIP passed temporary verification, fresh extraction and independent rechecking of all 1,157 manifest entries. Its receipt documents the one audited staging correction for a false positive in the credential scan. The qualified project source and historical receipt evidence were preserved.
 
 ## v1.1.0-beta.1 development verification
 
