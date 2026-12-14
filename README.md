@@ -1,6 +1,6 @@
 # Amiga Boing — A Classic Reimagined
 
-**v1.1.0-rc.1 source candidate pending independent acceptance.**
+**v1.1.0-rc.2 source candidate pending independent acceptance.**
 
 **From a single bouncing ball to an interactive laboratory for computer graphics, physics, and sound.**
 

@@ -284,6 +284,11 @@ void UBoingWorldSubsystem::AccumulateScreensaverEvidence()
     else
     {
         ScreenEvidence.Limits += Multi.GetRejectedSteps() + Multi.GetRejectedFrames();
+#if !UE_BUILD_SHIPPING
+        ScreenEvidence.RejectedSteps += Multi.GetRejectedSteps();
+        ScreenEvidence.RejectedFrames += Multi.GetRejectedFrames();
+        for (const auto& State : Multi.GetState().Balls) ScreenEvidence.PairParticipants += State.PairImpacts;
+#endif
         for (const auto& State : Multi.GetState().Balls)
             for (size_t Index = 0; Index < ScreenEvidence.Impacts.size(); ++Index)
                 ScreenEvidence.Impacts[Index] += State.BoundaryImpacts[Index];
@@ -309,9 +314,14 @@ void UBoingWorldSubsystem::ReportScreensaverEvidence(const TCHAR* Phase) const
         else
         {
             Current.Limits += Multi.GetRejectedSteps() + Multi.GetRejectedFrames();
+            Current.RejectedSteps += Multi.GetRejectedSteps();
+            Current.RejectedFrames += Multi.GetRejectedFrames();
             for (const auto& State : Multi.GetState().Balls)
+            {
+                Current.PairParticipants += State.PairImpacts;
                 for (size_t Index = 0; Index < Current.Impacts.size(); ++Index)
                     Current.Impacts[Index] += State.BoundaryImpacts[Index];
+            }
         }
     }
     const auto Memory = FPlatformMemory::GetStats();
@@ -320,11 +330,15 @@ void UBoingWorldSubsystem::ReportScreensaverEvidence(const TCHAR* Phase) const
         "\"completed_transitions\":%llu,\"failed_transitions\":%llu,\"wall_seconds\":%.6f,\"simulated_seconds\":%.6f,"
         "\"bounds_violations\":%llu,\"unresolved_overlaps\":%llu,\"dropped_seconds\":%.6f,\"collision_limits\":%llu,"
         "\"balls\":%d,\"surfaces\":%d,\"lights\":%d,\"voices\":%d,\"working_set_bytes\":%llu,\"private_bytes\":%llu,"
+        "\"pair_impacts\":%llu,\"rejected_steps\":%llu,\"rejected_frames\":%llu,"
+        "\"trajectory_points\":%d,\"history_bytes\":%lld,\"contact_markers\":%d,"
         "\"impacts\":{\"-X\":%llu,\"+X\":%llu,\"-Y\":%llu,\"+Y\":%llu,\"floor\":%llu,\"ceiling\":%llu}}"),
         Phase, *Current.Demo, Current.Completed, Current.Failed, FPlatformTime::Seconds() - Current.Started,
         Current.Seconds, Current.Outside, Current.Overlap, Current.Dropped, Current.Limits,
         GetActiveBallCount(), Resources.X, Resources.Y, Audio ? Audio->CountPlayingVoices() : 0,
-        Memory.UsedPhysical, Memory.UsedVirtual, Current.Impacts[0], Current.Impacts[1], Current.Impacts[2],
+        Memory.UsedPhysical, Memory.UsedVirtual, Current.PairParticipants / 2, Current.RejectedSteps, Current.RejectedFrames,
+        GetVisualizationHistorySamples(), GetVisualizationHistoryBytes(), GetVisualizationContactCount(),
+        Current.Impacts[0], Current.Impacts[1], Current.Impacts[2],
         Current.Impacts[3], Current.Impacts[4], Current.Impacts[5]);
 #endif
 }

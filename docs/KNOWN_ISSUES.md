@@ -1,5 +1,17 @@
 # Known issues - Amiga Boing
 
+## v1.1.0-rc.2 qualification
+
+- The earlier no-endpoint close exceeded the 20-second probe. A controlled comparison reproduced that timing on frozen RC.1, which exited 0 after 20.038 seconds. RC.2 closed in 1.549 seconds with exit code 0. The final corrected Shipping build also launched and exited successfully in the standard-user clean guest without an audio endpoint. The original failure and both follow-ups remain in the qualification evidence.
+- Fixed-1080p P99 measured 9.8386 ms against the unchanged 10.8663 ms failure limit. The existing P95 and P99 warnings remain in the performance report.
+- The first standalone stability attempt failed on 0.006665 seconds of dropped simulation time. Editor-only Python ran on frame zero. The isolated startup diagnostic and production retry use the established screensaver Python exclusion. See the [RC.2 checklist](V110_RC2_ACCEPTANCE_CHECKLIST.md).
+
+- The four-hour screensaver passed on the reserved desktop after earlier input-session dismissals. Its settled private commit rose 281.7 MiB and dedicated GPU memory rose 7.4 MiB. The established gate passed. The allocation source remains unmeasured. Earlier dismissal evidence is retained.
+- Clean-machine audio remains BLOCKED because the available guest did not expose an endpoint. The release owner confirmed ordinary use with multiple sounds and deferred verification in a clean system with an endpoint to maintenance if no defect is discovered. No-endpoint launch and shutdown are a separate qualification item.
+- Windows executable and Setup signing remain outside this release. Qualify the actual unsigned deliverables and disclose the signature status before distribution.
+- Forced termination can bypass the unsaved-edits prompt. The [RC.2 checklist](V110_RC2_ACCEPTANCE_CHECKLIST.md) tracks isolated recovery evidence.
+
+
 - Alpha.7 PNG capture uses the native SDR viewport. HDR capture and custom-size screenshots are outside this release path.
 - Display presets retain requested monitor and mode values when the local machine applies a safe fallback. PIE keeps its editor-owned physical window.
 - Integrated benchmarks report unavailable engine timings explicitly and abort a trial on viewport resize. Compare runs with matched window, graphics, audio, and interface state.

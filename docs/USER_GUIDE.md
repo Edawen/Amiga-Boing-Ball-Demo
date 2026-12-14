@@ -1,6 +1,6 @@
 # User guide
 
-The ball runs autonomously. Press **F1** to show or hide the control panel, **F2** for diagnostics, or **Escape** to close the panel. Use the mouse wheel to reach the lower groups. Text input takes precedence over gameplay shortcuts while editing a field.
+The ball runs autonomously. Press **F1** to show or hide the control panel and **F2** for diagnostics. **Escape** first dismisses the active menu, dialog or runtime mode. With those clear, it closes the control panel or requests a clean standalone exit. Unsaved settings show Apply, Discard or Cancel. Use the category picker or mouse wheel to reach the lower groups. Text input takes precedence over ordinary gameplay shortcuts while editing a field.
 
 - **Playback** controls pause, resume, reset, single-step and rate. Pause before stepping.
 - **Physics** changes are applied together with a reset. See [demonstration controls](DEMONSTRATION_CONTROLS.md) for units and ranges.

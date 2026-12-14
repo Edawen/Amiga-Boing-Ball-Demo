@@ -12,7 +12,6 @@
 #include "BoingScreensaverEditor.h"
 #include "BoingWorldSubsystem.h"
 
-#include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "GeneralProjectSettings.h"
@@ -20,11 +19,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "GameFramework/PlayerController.h"
+#include "Layout/WidgetPath.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/DefaultValueHelper.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
@@ -46,22 +43,12 @@
 
 namespace
 {
-/** Return the workspace or staged identity manifest text for About. */
+/** Format About from the project settings used by the Windows build. */
 FText AboutText()
 {
-    FString Raw;
-    TSharedPtr<FJsonObject> Identity;
-    FString Organization, Copyright;
-    if (!FFileHelper::LoadFileToString(Raw, *FPaths::Combine(FPaths::ProjectDir(), TEXT("etc-identity.json")))
-        || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw), Identity) || !Identity
-        || !Identity->TryGetStringField(TEXT("ETC_ORGANIZATION_NAME"), Organization)
-        || !Identity->TryGetStringField(TEXT("ETC_COPYRIGHT_NOTICE"), Copyright))
-    {
-        return FText::FromString(TEXT("Identity manifest unavailable"));
-    }
-    Copyright.ReplaceInline(TEXT("Â©"), TEXT("©"));
+    const auto* Project = GetDefault<UGeneralProjectSettings>();
     return FText::FromString(FString::Printf(TEXT("Amiga Boing %s\n%s\n%s"),
-        *GetDefault<UGeneralProjectSettings>()->ProjectVersion, *Organization, *Copyright));
+        *Project->ProjectVersion, *Project->CompanyName, *Project->CopyrightNotice));
 }
 
 /** Read the local Slate DPI curve for the actual render viewport size. */
@@ -267,7 +254,7 @@ public:
         if (!GIsEditor)
         {
             Body->AddSlot().AutoHeight().Padding(0, 6)[Button(TEXT("Exit Amiga Boing"), [this] {
-                if (PermitExit()) FPlatformMisc::RequestExit(false, TEXT("Boing controls exit"));
+                RequestGameExit();
             })];
         }
         ChildSlot
@@ -314,12 +301,7 @@ public:
                             + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 7, 0)
                             [Button(TEXT("Keep Changes"), [this] { KeepDisplayChanges(); })]
                             + SHorizontalBox::Slot().AutoWidth()
-                            [Button(TEXT("Revert"), [this] {
-                                Owner->RevertDisplay();
-                                DisplayDraft.Reset();
-                                PendingDisplayPreset.Reset();
-                                Feedback = FText::FromString(Owner->GetDisplay().Message);
-                            })]
+                            [Button(TEXT("Revert"), [this] { RevertDisplayChanges(); })]
                         ]
                     ]
                     + SVerticalBox::Slot().FillHeight(1)
@@ -449,8 +431,23 @@ public:
         if (Decision == EDraftChoice::Discard) return true;
         return false;
     }
+    /** Route an application exit through the same draft review as Windows Close. */
+    void RequestGameExit()
+    {
+        if (!GIsEditor && PermitExit()) FPlatformMisc::RequestExit(false, TEXT("Boing controls exit"));
+    }
+
     /** Apply only the manual factor here. Unreal's game layer applies the viewport DPI. */
     float ManualScale() const { return Owner->GetPreferences().Scale; }
+
+    /** Restore the previous display and discard the values staged for its preview. */
+    void RevertDisplayChanges()
+    {
+        Owner->RevertDisplay();
+        DisplayDraft.Reset();
+        PendingDisplayPreset.Reset();
+        Feedback = FText::FromString(Owner->GetDisplay().Message);
+    }
 
     /** Route one scoped keyboard action through the same runtime methods as the buttons. */
     bool Dispatch(EBoingAction Action)
@@ -466,7 +463,15 @@ public:
         case EBoingAction::Mute: Change([](auto& S) { S.Audio.Muted = !S.Audio.Muted; }); return true;
         case EBoingAction::Screenshot: TakeScreenshot(); return true;
         case EBoingAction::Close:
-            if (bOpen) { SetOpen(false); return true; }
+            switch (Boing::ResolveCloseAction(Owner->GetDisplay().IsPending(),
+                Owner->GetBenchmark().IsActive(), bOpen, GIsEditor))
+            {
+            case Boing::ECloseAction::RevertDisplay: RevertDisplayChanges(); return true;
+            case Boing::ECloseAction::CancelBenchmark: Owner->CancelBenchmark(); return true;
+            case Boing::ECloseAction::ClosePanel: SetOpen(false); return true;
+            case Boing::ECloseAction::ExitGame: RequestGameExit(); return true;
+            case Boing::ECloseAction::Unhandled: return false;
+            }
             return false;
         default: return false;
         }
@@ -2322,19 +2327,42 @@ public:
     /** Slate requires a tick implementation. Input itself is event-driven. */
     void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
 
-    /** Leave unrelated editor and text input events in their ordinary routes. */
-    bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& Event) override
+    /** Give modal controls and popups first refusal before routing local game actions. */
+    bool HandleKeyDownEvent(FSlateApplication& Slate, const FKeyEvent& Event) override
     {
         const auto View = Viewport.Pin();
         const auto Surface = Panel.Pin();
-        if (!View || !Surface || !(View->HasKeyboardFocus() || View->HasFocusedDescendants()
-            || Surface->HasKeyboardFocus() || Surface->HasFocusedDescendants()))
-        {
-            return false;
-        }
-        if (Owner.HandleScreensaverInput(Event.GetKey() == EKeys::Escape ? EBoingScreensaverInput::Escape
-            : EBoingScreensaverInput::Keyboard)) return true;
+        if (!View || !Surface) return false;
+        const auto GameWindow = Slate.FindWidgetWindow(View.ToSharedRef());
+        if (const auto Modal = Slate.GetActiveModalWindow(); Modal && Modal != GameWindow) return false;
+
         const bool bModified = Event.IsAltDown() || Event.IsControlDown() || Event.IsShiftDown() || Event.IsCommandDown();
+        const bool bEscape = Event.GetKey() == EKeys::Escape && !bModified;
+        if (Slate.AnyMenusVisible())
+        {
+            // The menu can have its own Slate window. Check its invoker rather than its focused widget.
+            const auto Host = Slate.GetMenuHostWidget();
+            FWidgetPath Path;
+            if (Host && Slate.GeneratePathToWidgetUnchecked(Host.ToSharedRef(), Path)
+                && Path.ContainsWidget(Surface.Get()))
+            {
+                if (bEscape && !Event.IsRepeat()) Slate.DismissAllMenus();
+                return bEscape;
+            }
+        }
+
+        const bool bOwnsFocus = View->HasKeyboardFocus() || View->HasFocusedDescendants()
+            || Surface->HasKeyboardFocus() || Surface->HasFocusedDescendants();
+        // The standalone window can briefly lack a focused Slate child after a popup closes.
+        if (!bOwnsFocus && (GIsEditor || !GameWindow || GameWindow != Slate.GetActiveTopLevelWindow())) return false;
+
+        // Holding Escape must not dismiss one layer and then act on the layer underneath.
+        if (bEscape && Event.IsRepeat()) return true;
+        if (Owner.HandleScreensaverInput(bEscape ? EBoingScreensaverInput::Escape
+            : EBoingScreensaverInput::Keyboard)) return true;
+        if (bEscape && (Owner.GetDisplay().IsPending() || Owner.GetBenchmark().IsActive()))
+            return Surface->Dispatch(EBoingAction::Close);
+
         return Surface->Dispatch(Owner.GetPreferences().FindAction(
             Event.GetKey(), Surface->IsEditing(), bModified, Event.IsRepeat()));
     }

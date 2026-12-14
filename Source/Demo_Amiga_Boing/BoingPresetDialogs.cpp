@@ -12,6 +12,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SCompoundWidget.h"
 #include "Widgets/SWindow.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -36,6 +37,40 @@ TSharedRef<SWidget> Text(const FString& Value)
     return SNew(STextBlock).Text(FText::FromString(Value)).AutoWrapText(true);
 }
 
+/** Give each preset modal an Escape handler ahead of its editable descendants. */
+class SBoingModalContent final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SBoingModalContent) {}
+        SLATE_DEFAULT_SLOT(FArguments, Content)
+    SLATE_END_ARGS()
+
+    /** Bind the cancel destination to this content's own window. */
+    void Construct(const FArguments& Args, const TSharedRef<SWindow>& InWindow)
+    {
+        Window = InWindow;
+        ChildSlot[Args._Content.Widget];
+    }
+
+    bool SupportsKeyboardFocus() const override { return true; }
+
+    /** A key held across creation of a modal must not dismiss it. */
+    FReply OnPreviewKeyDown(const FGeometry&, const FKeyEvent& Event) override
+    {
+        if (Event.GetKey() != EKeys::Escape) return FReply::Unhandled();
+        if (!Event.IsRepeat())
+        {
+            auto& Slate = FSlateApplication::Get();
+            if (Slate.AnyMenusVisible()) Slate.DismissAllMenus();
+            else if (const auto Open = Window.Pin()) Open->RequestDestroyWindow();
+        }
+        return FReply::Handled();
+    }
+
+private:
+    TWeakPtr<SWindow> Window;
+};
+
 /** Attach a scrollable body and fixed action bar to a parent-owned modal window. */
 void Show(const TSharedRef<SWidget>& Parent, const TSharedRef<SWindow>& Window,
     const TSharedRef<SVerticalBox>& Body, const TSharedRef<SHorizontalBox>& Actions)
@@ -44,10 +79,13 @@ void Show(const TSharedRef<SWidget>& Parent, const TSharedRef<SWindow>& Window,
     if (!Slate.CanAddModalWindow()) return;
     const auto OwnerWindow = Slate.FindWidgetWindow(Parent);
     if (!OwnerWindow) return;
-    Window->SetContent(SNew(SBorder).Padding(14)
-        [SNew(SVerticalBox)
-            + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox) + SScrollBox::Slot()[Body]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Actions]]);
+    const auto Content = SNew(SBoingModalContent, Window)
+        [SNew(SBorder).Padding(14)
+            [SNew(SVerticalBox)
+                + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox) + SScrollBox::Slot()[Body]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Actions]]];
+    Window->SetContent(Content);
+    Window->SetWidgetToFocusOnActivate(Content);
     Slate.AddModalWindow(Window, OwnerWindow);
 }
 

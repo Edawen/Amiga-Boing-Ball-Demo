@@ -36,10 +36,13 @@ ALPHA7 = "1.1.0-alpha.7"
 BETA1 = "1.1.0-beta.1"
 BETA2 = "1.1.0-beta.2"
 RC1 = "1.1.0-rc.1"
+RC2 = "1.1.0-rc.2"
+RC2_DOCS = ("docs/V110_RC2_ACCEPTANCE_CHECKLIST.md", "docs/MAINTENANCE_POLICY.md",
+            "docs/V110_STABLE_RELEASE_PLAN.md")
 RELEASE_VERSIONS = ("0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "1.0.0",
-                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1)
+                    ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2)
 PAIR_VERSIONS = {"0.9.0", "1.0.0"}
-PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1}
+PORTABLE_VERSIONS = {*PAIR_VERSIONS, ALPHA1, ALPHA2, ALPHA3, ALPHA4, ALPHA5, ALPHA6, ALPHA7, BETA1, BETA2, RC1, RC2}
 QUALIFIED_VERSIONS = {"0.8.0", *PORTABLE_VERSIONS}
 ALPHA6_AUDIO_SOURCES = ("Audio/Source/impact_profiles.json",) + tuple(
     f"Audio/Source/SW_Boing{bank}{kind}.wav" for bank in ("Retro", "Soft", "Metallic", "Bells")
@@ -84,7 +87,7 @@ DOCUMENTS = (
     "CHECKERBOARD_MATERIAL", "LIGHTING", "VISUAL_COMPARISON", "V020_ACCEPTANCE_CHECKLIST",
 )
 REQUIRED = (
-    "Demo_Amiga_Boing.uproject", "etc-identity.json", "Config/DefaultEngine.ini",
+    "Demo_Amiga_Boing.uproject", "Config/DefaultEngine.ini",
     "README.md", "AGENTS.md", "CHANGELOG.md", "HANDOFF.md", "TODO.md", "tools/boing_scene.py",
     "tools/test_boing_scene_source.py", "tools/test_package_v020.py", "tools/package_v020.py",
     "Content/Boing/Maps/L_Boing.umap", "Content/Boing/Meshes/SM_BoingBall_UV128.uasset",
@@ -441,10 +444,14 @@ def add_performance_evidence(folder, inputs):
             inputs[f"{destination}/{group}/{name}"] = reference / name
 
 
-def project_inputs(root, animation, rendering):
+def project_inputs(root, animation, rendering, version):
     """Enumerate release source, docs, approved assets and configuration."""
     inputs = {name: root / name for name in (*REQUIRED, *(ANIMATION_FILES if animation else ()),
                                             *(RENDERING_FILES if rendering else ()))}
+    from tools.boing_identity import uses_legacy_identity
+
+    if uses_legacy_identity(version):
+        inputs["etc-identity.json"] = root / "etc-identity.json"
     sources = list((root / "Source").rglob("*.cpp"))
     if not sources:
         raise ValueError("Missing project C++ source")
@@ -475,7 +482,7 @@ def stage_project(root, stage, args):
     controls = args.version in RELEASE_VERSIONS[3:]
     audio = args.version in RELEASE_VERSIONS[4:]
     screenshots = CONTROLS_SCREENSHOTS if controls else ANIMATION_SCREENSHOTS if animation else SCREENSHOTS
-    inputs = project_inputs(root, animation, rendering)
+    inputs = project_inputs(root, animation, rendering, args.version)
     for name, size in screenshots.items():
         shot = getattr(args, name.replace("-", "_"))
         verify_png(shot, size)
@@ -569,7 +576,7 @@ def stage_qualified_project(root, stage, args):
     report = validate_release(args.qualification, args.version, root)
     validate_visual_review(args.visual_review, report)
     source = args.qualification.resolve().parent
-    inputs = project_inputs(root, True, True)
+    inputs = project_inputs(root, True, True, args.version)
     for name in (*AUDIO_SOURCES, "tools/boing_resource_monitor.ps1", *AUTOMATION_DOCS):
         inputs[name] = root / name
     inputs["docs/evidence/qualification.json"] = args.qualification
@@ -640,9 +647,11 @@ def stage_qualified_project(root, stage, args):
         inputs["docs/examples/Christmas-Ornaments.json"] = source / "runtime/Christmas-Ornaments.json"
         for name, path in beta1_runtime_evidence(args.beta1_evidence, report).items():
             inputs[f"docs/evidence/beta1/{name}"] = path
+    if args.version == RC2:
+        inputs.update({name: root / name for name in RC2_DOCS})
     if args.version == RC1:
         inputs["docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"] = root / "docs/V110_RC1_ACCEPTANCE_CHECKLIST.md"
-    if args.version in {BETA2, RC1}:
+    if args.version in {BETA2, RC1, RC2}:
         for name in (*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json", "docs/examples/ornament-materials.json",
                      *BETA2_DISTRIBUTION_DOCS):
             inputs[name] = root / name
@@ -1019,9 +1028,11 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
             beta1_runtime_evidence(stage / "docs/evidence/beta1", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA1_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json"))
+        if version == RC2:
+            required.extend(RC2_DOCS)
         if version == RC1:
             required.append("docs/V110_RC1_ACCEPTANCE_CHECKLIST.md")
-        if version in {BETA2, RC1}:
+        if version in {BETA2, RC1, RC2}:
             beta2_usability_evidence(stage / "docs/evidence/beta2", qualification)
             required.extend((*ALPHA6_AUDIO_SOURCES, "docs/preset-library.schema.json",
                              "docs/V110_BETA2_ACCEPTANCE_CHECKLIST.md", "docs/examples/Christmas-Ornaments.json",
@@ -1077,12 +1088,19 @@ def verify_extracted_project(stage, version="0.2.0", *, workspace=None):
     if (f"EditorStartupMap={MAP}.L_Boing" not in config
             or f"GameDefaultMap={game_map}" not in config):
         raise ValueError("Extracted project has invalid startup map settings")
-    identity = json.loads((stage / "etc-identity.json").read_text(encoding="utf-8-sig"))
-    if identity != {
-        "ETC_ORGANIZATION_NAME": "Edward Teach Computing",
-        "ETC_COPYRIGHT_NOTICE": "Copyright \u00a9 2026 Edward Teach Computing. All rights reserved.",
-    }:
-        raise ValueError("Extracted organizational identity differs from the accepted release")
+    from tools.boing_identity import uses_legacy_identity, verify_project_identity
+
+    if uses_legacy_identity(version):
+        identity = json.loads((stage / "etc-identity.json").read_text(encoding="utf-8-sig"))
+        if identity != {
+            "ETC_ORGANIZATION_NAME": "Edward Teach Computing",
+            "ETC_COPYRIGHT_NOTICE": "Copyright \u00a9 2026 Edward Teach Computing. All rights reserved.",
+        }:
+            raise ValueError("Extracted organizational identity differs from the accepted release")
+    else:
+        verify_project_identity(stage / "Config/DefaultGame.ini")
+        if (stage / "etc-identity.json").exists():
+            raise ValueError("Unexpected legacy identity JSON in the staged source")
     excluded = {
         ".git", ".vs", "binaries", "deriveddatacache", "intermediate", "saved",
         "mcptests", "boingacceptancev020", "__pycache__", "remote_execution.py",

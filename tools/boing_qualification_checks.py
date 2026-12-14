@@ -34,8 +34,8 @@ ACCEPTED = {
     "1.1.0-alpha.7": "5159a2ec1e262a91de4f0764197652f898b239f2401f0edce14033e1549b724f",
     "1.1.0-beta.1": "8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e",
     "1.1.0-beta.2": "71b7c399a5885f4a97bb48d06b420eff9a3cf8f01f4fb1fa7a9255636f32e6a3",
-    "1.1.0-beta.2": "71b7c399a5885f4a97bb48d06b420eff9a3cf8f01f4fb1fa7a9255636f32e6a3",
 }
+FROZEN_RC1_SHA256 = "5610606b2d76627c0943b62f0bd8112b498ec2e3bddfafe95f7d267ddc4d198c"
 ACCEPTED_WIN64 = {
     "Amiga-Boing-v0.9.0-Win64.zip": "1daea05c0b5d820130f23e61f25b036ef3562035f42b2677560e6b0b3599fbe6",
     "Amiga-Boing-v1.0.0-Win64.zip": "e66934244d9955b7538939529820e48f6777f9681fd82e169b2c4ed5a8bc74f0",
@@ -94,7 +94,7 @@ def wav_formats(run):
                     1, 2, 48000, "NONE") or source.getnframes() <= 0:
                 raise ValueError(f"Unexpected WAV format: {path.name}")
             results[name] = {"frames": source.getnframes(), "sha256": digest(path)}
-    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1"}:
+    if project_version() in {"1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
         for bank in ("Retro", "Soft", "Metallic", "Bells"):
             for kind in ("Floor", "Wall", "Ceiling", "Pair", "Front"):
                 name = f"SW_Boing{bank}{kind}"
@@ -137,7 +137,7 @@ def native(run):
     source = ROOT / "Source/Demo_Amiga_Boing"
     groups = {"simulation": ("BoingSimulation",), "playback": ("BoingSimulation", "BoingPlayback"),
               "collision_audio": ("BoingSimulation", "BoingPlayback", "BoingAudioPolicy")}
-    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1"}
+    alpha3 = project_version() in {"1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}
     if alpha3:
         groups["multi_simulation"] = ("BoingSimulation", "BoingMultiSimulation")
         groups["multi_playback"] = ("BoingSimulation", "BoingMultiSimulation", "BoingMultiPlayback")
@@ -212,7 +212,7 @@ def preservation(run):
     from tools.boing_distribution import START_MAP
 
     version = project_version()
-    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1"}:
+    if version in {"1.1.0-alpha.1", "1.1.0-alpha.2", "1.1.0-alpha.3", "1.1.0-alpha.4", "1.1.0-alpha.5", "1.1.0-alpha.6", "1.1.0-alpha.7", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-rc.1", "1.1.0-rc.2"}:
         return alpha1_preservation(run, fixtures, version)
     if version == "1.0.0":
         from tools.boing_distribution import TRANSFORMS, transformed_file
@@ -319,6 +319,12 @@ def alpha1_preservation(run, fixtures, version):
     if version == "1.1.0-rc.1":
         baseline = "1.1.0-beta.2"
         edits = set()
+    rc2 = version == "1.1.0-rc.2"
+    if rc2:
+        baseline = "1.1.0-rc.1"
+        edits = {"BoingControls.cpp", "BoingControls.h", "BoingControlsTests.cpp", "BoingDemoSettings.cpp",
+                 "BoingPresetDialogs.cpp", "BoingScreensaverRuntime.cpp", "BoingWorldSubsystem.h",
+                 "Demo_Amiga_Boing.Build.cs"}
     if beta2:
         edits = {"BoingControls.cpp", "BoingVisualization.cpp"}
         receipt = ROOT / "releases/Amiga-Boing-v1.1.0-beta.1-technical-acceptance-receipt.json"
@@ -380,11 +386,19 @@ def alpha1_preservation(run, fixtures, version):
         if json.loads(receipt.read_text(encoding="utf-8"))["accepted_archive"]["sha256"] != ACCEPTED[baseline]:
             raise ValueError("Alpha.1 technical acceptance is missing or inconsistent")
     preserved = {}
-    with zipfile.ZipFile(verified_archive(baseline)) as archive:
+    if rc2:
+        baseline_path = ROOT / "releases/Amiga-Boing-v1.1.0-rc.1.zip"
+        if digest(baseline_path) != FROZEN_RC1_SHA256 or (ROOT / "etc-identity.json").exists():
+            raise ValueError("Frozen RC.1 source changed or the RC.2 legacy identity file remains")
+    else:
+        baseline_path = verified_archive(baseline)
+    with zipfile.ZipFile(baseline_path) as archive:
         prefix = f"Amiga-Boing-v{baseline}/"
         manifest = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
         for row in manifest["files"]:
             name = row["path"]
+            if rc2 and name == "etc-identity.json":
+                continue
             if not (name.startswith(("Content/", "Source/", "Audio/Source/", "Config/")) or name in {
                 "Demo_Amiga_Boing.uproject", "etc-identity.json", "docs/V040_ACCEPTANCE_CHECKLIST.md"}):
                 continue
@@ -396,6 +410,10 @@ def alpha1_preservation(run, fixtures, version):
             elif name == "Config/DefaultGame.ini":
                 accepted = archive.read(prefix + name).decode("utf-8-sig").replace("\r\n", "\n")
                 expected = accepted.replace(f"ProjectVersion={baseline}", f"ProjectVersion={version}")
+                if rc2:
+                    from tools.boing_identity import PROJECT_IDENTITY
+                    fields = "".join(f"{name}={value}\n" for name, value in PROJECT_IDENTITY.items())
+                    expected = expected.replace(f"ProjectVersion={version}\n", f"ProjectVersion={version}\n{fields}", 1)
                 if alpha2:
                     expected = expected.replace('+MapsToCook=', '+DirectoriesToAlwaysCook=(Path="/Game/Boing/Materials/Ball")\n+MapsToCook=')
                 if alpha4:
@@ -422,6 +440,8 @@ def alpha1_preservation(run, fixtures, version):
         raise ValueError("The Boing asset inventory changed outside the permitted additions")
     details = {"archives": len(ACCEPTED) + len(ACCEPTED_WIN64) + 2, "fixtures": len(fixtures),
                "runtime_files": len(preserved), "prior_receipts": len(V100_RECEIPTS)}
+    if rc2:
+        details["frozen_rc1_source_sha256"] = FROZEN_RC1_SHA256
     json_write(run.path / "preservation.json", {**details, "fixture_files": fixtures, "accepted_runtime_files": preserved,
         "source_archives": ACCEPTED, "binary_archives": ACCEPTED_WIN64, "prior_receipt_hashes": V100_RECEIPTS,
         "alpha1_historical_candidate": {ALPHA1_HISTORY: ALPHA1_HISTORY_SHA256},

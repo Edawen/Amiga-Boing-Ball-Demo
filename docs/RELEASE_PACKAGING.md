@@ -1,5 +1,8 @@
 # Amiga Boing release packaging
 
+From v1.1.0-rc.2, verify fixed project identity in Config/DefaultGame.ini and verify that the legacy identity file is absent from both source staging and Win64 staging. Use the matching historical rules when verifying older archives.
+
+
 ## Local candidate handoff
 
 Keep verified versioned candidates and their packaging verification receipts in the project `releases/` directory. Temporary work and raw evidence live under `Saved/Qualification/`. When a candidate is frozen there, copy the exact verified bytes into `releases/`, independently compare SHA-256 and SHA-512 across both copies, and retain the evidence original. Use the existing versioned filenames and never overwrite an earlier candidate or recorded manifest. Record all local artifacts as pending independent acceptance. Publication requires separate authorization.
@@ -105,7 +108,7 @@ python tools/package_v020.py --verify-only --qualification $qualificationJson `
   --grain-release-a $grainReleaseA --grain-release-b $grainReleaseB
 ```
 
-The required project files include root-level `etc-identity.json`. Keep the Edward Teach Computing identity values from the accepted release. The staging copy uses `EditorStartupMap=/Game/Boing/Maps/L_Boing.L_Boing` and `GameDefaultMap=None`. The packager removes the Android File Server token and disables the service in staging.
+Through v1.1.0-rc.1, the required project files include root-level `etc-identity.json`. Keep the Edward Teach Computing identity values from the accepted release. The staging copy uses `EditorStartupMap=/Game/Boing/Maps/L_Boing.L_Boing` and `GameDefaultMap=None`. The packager removes the Android File Server token and disables the service in staging.
 
 The archive includes project source, configuration, Boing content and its external packages when present, Markdown documentation, qualification JSON and explicitly selected PNGs under `docs/screenshots/`. The PNG names match their command-line flags. Preserve the accepted v0.1.0 archive.
 

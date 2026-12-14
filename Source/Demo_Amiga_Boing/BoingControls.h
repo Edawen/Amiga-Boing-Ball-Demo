@@ -13,6 +13,21 @@ class SWidget;
 class UBoingWorldSubsystem;
 class UGameViewportClient;
 
+namespace Boing
+{
+/** One local action from the close shortcut after Slate menus and modals have first refusal. */
+enum class ECloseAction : uint8 { RevertDisplay, CancelBenchmark, ClosePanel, ExitGame, Unhandled };
+
+/** Resolve the highest-priority active mode, or leave ordinary PIE exit to the editor. */
+constexpr ECloseAction ResolveCloseAction(bool bDisplayPending, bool bBenchmarkActive, bool bPanelOpen, bool bEditor)
+{
+    if (bDisplayPending) return ECloseAction::RevertDisplay;
+    if (bBenchmarkActive) return ECloseAction::CancelBenchmark;
+    if (bPanelOpen) return ECloseAction::ClosePanel;
+    return bEditor ? ECloseAction::Unhandled : ECloseAction::ExitGame;
+}
+}
+
 /** Mounts and removes the native control panel with the local viewport. */
 class FBoingControls
 {

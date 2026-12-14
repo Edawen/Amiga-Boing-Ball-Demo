@@ -23,7 +23,7 @@ class DistributionTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name) / "workspace"
         self.stage = Path(temp.name) / "stage"
-        for name in (*distribution.TRANSFORMS, "etc-identity.json", "Source/Demo_Amiga_Boing.Target.cs"):
+        for name in (*distribution.TRANSFORMS, "Config/DefaultGame.ini", "Source/Demo_Amiga_Boing.Target.cs"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
@@ -45,6 +45,17 @@ class DistributionTests(unittest.TestCase):
         """Apply the production transformation and load the generated inventory."""
         distribution.prepare_source(self.root, self.stage, self.qualification)
         return json.loads((self.stage / distribution.INVENTORY).read_text(encoding="utf-8"))
+
+    def test_fixed_identity_survives_sanitizing_without_legacy_file(self):
+        """Verify current identity fields on both sides of source sanitization."""
+        from tools.boing_identity import uses_legacy_identity, verify_project_identity
+
+        inventory = self.prepare()
+        self.assertFalse((self.stage / "etc-identity.json").exists())
+        self.assertTrue(uses_legacy_identity("1.1.0-rc.1"))
+        self.assertFalse(uses_legacy_identity("1.1.0-rc.2"))
+        verify_project_identity(self.stage / "Config/DefaultGame.ini")
+        distribution.verify_source(self.stage, self.qualification, inventory)
 
     def test_fingerprints_bind_both_sides(self):
         """Reject a forged distribution fingerprint or forged prior-file hash."""

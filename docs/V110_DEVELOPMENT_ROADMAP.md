@@ -1,6 +1,6 @@
 # v1.1.0 development roadmap
 
-Beta.1 is independently accepted and published. The release owner authorized local beta.2 implementation and verification. Each subsequent milestone requires fresh authorization, a verified archive, an acceptance checklist and independent review. The [handoff](../HANDOFF.md) and resume prompt record the checkpoint.
+Beta.1 is independently accepted and published. The release owner authorized local beta.2 implementation and verification. Each subsequent milestone requires fresh authorization, a verified archive, an acceptance checklist and independent review. The [handoff](../HANDOFF.md) and [resume prompt](../RESUME_DEVELOPMENT.md) record the checkpoint.
 
 | Milestone | Authorized delivery scope |
 | --- | --- |
@@ -14,7 +14,8 @@ Beta.1 is independently accepted and published. The release owner authorized loc
 | beta.1 | Screensaver and playlists |
 | beta.2 | Comprehensive regression, usability and performance qualification |
 | rc.1 | Production qualification |
-| v1.1.0 | Stable Windows feature release |
+| rc.2 | Corrective maintenance, compatibility and extended production qualification |
+| v1.1.0 | Stable Windows feature release after independent RC.2 acceptance |
 
 Android development is deferred until v2.0.0. Video recording is outside v1.1.0. Clean-machine compatibility and public distribution authorization remain separate outstanding decisions from v1.0.0.
 
@@ -71,3 +72,20 @@ Run screensaver mode through the existing demonstration transaction and share th
 ## Beta.2 execution
 
 Review F1 category navigation and benchmark descriptions at native 1080p and 4K. Verify the educational history, forecast and telemetry over the accepted room and solver. Run quick, offline and full Release qualification at the established thresholds, including the three beta stability sessions. Use the [beta.2 checklist](V110_BETA2_ACCEPTANCE_CHECKLIST.md) to prepare the local candidate for independent review.
+
+## RC.2 and stable handoff
+
+Resolve verified defects within existing functionality. [RC.2 acceptance](V110_RC2_ACCEPTANCE_CHECKLIST.md) owns the qualification record. Follow the [stable release plan](V110_STABLE_RELEASE_PLAN.md) for evidence reuse, final version metadata and local staging. After the stable release, follow the [v1.1.x maintenance policy](MAINTENANCE_POLICY.md).
+
+## v1.2.0 Environmental, Physics and Preset Library Expansion
+
+The future design work covers approved future numerical limits and defensive boundary and reproducibly seeded randomized qualification. Preserve the v1.1.0 limits until those changes are authorized. Bind numerical values to the separate approved design before implementation.
+
+- Sports ball presets, oversized ball presets and procedural sports ball materials.
+- Natural rock, sand, clay and ice materials.
+- Planetary gravity and planetary lighting. Keep Earth Moonlight distinct from Lunar Surface Daylight.
+- Martian Rock Chamber, Lunar Boulder Experiment, Titan, Phobos, zero-gravity and scientific comparative gravity demonstrations.
+- User-defined preset categories, descriptions and tags, factory and user filtering, search, favorites and recently used presets.
+- Offline exchange of creations. Community submission services, centralized galleries and user accounts are outside this roadmap.
+
+Android is deferred until v2.0.0.

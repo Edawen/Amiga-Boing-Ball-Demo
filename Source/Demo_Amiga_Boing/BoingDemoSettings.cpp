@@ -216,10 +216,11 @@ FString FBoingDemoSettings::UserPath()
 
 EBoingAction FBoingDemoSettings::FindAction(const FKey& Key, bool bEditing, bool bModified, bool bRepeat) const
 {
-    if (bEditing || bModified || bRepeat)
-    {
-        return EBoingAction::Count;
-    }
+    if (bModified || bRepeat) return EBoingAction::Count;
+
     const int32 Index = Keys.IndexOfByKey(Key);
-    return Index == INDEX_NONE ? EBoingAction::Count : static_cast<EBoingAction>(Index);
+    if (Index == INDEX_NONE) return EBoingAction::Count;
+    const auto Action = static_cast<EBoingAction>(Index);
+    // Escape may dismiss the panel while a field has focus. Remapped typing keys stay with the field.
+    return !bEditing || (Key == EKeys::Escape && Action == EBoingAction::Close) ? Action : EBoingAction::Count;
 }

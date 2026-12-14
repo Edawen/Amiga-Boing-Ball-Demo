@@ -1,7 +1,21 @@
 # Changelog
 
+## v1.1.0-rc.2 — corrective development in progress
+
+- Correct standalone Escape exit and prioritize dismissing menus, dialogs, pending display changes, benchmarks, the screensaver and the F1 panel. Keep remappable shortcuts and existing unsaved-changes protection.
+
+- Display the fixed Edward Teach Computing identity and project version from Unreal General Project Settings.
+- Use fixed Windows installer identity defaults and retain explicit historical identity inputs.
+- Verify current source and Win64 staging without the legacy JSON file while retaining older archive verification.
+- Pass all 13 Release checks, both extended gameplay runs and the isolated live recovery checks. Record the blocked four-hour screensaver run before final packaging. Track deferred clean-machine audio and the other verification limitations in the [RC.2 checklist](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md).
+
+
 ## v1.1.0-rc.1 pending independent acceptance
 
+- Stage and verify the local source, Windows, installer and documentation candidates with both checksum manifests.
+- Verify elevated all-users installation and uninstall. Record the clean-machine audio limitation.
+- Pass all 13 Release checks, including the three full stability sessions, with the original failing run retained.
+- Verify the Win64 Shipping package and the final installer with the approved license page.
 - Carry the accepted beta.2 runtime forward into local Windows production qualification.
 - Record separate numerical, library transfer, stability, installer and Shipping security evidence in the [RC.1 checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md).
 
@@ -17,7 +31,7 @@
 ## Development suspension
 
 - Recorded technical acceptance of v1.1.0-beta.1 and prepared its standalone Win64 portable and Inno Setup distributions from the frozen accepted source.
-- Established local historical reconstruction, preservation checks, GitHub maintenance policy and the development resumption checkpoint. Public licensing and distribution approval remain outstanding.
+- Established local historical reconstruction, preservation checks, GitHub maintenance policy and the [development resumption checkpoint](RESUME_DEVELOPMENT.md). Public licensing and distribution approval remain outstanding.
 
 ## v1.1.0-beta.1
 

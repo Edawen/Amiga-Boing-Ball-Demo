@@ -246,6 +246,10 @@ private:
     {
         double Started = 0, Next = 0, Seconds = 0, Dropped = 0;
         uint64 Completed = 0, Failed = 0, Outside = 0, Overlap = 0, Limits = 0;
+#if !UE_BUILD_SHIPPING
+        // Each pair increments both participating balls' counters.
+        uint64 PairParticipants = 0, RejectedSteps = 0, RejectedFrames = 0;
+#endif
         std::array<uint64, 6> Impacts{};
         FString Demo;
     } ScreenEvidence;

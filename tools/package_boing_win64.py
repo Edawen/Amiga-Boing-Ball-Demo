@@ -14,6 +14,7 @@ import zipfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tools.boing_identity import uses_legacy_identity
 from tools.package_v020 import MANIFEST, verify_archive
 from tools.qualify_boing import ROOT, digest, json_write, project_version
 
@@ -52,13 +53,21 @@ def runtime_files(root):
             yield rel.as_posix(), path
 
 
-def verify_binary(stage):
+def verify_binary(stage, version=None):
     """Require only supported runtime layout, documentation and the Shipping payload."""
     for name in (f"{PROJECT}.exe", SHIPPING, "README.md", "NOTICES.txt", *USER_DOCS):
         if not (stage / name).is_file():
             raise ValueError(f"Missing Win64 runtime member: {name}")
-    if not (stage / f"{PROJECT}/etc-identity.json").is_file():
-        raise ValueError("Missing staged About identity")
+    manifest_path = stage / MANIFEST
+    if version is None:
+        version = json.loads(manifest_path.read_bytes())["version"] if manifest_path.is_file() else project_version()
+    if (stage / f"{PROJECT}/etc-identity.json").is_file() != uses_legacy_identity(version):
+        raise ValueError("Staged identity file does not match the distribution version")
+    if not uses_legacy_identity(version):
+        from tools.boing_windows_identity import verify
+
+        for name in (f"{PROJECT}.exe", SHIPPING):
+            verify((stage / name).resolve(), version)
     paks = stage / PROJECT / "Content/Paks"
     if any(not list(paks.glob(f"*{extension}")) for extension in (".pak", ".utoc", ".ucas")):
         raise ValueError("Incomplete Unreal Win64 cooked content")
@@ -89,6 +98,11 @@ def review_package(cooked, destination, engine):
             target = stage / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+        if not uses_legacy_identity(version):
+            from tools.boing_windows_identity import stamp
+
+            for executable_name in (f"{PROJECT}.exe", SHIPPING):
+                stamp((stage / executable_name).resolve(), version)
         for doc in USER_DOCS:
             shutil.copyfile(ROOT / "docs" / doc, stage / doc)
         notices = stage / "ThirdPartyLicenses"
@@ -99,7 +113,7 @@ def review_package(cooked, destination, engine):
         (stage / "README.md").write_text(f"# Amiga Boing {version} for Windows x64\n\n"
             "Open [Quick start](QUICK_START.md) or [Installation](INSTALLATION.md). See the "
             "[license](LICENSE.md) and [third-party notices](THIRD_PARTY_NOTICES.md).\n", encoding="utf-8")
-        verify_binary(stage)
+        verify_binary(stage, version)
         files = [{"path": path.relative_to(stage).as_posix(), "size": path.stat().st_size, "sha256": digest(path)}
                  for path in sorted(stage.rglob("*")) if path.is_file()]
         json_write(stage / MANIFEST, {"version": version, "platform": "Win64", "configuration": "Shipping", "files": files})

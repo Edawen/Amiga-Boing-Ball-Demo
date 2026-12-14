@@ -15,7 +15,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\Build-Instal
 
 The default compiler lookup covers the standard per-user and system Inno Setup 6 locations and PATH. Pass `-ISCC` to select a specific `ISCC.exe`. The output is `Amiga-Boing-v1.1.0-beta.1-Win64-Setup.exe` for this invocation. Builds keep existing installers intact and use a temporary directory beside the output until compilation finishes.
 
-Publisher and copyright metadata come from the repository's `etc-identity.json`. Pass `-IdentityFile` to use the corresponding accepted identity file for a historical version. Pass `-LicenseFile` with approved plain-text or RTF terms to display a license page. Omitting that argument skips the license page. Approved documentation already in the payload is carried through.
+The installer build uses fixed publisher and copyright values for Edward Teach Computing. Supply the optional -IdentityFile argument only when reproducing archived inputs for an older release. Pass `-LicenseFile` with approved plain-text or RTF terms to display a license page. Omitting that argument skips the license page. Approved documentation already in the payload is carried through.
 
 Use `-MinimumVCRuntime` to set the minimum x64 redistributable version for the staged Shipping build. The default is `14.51.36247.0`, the version of the x64 redistributable supplied with the current build host's Visual Studio v145 toolset. Use the redistributable package's file version for other toolsets. The MSVC compiler directory and the redistributable package can have different patch numbers.
 

@@ -5,7 +5,7 @@
 Compiles a staged Amiga Boing Win64 payload into an Inno Setup installer.
 .DESCRIPTION
 Pass the exact source version and compiler runtime requirement for the staged payload.
-Use the project identity by default, or supply the identity from the corresponding source release.
+Uses the fixed project publisher. An explicit identity file supports historical builds.
 #>
 [CmdletBinding()]
 param(
@@ -79,10 +79,13 @@ function ConvertTo-InnoString {
     return '"' + $Value + '"'
 }
 
-if (-not $IdentityFile) {
-    $IdentityFile = Join-Path (Split-Path $PSScriptRoot) 'etc-identity.json'
+$identity = @{
+    ETC_ORGANIZATION_NAME = 'Edward Teach Computing'
+    ETC_COPYRIGHT_NOTICE = 'Copyright ' + [char]0x00A9 + ' 2026 Edward Teach Computing. All rights reserved.'
 }
-$identity = Get-Content -LiteralPath $IdentityFile -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($IdentityFile) {
+    $identity = Get-Content -LiteralPath $IdentityFile -Raw -Encoding UTF8 | ConvertFrom-Json
+}
 if ([string]::IsNullOrWhiteSpace($identity.ETC_ORGANIZATION_NAME) -or
     [string]::IsNullOrWhiteSpace($identity.ETC_COPYRIGHT_NOTICE)) {
     throw 'The identity JSON must provide ETC_ORGANIZATION_NAME and ETC_COPYRIGHT_NOTICE.'

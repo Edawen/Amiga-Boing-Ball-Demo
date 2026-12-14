@@ -1,5 +1,15 @@
 # TODO
 
+## v1.1.0-rc.2
+
+- Escape and Alt+F4 correction and focused verification are complete. Keep the original failed observations. Finish consolidated production qualification and preparation of the independent RC.2 review set.
+
+
+- Complete RC.2 corrective and extended production qualification using the [acceptance checklist](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md). The live identity file has been removed and source-staging regression coverage passes. The fresh build, portable and installed runtime, and both installer scopes passed. Complete the Release and extended stability checks before staging.
+- Complete the four-hour screensaver run on a reserved Windows input session, then finish final local archive preparation and pause for independent RC.2 acceptance.
+- Use the [stable release plan](docs/V110_STABLE_RELEASE_PLAN.md) only after the owner authorizes promotion. The [maintenance policy](docs/MAINTENANCE_POLICY.md) defines the v1.1.x scope. Feature work remains in the roadmap.
+
+
 Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights reserved.
 
 ## v0.1.0 accepted follow-up
@@ -8,11 +18,11 @@ Edward Teach Computing — Copyright © 2026 Edward Teach Computing. All rights 
 
 ## RC.1 production qualification
 
-- Complete the current Release retry, scoped Windows checks, and local candidate staging. Track actual results and independent acceptance in the [RC.1 checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md).
+Independent RC.1 review is pending. The [checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md) records completed local staging and the clean-machine audio blocker. The elevated all-users installer passed. The identity-file dependency was retained in the frozen RC.1 release.
 
 ## Release roadmap
 
-Beta.2 is the [accepted and verified public prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Clean-machine and elevated all-users installer checks remain open. Subsequent milestones require explicit authorization.
+Beta.2 is the [accepted and verified public prerelease](https://github.com/Edawen/Amiga-Boing-Ball-Demo/releases/tag/v1.1.0-beta.2). Current RC.2 qualification is tracked above. Subsequent milestones require explicit authorization.
 
 - v0.2.0 — Procedural red-and-white checkerboard sphere and visual corrections.
 - v0.3.0 — Animation and collision physics.
@@ -29,7 +39,7 @@ Beta.2 is the [accepted and verified public prerelease](https://github.com/Edawe
 
 ## Future maintenance
 
-- Remove the current project's dependency on `etc-identity.json`. Embed the fixed Edward Teach Computing identity and copyright notice directly in each file that uses or displays them. Update the About panel, Unreal staging, installer, packaging and qualification tools, tests, and active documentation. Preserve accepted archives, historical Git tags, and their recorded hashes. Schedule this work under explicit release-owner authorization.
+- Verify clean-machine audio once a suitable Windows installation exposes an endpoint. The owner deferral and qualification status are in the [RC.2 checklist](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md).
 
 ## v1.0.0 outstanding items
 

@@ -1,6 +1,38 @@
-# v1.1.0-rc.1 production qualification handoff
+# Amiga Boing production qualification handoff
 
-Local qualification resumed from the accepted beta.2 checkpoint after the reboot. No RC.1 build or interrupted qualification evidence was found in the project or known verification locations. The preserved beta.2 Release and Shipping results are baseline evidence. Both beta.2 distribution checksum sets were reverified locally. The new RC.1 Release run passed 12 of 13 checks and retained the first default soak failure. The isolated Shipping build and cook, native 1080p and 4K portable checks, current-user Setup and documentation verification passed. Working distributions and evidence are under Saved/RC1Recovery. The isolated default soak retry passed with 1,803.808333 simulated seconds, zero dropped time and zero bounds violations. Its evidence is under Saved/Qualification/v110-rc1-default-soak-retry. The production Release retry is under Saved/Qualification/v110-rc1-release-retry. It revalidates the default evidence and requires fresh customized and screensaver soaks. See the checklist and the run reports before starting another job. See the [RC.1 acceptance checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md) for the current run and environment limitations. Publication and the next milestone remain out of scope.
+## Current checkpoint — v1.1.0-rc.2
+
+<!-- RC.2 qualified checkpoint -->
+All 13 Release groups passed, including three live 30-minute sessions. 9.8386 ms fixed-1080p P99 against 10.8663 ms. PASS with a warning. The missing historical checklist was restored byte-for-byte in the isolated Editor copy. The separate failed report, resumption ledger and retained valid preflight evidence remain preserved. The extended default, four-ball and screensaver trials completed. Review the checklist and machine evidence in Saved/RC2/extended-reserved before checking the staged distribution receipt.
+<!-- End RC.2 qualified checkpoint -->
+
+Three historical screensaver attempts ended at 1,132.969, 0.359 and 465.596 seconds. The monitored foreground dismissal correlated with pointer movement. Windows denied the separate window-station attempt. See Saved/RC2/blocked-review/screensaver-blocker.json. The subsequent reserved-desktop trial completed the full four-hour gate. The initial failed evidence remains available.
+
+The isolated final Release report passed all 13 groups with the unchanged gates. The three 30-minute runs are separate from the three extended runs. The guest-side OS shutdown request did not return a normal process-exit result before the host limit. Evidence remains in Saved/RC2/guest-os-shutdown-retry.
+
+The resumed Release run passed all 12 pre-soak checks. Fixed-1080p P99 measured 9.8386 ms, passing the unchanged 10.8663 ms failure limit with the existing warning. The first 30-minute attempt failed at 30.650 simulated seconds with 0.006665 seconds dropped and zero bounds violations. Keep the raw log and failed report in Saved/Qualification/v110-rc2-release-resumed. The first tick ran editor-only Python scripts taking 139.412 ms, and the early timing evidence is consistent with their contribution to crossing the 250 ms frame ceiling. The one controlled startup probe applies the same -DisablePython flag already used by the screensaver test. Its production coordinator retains all 12 successful checks and uses the exact runtime and gates.
+
+Corrected Shipping current-user and elevated all-users Setup checks passed. The corrected clean guest also completed standard-user launch and shutdown with no exposed audio endpoint. Native 1080p and 4K launches passed from both distributions, and their About captures confirmed the fixed identity at 1080p. Clean-machine listening remains BLOCKED with the owner's deferral.
+
+
+The Escape regression is reproduced in the verified published beta.2 Shipping build and corrected in RC.2. The latest Editor and Shipping builds passed the native keyboard checks. Escape cancels the current dropdown, modal or runtime mode before closing the F1 panel or requesting standalone exit. The display cancellation reuses the Revert button's complete rollback. The Development Editor is qualifying from the byte-identical project in Saved/RC2/editor-exact after a locked generated PCH blocked the workspace build. The first corrected Release attempt is preserved in Saved/Qualification/v110-rc2-release-final. Its preservation check encountered a missing historical checklist in the isolated copy. The exact checklist was restored, and Saved/RC2/resume-release.ps1 checks the resumption prerequisites and runs the unchanged remaining checks and sequential extended trials.
+
+
+The earlier RC.2 clean Windows guest showed gameplay and movement with no exposed audio endpoint, then failed to close within the ordinary 20-second verification window. The failure remains under Saved/RC2/guest-output-final. The same guest passed elevated Setup, downgrade rejection, RC.1 to RC.2 upgrade and user-data preservation. The comparison against the frozen RC.1 runtime is separate from the owner's audio listening deferral. The current verified working Win64, Setup and documentation artifacts are in Saved/RC2/current-rc2/deliverables. Earlier working distributions remain preserved in Saved/RC2/deliverables.
+
+
+The owner authorized local corrective development and extended production qualification. The RC.1 candidate and all eight distributions remain frozen and its independent review remains separate. RC.2 switches About and Unreal metadata to General Project Settings and fixes the installer identity defaults. The active project has no identity JSON file. The Python suite passed 54 tests, including the no-JSON staging case. Check [RC.2 acceptance](docs/V110_RC2_ACCEPTANCE_CHECKLIST.md) for current qualification and artifact status.
+
+The owner confirmed ordinary audio and deferred clean-machine listening only because the available guest exposed no audio endpoint. The original blocked outcome remains in the record. The corrected no-endpoint launch and shutdown passed separately.
+
+Use the [stable v1.1.0 plan](docs/V110_STABLE_RELEASE_PLAN.md) after independent RC.2 acceptance and separate release-owner authorization. Consult the [maintenance policy](docs/MAINTENANCE_POLICY.md). GitHub publication, v1.2.0 implementation and Android remain outside the authorized scope.
+
+
+RC.1 passed all 13 Release checks and all three 30-minute stability sessions. The initial default attempt that dropped 0.150 seconds remains preserved in Saved/Qualification/v110-rc1-release. The passing Release report is in Saved/Qualification/v110-rc1-release-retry.
+
+The eight requested artifacts are staged in releases, with both checksum manifests in releases/v1.1.0-rc.1. Saved/RC1Recovery/final/artifact-inventory.json records exact paths, sizes and both hashes. Keep the candidate pending independent review.
+
+The isolated Shipping build and cook, both native-resolution portable checks, and current-user and elevated all-users installation and uninstall passed. The final Setup includes the approved license page. Both Windows executables are unsigned. Clean standard-user launch and shutdown passed. Clean-machine audio remains blocked because the guest exposed no audio endpoint. The [RC.1 checklist](docs/V110_RC1_ACCEPTANCE_CHECKLIST.md) tracks these separate outcomes and the deferred identity-file maintenance.
 
 # v1.1.0-beta.2 development handoff
 
@@ -20,7 +52,7 @@ Public distributions require both `SHA256SUMS.txt` and `SHA512SUMS.txt`. Follow 
 
 Edward Teach Computing approved PolyForm Noncommercial License 1.0.0 for original contributions it owns. The [public repository](https://github.com/Edawen/Amiga-Boing-Demo) has 18 annotated [version tags](https://github.com/Edawen/Amiga-Boing-Demo/tags), and the [release catalog](https://github.com/Edawen/Amiga-Boing-Demo/releases) has 18 published releases with 55 publicly downloaded, hash-verified assets. The [beta.1 release](https://github.com/Edawen/Amiga-Boing-Demo/releases/tag/v1.1.0-beta.1) is the current Windows prerelease. The public Git repository uses SHA-256 object IDs. The original internal archives and accepted checksums retain their original scope. Development stays suspended. Further publication or development requires its own authorization.
 
-The release owner accepted v1.1.0-beta.1 and suspended feature development. The frozen source under `releases/Amiga-Boing-v1.1.0-beta.1.zip` has SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. See the [technical acceptance receipt](docs/V110_BETA1_TECHNICAL_ACCEPTANCE_RECEIPT.md) and resume prompt.
+The release owner accepted v1.1.0-beta.1 and suspended feature development. The frozen source under `releases/Amiga-Boing-v1.1.0-beta.1.zip` has SHA-256 `8b2e356b7cc2277e4dc7c086d713e90f8009a270cdc766c745116732fc004e3e`. See the [technical acceptance receipt](docs/V110_BETA1_TECHNICAL_ACCEPTANCE_RECEIPT.md) and [resume prompt](RESUME_DEVELOPMENT.md).
 
 The [suspension checkpoint](docs/DEVELOPMENT_SUSPENSION.md) records the delivered packages, local repository, exact inventory and verification status.
 
